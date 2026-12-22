@@ -46,7 +46,13 @@ export async function samplesOf(item: string): Promise<Map<string, string>> {
         );
         attributes.push(`${name}={${name}}`);
       } else {
-        attributes.push(value === true ? name : `${name}={${literal(value)}}`);
+        attributes.push(
+          value === true
+            ? name
+            : typeof value === "string" && !/["\\\n]/.test(value)
+              ? `${name}="${value}"`
+              : `${name}={${literal(value)}}`,
+        );
       }
     }
     const types = [...imports].map(
