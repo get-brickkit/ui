@@ -12,6 +12,7 @@
     "**/routeTree.gen.ts",
     "public/r/**",
     "src/generated/**",
-    "bun.lock"
+    "bun.lock",
+    "test/fixtures/**"
   ]
 }

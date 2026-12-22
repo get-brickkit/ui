@@ -68,7 +68,9 @@ export function EvalTable({
   defaultFilter = "all",
   defaultCaseId = null,
 }: EvalTableProps) {
-  const [ownBaseline, setOwnBaseline] = useState(columns[0]?.id ?? null);
+  const [ownBaseline, setOwnBaseline] = useState<string | null>(
+    columns[0]?.id ?? null,
+  );
   const [filter, setFilter] = useState<EvalFilter>(defaultFilter);
   const [sort, setSort] = useState<EvalSort | null>(null);
   const [openCase, setOpenCase] = useState(defaultCaseId);

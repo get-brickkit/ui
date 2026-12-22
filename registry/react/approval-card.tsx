@@ -13,7 +13,7 @@ import {
 import { formatCountdown, revealHidden } from "../core/format";
 import type { Decision } from "../core/run-events";
 import type { ToolCall } from "../core/run-state";
-import { approvalClass } from "../core/call-styles";
+import { approvalClass } from "../core/approval-styles";
 import { cx, headingClass } from "../core/styles";
 import { callTitle, inputOf } from "../core/tool-view";
 import { Button } from "./button";
@@ -34,6 +34,11 @@ export type ApprovalCardProps = {
   submission?: Submission | undefined;
   /** Shows a button that closes the card once it is decided. */
   onDismiss?: (() => void) | undefined;
+  /**
+   * Whether somebody had this open while it was pending. The card works it out
+   * by itself; set it when you keep decided cards on screen.
+   */
+  watched?: boolean | undefined;
   /** Replaces the clock, for tests and still previews. */
   now?: number | undefined;
 };
@@ -44,6 +49,7 @@ export function ApprovalCard({
   onDecide,
   submission: given,
   onDismiss,
+  watched: givenWatched,
   now: fixedNow,
 }: ApprovalCardProps) {
   const headingId = useId();
@@ -55,11 +61,16 @@ export function ApprovalCard({
 
   const approval = approvalOf(call.status);
   const pending = approval?.outcome === "pending";
-  const [watched, setWatched] = useState(pending);
-  if (pending && !watched) setWatched(true);
+  const [seen, setSeen] = useState(pending);
+  if (pending && !seen) setSeen(true);
 
   const now = useNow(pending, fixedNow);
-  const view = approvalView({ call, submission, now, watched });
+  const view = approvalView({
+    call,
+    submission,
+    now,
+    watched: givenWatched ?? seen,
+  });
   if (!approval || !view) return null;
 
   const { request } = approval;

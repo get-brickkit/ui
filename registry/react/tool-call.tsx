@@ -9,7 +9,7 @@ import { ChevronRight } from "lucide-react";
 import { approvalView, IDLE, RISK_LABEL } from "../core/approval";
 import { formatDuration, formatJson, revealHidden } from "../core/format";
 import { isOpen, type ToolCall as Call } from "../core/run-state";
-import { toolCallClass } from "../core/call-styles";
+import { toolCallClass } from "../core/tool-call-styles";
 import {
   attemptsOf,
   callTitle,

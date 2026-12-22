@@ -1,5 +1,5 @@
 {
-  "include": ["registry", "src", "scripts", "test", "*.config.ts"],
+  "include": ["registry", "examples", "src", "scripts", "test", "*.config.ts"],
   "exclude": ["test/fixtures"],
   "compilerOptions": {
     "strict": true,
@@ -16,7 +16,7 @@
     "lib": ["DOM", "DOM.Iterable", "ES2023"],
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "types": ["vite/client", "node"],
+    "types": ["vite/client", "node", "bun"],
     "resolveJsonModule": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
