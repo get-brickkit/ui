@@ -1,7 +1,8 @@
 import { formatCountdown, plural, type JsonValue } from "./format";
-import type { RunSnapshot } from "./run-controller";
+import type { Connection, RunSnapshot } from "./run-controller";
 import {
   isOpen,
+  pendingApprovals,
   type FailedAttempt,
   type RunState,
   type ToolCall,
@@ -11,7 +12,19 @@ import type { Tone } from "./tone";
 
 export type StatusView = { label: string; tone: Tone };
 
-export function runStatusView(run: RunState): StatusView {
+/** While the connection is down, a running run is only known to have run. */
+export function runStatusView(
+  run: RunState,
+  connection?: Connection,
+): StatusView {
+  if (run.status.type === "running") {
+    if (connection?.status === "reconnecting") {
+      return { label: "Last seen running", tone: "muted" };
+    }
+    if (pendingApprovals(run).length > 0) {
+      return { label: "Waiting for approval", tone: "waiting" };
+    }
+  }
   switch (run.status.type) {
     case "idle":
       return { label: "Not started", tone: "muted" };
@@ -26,11 +39,32 @@ export function runStatusView(run: RunState): StatusView {
   }
 }
 
-/** What went wrong or why the run stopped, or null. */
-export function runMessage(run: RunState): string | null {
-  if (run.status.type === "failed") return run.status.error;
-  if (run.status.type === "cancelled") return run.status.reason;
-  return null;
+/** One line on what the run is doing, or how it ended. */
+export function runSummary(run: RunState, now: number | null): string {
+  const { status } = run;
+  if (status.type === "failed") return status.error;
+  if (status.type === "cancelled") {
+    return status.reason ?? "Cancelled before it finished.";
+  }
+  const calls = run.items.filter((item) => item.kind === "tool");
+  if (status.type === "finished") {
+    const retries = calls.reduce(
+      (sum, call) => sum + Math.max(0, attemptsOf(call.status).length - 1),
+      0,
+    );
+    const made = plural(calls.length, "tool call");
+    return retries > 0
+      ? `${made}, with ${plural(retries, "retry", "retries")}.`
+      : `${made}.`;
+  }
+  const waiting = pendingApprovals(run);
+  if (waiting.length > 1) return `${waiting.length} calls wait for approval.`;
+  if (waiting[0]) return callTitle(waiting[0]);
+  const busy = calls.findLast((call) => isOpen(call.status));
+  if (busy) {
+    return `${callTitle(busy)}: ${toolStatusView(busy.status, now).label}`;
+  }
+  return run.items.length === 0 ? "Nothing has happened yet." : "Thinking.";
 }
 
 export function toolStatusView(

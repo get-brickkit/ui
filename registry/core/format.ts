@@ -20,6 +20,17 @@ export function formatDuration(ms: number): string {
   return `${Math.floor(minutes / 60)}h ${pad(minutes % 60)}m`;
 }
 
+/** Time that is still passing, in whole seconds: `4s`, `3m 05s`. */
+export function formatElapsed(ms: number): string {
+  const seconds = Math.max(0, Math.floor(ms / 1000));
+  return seconds < 60 ? `${seconds}s` : formatDuration(seconds * 1000);
+}
+
+/** `14:02:31`, in the reader's time zone. Only call it in the browser. */
+export function formatClock(at: number): string {
+  return new Date(at).toLocaleTimeString("en-GB");
+}
+
 /** Whole seconds left, rounded up, so a countdown shows `0:01` until it is over. */
 export function formatCountdown(ms: number): string {
   const seconds = Math.max(0, Math.ceil(ms / 1000));

@@ -114,9 +114,12 @@ export function TextBlock({
 export function ArgumentList({
   value,
   partial,
+  className,
 }: {
   value?: JsonValue | undefined;
   partial?: string | undefined;
+  /** For the rows, to limit how tall they get. */
+  className?: string | undefined;
 }) {
   const streaming = partial !== undefined;
   const rows = argumentRows(value, partial);
@@ -142,7 +145,12 @@ export function ArgumentList({
           {streaming ? "Waiting for the first argument" : "No arguments"}
         </p>
       ) : (
-        <dl className={textBlockClass.list}>
+        <dl
+          className={cx(textBlockClass.list, className)}
+          // It may scroll, and then the keyboard has to reach it.
+          tabIndex={className ? 0 : undefined}
+          aria-label="Arguments"
+        >
           {rows.map((row) => (
             <div key={row.name} className={textBlockClass.row}>
               <dt className={textBlockClass.key}>{revealHidden(row.name)}</dt>

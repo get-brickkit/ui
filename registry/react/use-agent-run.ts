@@ -7,6 +7,7 @@ import {
   RunController,
   type RunSnapshot,
   type SubscribeToRun,
+  type TraceEntry,
 } from "../core/run-controller";
 import type { RunState } from "../core/run-state";
 
@@ -18,9 +19,14 @@ export type UseAgentRunOptions = {
   sendDecision?: SendDecision;
   /** A stored state of this run, to resume from. */
   initialState?: RunState;
+  /** The first wait before connecting again, 500 at first. It doubles each time. */
   retryDelayMs?: number;
+  /** The longest wait, 15000 unless you set it. */
   maxRetryDelayMs?: number;
+  /** How long to wait for a missing event before asking again. 3000 unless set. */
   gapTimeoutMs?: number;
+  /** Called with every event that arrives and what became of it, for a log. */
+  onTrace?: (entry: TraceEntry) => void;
 };
 
 export type AgentRun = RunSnapshot & {

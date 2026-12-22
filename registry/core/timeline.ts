@@ -79,7 +79,7 @@ export function buildTimeline(run: RunState, now: number | null): Timeline {
       const live = !isRunOver(run) && item === run.items.at(-1);
       row = {
         value: messageRow(item.messageId),
-        label: text.split("\n", 1)[0]!.slice(0, 80) || "Assistant message",
+        label: firstSentence(text) || "Assistant message",
         kind: "message",
         start: item.startedAt - origin,
         duration: item.updatedAt - item.startedAt,
@@ -256,13 +256,48 @@ export function branchValues(rows: readonly TimelineRow[]): string[] {
   );
 }
 
-/** Where a segment goes in its bar, as plain CSS. */
+/** The first sentence, or as much as a row could show. */
+function firstSentence(text: string): string {
+  const line = text.split("\n", 1)[0]!.slice(0, 200);
+  return /^.+?[.!?](?=\s)/.exec(line)?.[0] ?? line;
+}
+
+/**
+ * Where a segment goes in its row. A live one gets a track to the end of the
+ * axis and slides out along it, so it grows with a transform and no layout.
+ */
 export function segmentStyle(
   segment: Segment,
   [from, to]: [number, number],
-): { left: string; width: string } {
-  const share = (ms: number) => `${((ms / (to - from)) * 100).toFixed(3)}%`;
-  return { left: share(segment.start - from), width: share(segment.duration) };
+): { left: string; width: string; fill: string | null } {
+  const share = (ms: number) => (ms / (to - from)) * 100;
+  const left = share(segment.start - from);
+  const width = share(segment.duration);
+  const css = (value: number) => `${value.toFixed(3)}%`;
+  if (!segment.live) {
+    return { left: css(left), width: css(width), fill: null };
+  }
+  const track = Math.max(0.001, 100 - left);
+  return {
+    left: css(left),
+    width: css(track),
+    fill: `translateX(${css((width / track) * 100 - 100)})`,
+  };
+}
+
+/** The kinds of bar this run has, for the legend. */
+export function segmentKinds(
+  rows: readonly TimelineRow[],
+): ReadonlySet<SegmentKind | "failed"> {
+  const kinds = new Set<SegmentKind | "failed">();
+  const visit = (row: TimelineRow) => {
+    for (const segment of row.segments) {
+      kinds.add(segment.failed ? "failed" : segment.kind);
+    }
+    row.children?.forEach(visit);
+  };
+  rows.forEach(visit);
+  return kinds;
 }
 
 /** What a screen reader hears for a row's bar. */

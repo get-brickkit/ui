@@ -1,28 +1,36 @@
 "use client";
 
-import { Check, Clock, TriangleAlert, X } from "lucide-react";
-import { useId, useMemo, useState, useSyncExternalStore } from "react";
+import { Check, LoaderCircle, TriangleAlert, X } from "lucide-react";
+import {
+  useId,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import {
   approvalOf,
   ApprovalSubmitter,
   approvalView,
   IDLE,
   RISK_LABEL,
+  waitedFor,
   type Submission,
 } from "../core/approval";
-import { formatCountdown, revealHidden } from "../core/format";
+import { approvalClass } from "../core/approval-styles";
+import { formatClock, revealHidden } from "../core/format";
 import type { Decision } from "../core/run-events";
 import type { ToolCall } from "../core/run-state";
-import { approvalClass } from "../core/approval-styles";
-import { cx, headingClass } from "../core/styles";
+import { cx, SPIN } from "../core/styles";
 import { callTitle, inputOf } from "../core/tool-view";
 import { Button } from "./button";
 import { Input } from "./input";
 import { Status } from "./status";
 import { ArgumentList } from "./text-block";
-import { useNow } from "./use-now";
+import { useInBrowser, useNow } from "./use-now";
 
 export type ApprovalCardProps = {
+  /** The call to decide on. A call that never asked shows nothing. */
   call: ToolCall;
   /**
    * Sends the decision. Without `submission`, return a promise: the card then
@@ -32,11 +40,9 @@ export type ApprovalCardProps = {
   onDecide: (decision: Decision, reason: string) => unknown;
   /** Where this browser's decision has got to, from `useAgentRun`. */
   submission?: Submission | undefined;
-  /** Shows a button that closes the card once it is decided. */
-  onDismiss?: (() => void) | undefined;
   /**
    * Whether somebody had this open while it was pending. The card works it out
-   * by itself; set it when you keep decided cards on screen.
+   * by itself. Set it when you keep decided cards on screen.
    */
   watched?: boolean | undefined;
   /** Replaces the clock, for tests and still previews. */
@@ -48,8 +54,7 @@ export function ApprovalCard({
   call,
   onDecide,
   submission: given,
-  onDismiss,
-  watched: givenWatched,
+  watched,
   now: fixedNow,
 }: ApprovalCardProps) {
   const headingId = useId();
@@ -69,7 +74,7 @@ export function ApprovalCard({
     call,
     submission,
     now,
-    watched: givenWatched ?? seen,
+    watched: watched ?? seen,
   });
   if (!approval || !view) return null;
 
@@ -84,41 +89,37 @@ export function ApprovalCard({
       className={cx(approvalClass.root, view.open && approvalClass.open)}
     >
       <div className={approvalClass.header}>
-        <h3 id={headingId} className={headingClass}>
+        <h3 id={headingId} className={approvalClass.title}>
           {revealHidden(callTitle(call))}
         </h3>
         <Status tone={view.tone} label={view.label} />
-      </div>
-      {request.summary ? (
-        <p className={approvalClass.summary}>{revealHidden(request.summary)}</p>
-      ) : null}
-      <div className={approvalClass.meta}>
-        <span className={approvalClass.name}>{revealHidden(call.name)}</span>
         <span
           className={cx(
             approvalClass.risk,
-            view.risk === "high" && approvalClass.highRisk,
+            view.risk === "high"
+              ? approvalClass.highRisk
+              : approvalClass.otherRisk,
           )}
         >
           {view.risk === "high" ? <TriangleAlert aria-hidden="true" /> : null}
           {RISK_LABEL[view.risk]}
         </span>
-        {view.open && request.expiresAt !== null ? (
-          <span role="timer" className={approvalClass.countdown}>
-            <Clock aria-hidden="true" />
-            {view.remaining === null
-              ? "Has a time limit"
-              : view.remaining > 0
-                ? `Expires in ${formatCountdown(view.remaining)}`
-                : "Time limit passed"}
-          </span>
-        ) : null}
+        <span className={approvalClass.name}>{revealHidden(call.name)}</span>
       </div>
+      {request.summary ? (
+        <p className={approvalClass.summary}>{revealHidden(request.summary)}</p>
+      ) : null}
       <ArgumentList
+        className={approvalClass.arguments}
         {...(input.complete
           ? { value: input.value }
           : { partial: input.partial })}
       />
+      {view.reason ? (
+        <p className={approvalClass.summary}>
+          Reason: {revealHidden(view.reason)}
+        </p>
+      ) : null}
       {view.open ? (
         <div className={approvalClass.actions}>
           <Input
@@ -131,45 +132,94 @@ export function ApprovalCard({
           />
           <Button
             size="md"
+            className={approvalClass.decision}
             disabled={busy}
             focusableWhenDisabled
             onClick={() => void decide("denied")}
           >
-            <X aria-hidden="true" />
+            {view.busy === "denied" ? (
+              <LoaderCircle aria-hidden="true" className={SPIN} />
+            ) : (
+              <X aria-hidden="true" />
+            )}
             {view.retry === "denied" ? "Send denial again" : "Deny"}
           </Button>
           <Button
             size="md"
             variant="primary"
+            className={approvalClass.decision}
             disabled={busy}
             focusableWhenDisabled
             onClick={() => void decide("approved")}
           >
-            <Check aria-hidden="true" />
+            {view.busy === "approved" ? (
+              <LoaderCircle aria-hidden="true" className={SPIN} />
+            ) : (
+              <Check aria-hidden="true" />
+            )}
             {view.retry === "approved" ? "Send approval again" : "Approve"}
           </Button>
         </div>
       ) : null}
-      {view.reason ? (
-        <p className={approvalClass.summary}>
-          Reason: {revealHidden(view.reason)}
-        </p>
-      ) : null}
-      <div className={approvalClass.footer}>
+      {view.error || view.message ? (
         <p
-          role={view.error ? "alert" : "status"}
+          // The countdown is in here, so it is read when asked for, not aloud.
+          role={view.error ? "alert" : undefined}
           className={cx(
             approvalClass.message,
-            view.error && approvalClass.error,
+            view.error ? approvalClass.error : approvalClass.calm,
           )}
         >
-          {view.error ?? (view.message ? revealHidden(view.message) : null)}
+          {view.error ?? revealHidden(view.message ?? "")}
+          <DecidedAt call={call} />
         </p>
-        {!view.open && onDismiss ? (
-          <Button onClick={onDismiss}>Dismiss</Button>
-        ) : null}
-      </div>
+      ) : null}
     </section>
+  );
+}
+
+/** One line that says who decided and when, for after the card has gone. */
+export function ApprovalRecord({
+  call,
+  submission = IDLE,
+  action,
+}: {
+  /** A call whose approval is settled. */
+  call: ToolCall;
+  /** Where this browser's decision has got to, from `useAgentRun`. */
+  submission?: Submission | undefined;
+  /** A button at the end, to put the record away. */
+  action?: ReactNode;
+}) {
+  const view = approvalView({ call, submission, now: null, watched: true });
+  if (!view || view.open) return null;
+  return (
+    <p data-brick="approval-record" className={approvalClass.record}>
+      <span className="flex h-5 items-center">
+        <Status tone={view.tone} label={view.label} iconOnly />
+      </span>
+      <span className={approvalClass.recordText}>
+        {revealHidden(callTitle(call))}
+        {". "}
+        {revealHidden(view.message ?? `${view.label}.`)}
+        <DecidedAt call={call} />
+      </span>
+      {action}
+    </p>
+  );
+}
+
+function DecidedAt({ call }: { call: ToolCall }) {
+  const inBrowser = useInBrowser();
+  const approval = approvalOf(call.status);
+  if (!approval?.decided) return null;
+  const { decidedAt } = approval.decided;
+  return (
+    <span className={approvalClass.recordTime}>
+      {" "}
+      {inBrowser ? `${formatClock(decidedAt)}, ` : null}
+      {waitedFor(approval)}
+    </span>
   );
 }
 

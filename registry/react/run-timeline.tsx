@@ -18,11 +18,17 @@ import { useMemo, useState } from "react";
 import { formatDuration, revealHidden } from "../core/format";
 import { isRunOver, type RunState } from "../core/run-state";
 import { cx } from "../core/styles";
-import { LEGEND, segmentClass, timelineClass } from "../core/timeline-styles";
+import {
+  fillClass,
+  LEGEND,
+  segmentClass,
+  timelineClass,
+} from "../core/timeline-styles";
 import {
   barLabel,
   branchValues,
   buildTimeline,
+  segmentKinds,
   segmentStyle,
   type TimelineRow,
 } from "../core/timeline";
@@ -36,9 +42,15 @@ export type RunTimelineProps = {
   run: RunState | null;
   /** The selected row, as `tool:<callId>` or `message:<messageId>`. */
   value?: string | null | undefined;
+  /** Runs when somebody selects a row. */
   onValueChange?: ((value: string | null) => void) | undefined;
+  /** Says why the run could not be loaded. */
   error?: string | null | undefined;
+  /** Adds a button to load it again. */
   onRetry?: (() => void) | undefined;
+  /** Keeps the selected title on one line, when you show it in full elsewhere. */
+  clipSelected?: boolean | undefined;
+  /** Replaces the clock, for tests and still previews. */
   now?: number | undefined;
 };
 
@@ -49,6 +61,7 @@ export function RunTimeline({
   onValueChange,
   error,
   onRetry,
+  clipSelected = false,
   now: fixedNow,
 }: RunTimelineProps) {
   const now = useNow(run !== null && !isRunOver(run), fixedNow);
@@ -86,11 +99,12 @@ export function RunTimeline({
   const branches = branchValues(timeline.rows);
   const expanded = branches.filter((branch) => !closed.has(branch));
   const rows = visibleWaterfallRows(timeline.rows, expanded);
+  const kinds = segmentKinds(timeline.rows);
   return (
-    <div data-brick="run-timeline" className={timelineClass.scroller}>
+    <div data-brick="run-timeline" className={timelineClass.root}>
       <Waterfall
         aria-label="Run timeline"
-        className={timelineClass.root}
+        className={timelineClass.grid}
         items={timeline.rows}
         range={timeline.range}
         locale="en"
@@ -152,20 +166,37 @@ export function RunTimeline({
                   label={row.status.label}
                   iconOnly
                 />
-                <span className={timelineClass.label}>
+                <span
+                  className={cx(
+                    timelineClass.label,
+                    !clipSelected && timelineClass.wholeLabel,
+                  )}
+                  title={revealHidden(row.label)}
+                >
                   {revealHidden(row.label)}
                 </span>
               </WaterfallRowHeader>
               <WaterfallBar className={timelineClass.bar}>
-                {row.segments.map((segment, index) => (
-                  <span
-                    key={index}
-                    aria-hidden="true"
-                    data-segment={segment.kind}
-                    className={segmentClass(segment)}
-                    style={segmentStyle(segment, timeline.range)}
-                  />
-                ))}
+                {row.segments.map((segment, index) => {
+                  const { left, width, fill } = segmentStyle(
+                    segment,
+                    timeline.range,
+                  );
+                  return (
+                    <span
+                      key={index}
+                      aria-hidden="true"
+                      data-segment={segment.kind}
+                      className={segmentClass.track}
+                      style={{ left, width }}
+                    >
+                      <span
+                        className={segmentClass.fill(segment)}
+                        style={fill === null ? undefined : { transform: fill }}
+                      />
+                    </span>
+                  );
+                })}
               </WaterfallBar>
               <WaterfallCell className={timelineClass.duration}>
                 {formatDuration(row.duration)}
@@ -175,9 +206,9 @@ export function RunTimeline({
         })}
       </Waterfall>
       <div className={timelineClass.legend} aria-hidden="true">
-        {LEGEND.map(([kind, label]) => (
+        {LEGEND.filter(([kind]) => kinds.has(kind)).map(([kind, label]) => (
           <span key={kind} className={timelineClass.legendItem}>
-            <span className={cx(timelineClass.swatch, segmentClass(kind))} />
+            <span className={cx(timelineClass.swatch, fillClass(kind))} />
             {label}
           </span>
         ))}

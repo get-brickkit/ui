@@ -7,7 +7,7 @@ export const Route = createFileRoute("/")({ component: Home });
 function Home() {
   return (
     <main className="frame flex-1">
-      <section className="grid items-end gap-x-12 gap-y-6 pt-14 pb-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <section className="grid items-end gap-x-12 gap-y-6 pt-10 pb-7 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div>
           <h1 className="max-w-xl text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-4xl">
             Agent screens that survive a dropped connection

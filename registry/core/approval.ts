@@ -1,4 +1,4 @@
-import { errorMessage } from "./format";
+import { errorMessage, formatCountdown, formatDuration } from "./format";
 import type { Decision, Risk } from "./run-events";
 import {
   pendingApprovals,
@@ -157,28 +157,25 @@ export function watchPending(
 }
 
 /**
- * The cards to keep in view: every pending call, and those that somebody else
- * decided, or that ran out, while they were on screen and were not dismissed.
+ * The approvals to keep in view: every pending call, and the record of each
+ * one that was settled while it was on screen, until it is dismissed.
  */
-export function pinnedCalls(args: {
+export function approvalsInView(args: {
   run: RunState;
-  submissions: Readonly<Record<string, Submission>>;
   watched: ReadonlySet<string>;
   dismissed: ReadonlySet<string>;
-}): ToolCall[] {
-  const { run, submissions, watched, dismissed } = args;
-  return run.items.filter((item): item is ToolCall => {
-    if (item.kind !== "tool") return false;
-    const approval = approvalOf(item.status);
-    if (!approval) return false;
-    if (approval.outcome === "pending") return true;
-    return (
-      watched.has(item.callId) &&
-      !dismissed.has(item.callId) &&
-      (approval.outcome === "expired" ||
-        decidedElsewhere(approval, submissions[item.callId] ?? IDLE))
-    );
-  });
+}): { pending: ToolCall[]; settled: ToolCall[] } {
+  const { run, watched, dismissed } = args;
+  return {
+    pending: pendingApprovals(run),
+    settled: run.items.filter(
+      (item): item is ToolCall =>
+        item.kind === "tool" &&
+        item.status.type !== "awaiting-approval" &&
+        watched.has(item.callId) &&
+        !dismissed.has(item.callId),
+    ),
+  };
 }
 
 export type ApprovalView = {
@@ -188,7 +185,7 @@ export type ApprovalView = {
   risk: Risk;
   /** Why it was approved or denied, if the person said. */
   reason: string | null;
-  /** One sentence about the state, or null when the label says it all. */
+  /** One sentence about the state. There always is one while it is open. */
   message: string | null;
   error: string | null;
   /** Whether the buttons are there. Only while the server says it is pending. */
@@ -200,6 +197,13 @@ export type ApprovalView = {
   /** Milliseconds left, or null when there is no limit or the time is not known yet. */
   remaining: number | null;
 };
+
+/** How long the call waited for its answer. */
+export function waitedFor(approval: Approval): string | null {
+  return approval.decided
+    ? `after ${formatDuration(approval.decided.decidedAt - approval.request.requestedAt)}`
+    : null;
+}
 
 export const RISK_LABEL: Record<Risk, string> = {
   low: "Low risk",
@@ -301,8 +305,12 @@ export function approvalView(args: {
         ? `Sending your ${sending}.`
         : submission.status === "sent"
           ? `Your ${sending} was sent. Waiting for the run to confirm it.`
-          : remaining !== null && remaining <= 0
-            ? "The time limit has passed. The server decides whether an answer still counts."
-            : null,
+          : request.expiresAt === null
+            ? "Waiting for an answer."
+            : remaining === null
+              ? "Has a time limit."
+              : remaining > 0
+                ? `Expires in ${formatCountdown(remaining)}.`
+                : "The time limit has passed. The server decides whether an answer still counts.",
   };
 }

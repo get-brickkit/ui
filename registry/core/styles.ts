@@ -8,10 +8,18 @@ export function cx(...names: ReadonlyArray<string | false | null | undefined>) {
 export const FOCUS =
   "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
+/** For things that touch their neighbours, where an outer line would be cut. */
+export const FOCUS_INSIDE =
+  "outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+
+/** Something new arrives. It works without script and can be interrupted. */
+export const ENTER =
+  "transition-[opacity,translate] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] starting:translate-y-1 starting:opacity-0 motion-reduce:transition-none";
+
 // Buttons
 
 const BUTTON =
-  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-md border text-sm font-medium whitespace-nowrap select-none transition-colors motion-reduce:transition-none disabled:cursor-default disabled:opacity-50 aria-disabled:cursor-default aria-disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0";
+  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-md border text-sm font-medium whitespace-nowrap select-none transition-[background-color,border-color,color,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 data-pending:opacity-70 disabled:cursor-default disabled:opacity-50 aria-disabled:cursor-default aria-disabled:opacity-50 aria-disabled:active:scale-100 [&_svg]:size-4 [&_svg]:shrink-0";
 const BUTTON_VARIANT = {
   primary:
     "border-transparent bg-primary text-primary-foreground hover:bg-primary/85",
@@ -23,7 +31,7 @@ const BUTTON_VARIANT = {
 const BUTTON_SIZE = {
   md: "h-9 px-3.5",
   sm: "h-7 px-2.5 text-xs [&_svg]:size-3.5",
-  icon: "size-7 [&_svg]:size-3.5",
+  icon: "relative size-7 before:absolute pointer-coarse:before:-inset-2 [&_svg]:size-3.5",
   /** Sits in a line of text without making it taller. */
   text: "h-5 rounded-sm px-1 text-xs underline underline-offset-4",
 } as const;
@@ -110,16 +118,16 @@ export const textBlockClass = {
   title: "text-xs font-medium text-muted-foreground",
   body: cx(
     FOCUS,
-    "max-h-72 overflow-auto rounded-md border border-border bg-muted/50 px-3 py-2 font-mono text-xs leading-relaxed whitespace-pre-wrap text-foreground [overflow-wrap:anywhere]",
+    "max-h-72 overflow-auto rounded-md bg-muted/60 px-3 py-2 font-mono text-xs leading-relaxed whitespace-pre-wrap text-foreground [overflow-wrap:anywhere]",
   ),
-  error: "border-destructive/40 text-destructive",
+  error: "text-destructive",
   empty: "text-xs leading-6 text-muted-foreground",
-  list: "flex flex-col divide-y divide-border rounded-md border border-border",
-  row: "grid grid-cols-1 gap-x-3 px-3 py-1.5 @sm:grid-cols-[minmax(5rem,9rem)_minmax(0,1fr)]",
+  list: "flex flex-col gap-1.5",
+  row: "grid min-w-0 grid-cols-[minmax(4rem,7rem)_minmax(0,1fr)] gap-x-3",
   key: "font-mono text-xs leading-5 text-muted-foreground [overflow-wrap:anywhere]",
   value:
     "min-w-0 font-mono text-xs leading-5 text-foreground [overflow-wrap:anywhere]",
   more: "flex flex-wrap items-center gap-2 pt-2 text-xs text-muted-foreground",
   caret:
-    "ml-px inline-block h-[1em] w-[0.5ch] translate-y-[0.15em] animate-pulse bg-muted-foreground motion-reduce:animate-none",
+    "ml-px inline-block h-[1em] w-[0.5ch] translate-y-[0.15em] bg-muted-foreground",
 };

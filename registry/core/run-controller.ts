@@ -3,10 +3,10 @@ import {
   type SendDecision,
   type Submission,
 } from "./approval";
-import { errorMessage } from "./format";
+import { errorMessage, formatElapsed, plural } from "./format";
 import type { Decision, RunEvent } from "./run-events";
 import { emptyRun, isRunOver, reduceRun, type RunState } from "./run-state";
-import type { Tone } from "./tone";
+import type { Mark, Tone } from "./tone";
 
 /**
  * Opens a stream of a run's events that come after `afterSeq`, and returns a
@@ -32,6 +32,8 @@ export type Connection =
       message: string | null;
       /** How many times in a row, starting at 1. */
       attempt: number;
+      /** Epoch milliseconds when it dropped. Nothing newer is known. */
+      since: number;
       /** Epoch milliseconds of the next try, or null while it is trying. */
       retryAt: number | null;
     }
@@ -44,6 +46,26 @@ export type RunSnapshot = {
   submissions: Readonly<Record<string, Submission>>;
 };
 
+/** What the controller did with something, for a log or a debugger. */
+export type TraceEntry =
+  | {
+      type: "event";
+      seq: number;
+      event: RunEvent["type"];
+      /** `duplicate`: it was already applied or held, so nothing changed. */
+      outcome: "applied" | "duplicate" | "held";
+      /** The next `seq` it needs. */
+      waitingFor: number;
+      /** Held events that this one let through. */
+      released: number;
+    }
+  | { type: "connect"; afterSeq: number }
+  | {
+      type: "drop";
+      reason: "error" | "closed" | "gap";
+      message: string | null;
+    };
+
 export type RunControllerOptions = {
   runId: string;
   subscribe: SubscribeToRun;
@@ -55,6 +77,8 @@ export type RunControllerOptions = {
   maxRetryDelayMs?: number | undefined;
   /** How long to wait for a missing event before asking for it again. */
   gapTimeoutMs?: number | undefined;
+  /** Called for every event that arrives, and every connect and drop. */
+  onTrace?: ((entry: TraceEntry) => void) | undefined;
   /** 0 to 1, for tests. Spreads clients that were cut off together. */
   random?: (() => number) | undefined;
 };
@@ -172,6 +196,7 @@ export class RunController {
       message: string | null,
     ) => {
       if (!current) return;
+      this.#options.onTrace?.({ type: "drop", reason, message });
       const max = this.#options.maxRetryDelayMs ?? 15_000;
       // A stream that made progress, or held for a while, was a good one.
       const good =
@@ -192,6 +217,10 @@ export class RunController {
           reason,
           message,
           attempt: this.#failures,
+          since:
+            this.#snapshot.connection.status === "reconnecting"
+              ? this.#snapshot.connection.since
+              : Date.now(),
           retryAt: Date.now() + delay,
         },
       });
@@ -218,6 +247,7 @@ export class RunController {
     };
 
     this.#close = shut;
+    this.#options.onTrace?.({ type: "connect", afterSeq: fromSeq });
     // A state stored in the middle of a gap still waits for the same event.
     watchForGap();
     try {
@@ -229,6 +259,7 @@ export class RunController {
           if (!current) return;
           const before = this.#snapshot.run;
           const after = reduceRun(before, event);
+          this.#trace(before, after, event);
           if (isRunOver(after)) {
             clearTimeout(this.#gapTimer);
             this.#set({ run: after, connection: { status: "closed" } });
@@ -254,6 +285,22 @@ export class RunController {
     if (!current) close();
   }
 
+  #trace(before: RunState, after: RunState, event: RunEvent): void {
+    this.#options.onTrace?.({
+      type: "event",
+      seq: event.seq,
+      event: event.type,
+      outcome:
+        after === before
+          ? "duplicate"
+          : after.lastSeq === before.lastSeq
+            ? "held"
+            : "applied",
+      waitingFor: after.lastSeq + 1,
+      released: Math.max(0, before.held.length - after.held.length),
+    });
+  }
+
   #disconnect(): void {
     clearTimeout(this.#retryTimer);
     clearTimeout(this.#gapTimer);
@@ -273,38 +320,52 @@ const missingSender: SendDecision = () =>
 export type ConnectionView = {
   label: string;
   tone: Tone;
-  /** A sentence when something is wrong, or null. */
+  mark: Mark;
+  /** A sentence when what is on screen may not be the latest, or null. */
   message: string | null;
 };
 
 export function connectionView(
   connection: Connection,
   run: RunState,
+  now: number | null = null,
 ): ConnectionView {
-  const waitingFor =
-    run.held.length > 0
-      ? `Waiting for event ${run.lastSeq + 1}. ${run.held.length} later ${run.held.length === 1 ? "event is" : "events are"} held back.`
-      : null;
   switch (connection.status) {
     case "connecting":
-      return { label: "Connecting", tone: "waiting", message: null };
-    case "live":
-      return waitingFor
-        ? { label: "Catching up", tone: "waiting", message: waitingFor }
-        : { label: "Live", tone: "good", message: null };
-    case "reconnecting":
+      return {
+        label: "Connecting",
+        tone: "muted",
+        mark: "running",
+        message: null,
+      };
+    case "live": {
+      const held = run.held.length;
+      return held > 0
+        ? {
+            label: "Catching up",
+            tone: "waiting",
+            mark: "waiting",
+            message: `Waiting for event ${run.lastSeq + 1}. ${plural(held, "later event is", "later events are")} held back.`,
+          }
+        : { label: "Live", tone: "muted", mark: "live", message: null };
+    }
+    case "reconnecting": {
+      const ago = now === null ? null : formatElapsed(now - connection.since);
       return {
         label: "Reconnecting",
-        tone: "bad",
+        tone: "waiting",
+        mark: "offline",
         message: [
-          "What you see may be out of date.",
+          ago === null || now! - connection.since < 1000
+            ? "This may be out of date."
+            : `Not updated for ${ago}.`,
           connection.message,
-          connection.attempt > 1 ? `Try ${connection.attempt}.` : null,
         ]
           .filter(Boolean)
           .join(" "),
       };
+    }
     case "closed":
-      return { label: "Closed", tone: "muted", message: null };
+      return { label: "Closed", tone: "muted", mark: "muted", message: null };
   }
 }

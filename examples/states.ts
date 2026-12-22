@@ -656,11 +656,12 @@ export const agentRunScreen: ItemState<AgentRunScreenState>[] = [
         reason: "error",
         message: "The connection was reset.",
         attempt: 2,
+        since: seconds(24),
         retryAt: seconds(30),
       },
       now: seconds(28),
     },
-    shows: ["Reconnecting", "What you see may be out of date."],
+    shows: ["Reconnecting", "Last seen running", "Not updated for 4s."],
     buttons: ["Connect now", "Approve"],
   },
   {
@@ -756,6 +757,7 @@ const dropped = (
   reason,
   message,
   attempt: 1,
+  since: seconds(24),
   retryAt: seconds(30),
 });
 
@@ -801,7 +803,7 @@ export const agentRun: ItemState<AgentRunState>[] = [
     meaning: "The server ended the stream before the run was over.",
     cause: "`onClose` while the run is open",
     props: { connection: dropped("closed", null), run: play(waiting) },
-    shows: ["Reconnecting", "What you see may be out of date."],
+    shows: ["Reconnecting", "This may be out of date."],
   },
   {
     id: "gap",
