@@ -1,0 +1,286 @@
+import { approvalOf } from "./approval";
+import { formatDuration } from "./format";
+import { isOpen, isRunOver, type RunState, type ToolCall } from "./run-state";
+import {
+  attemptsOf,
+  callTitle,
+  toolStatusView,
+  type StatusView,
+} from "./tool-view";
+
+/** `span` is the time a step covers with everything nested in it. */
+export type SegmentKind =
+  | "span"
+  | "writing"
+  | "approval"
+  | "running"
+  | "backoff";
+
+export type Segment = {
+  kind: SegmentKind;
+  /** Milliseconds from the start of the run. */
+  start: number;
+  duration: number;
+  /** Still going, so its end moves. */
+  live: boolean;
+  failed: boolean;
+};
+
+/** One row. It has the fields UI SDK's Waterfall reads, and ours beside them. */
+export type TimelineRow = {
+  value: string;
+  label: string;
+  start: number;
+  duration: number;
+  kind: "message" | "tool" | "attempt";
+  status: StatusView;
+  live: boolean;
+  segments: Segment[];
+  children?: TimelineRow[];
+};
+
+export type Timeline = { rows: TimelineRow[]; range: [number, number] };
+
+export const messageRow = (messageId: string) => `message:${messageId}`;
+export const toolRow = (callId: string) => `tool:${callId}`;
+
+/**
+ * Lays a run out on one time axis. `now` is null until the page is live in the
+ * browser; open steps then end at the last event, so the server and the first
+ * client render agree.
+ */
+export function buildTimeline(run: RunState, now: number | null): Timeline {
+  const origin = run.startedAt ?? run.items[0]?.startedAt ?? 0;
+  const last = run.updatedAt ?? origin;
+  const end = isRunOver(run) ? last : Math.max(last, now ?? last);
+
+  const rows: TimelineRow[] = [];
+  const byValue = new Map<string, TimelineRow>();
+  const parents = new Map<TimelineRow, TimelineRow>();
+
+  const segment = (
+    kind: SegmentKind,
+    from: number,
+    to: number | null,
+    failed = false,
+  ): Segment => ({
+    kind,
+    start: from - origin,
+    duration: Math.max(0, (to ?? end) - from),
+    live: to === null,
+    failed,
+  });
+
+  for (const item of run.items) {
+    let row: TimelineRow;
+    let parent: TimelineRow | undefined;
+    if (item.kind === "message") {
+      const text = item.text.trim();
+      const live = !isRunOver(run) && item === run.items.at(-1);
+      row = {
+        value: messageRow(item.messageId),
+        label: text.split("\n", 1)[0]!.slice(0, 80) || "Assistant message",
+        kind: "message",
+        start: item.startedAt - origin,
+        duration: item.updatedAt - item.startedAt,
+        status: live
+          ? { label: "Writing", tone: "running" }
+          : { label: "Done", tone: "good" },
+        live,
+        segments: [segment("writing", item.startedAt, item.updatedAt)],
+      };
+    } else {
+      row = toolTimelineRow(item, segment, end - origin, origin);
+      // Only a row that came before can be the parent, so there are no loops.
+      parent =
+        (item.parentCallId === null
+          ? undefined
+          : byValue.get(toolRow(item.parentCallId))) ??
+        (item.messageId === null
+          ? undefined
+          : byValue.get(messageRow(item.messageId)));
+    }
+    byValue.set(row.value, row);
+    if (parent) {
+      (parent.children ??= []).push(row);
+      parents.set(row, parent);
+      // A step lasts as long as what it started.
+      const rowEnd = row.start + row.duration;
+      for (let up: TimelineRow | undefined = parent; up; up = parents.get(up)) {
+        up.live ||= row.live;
+        up.duration = Math.max(up.duration, rowEnd - up.start);
+      }
+    } else {
+      rows.push(row);
+    }
+  }
+
+  for (const row of byValue.values()) {
+    if (row.kind !== "message" || !row.children) continue;
+    row.segments.unshift({
+      kind: "span",
+      start: row.start,
+      duration: row.duration,
+      live: row.live,
+      failed: false,
+    });
+    if (row.live) row.status = { label: "In progress", tone: "running" };
+  }
+
+  const total = Math.max(1, end - origin);
+  return { rows, range: [0, isRunOver(run) ? total : roomFor(total)] };
+}
+
+/**
+ * The next round number up. While a run is live the axis ends there, so bars
+ * grow in place and the scale changes now and then instead of on every tick.
+ */
+function roomFor(total: number): number {
+  const power = 10 ** Math.floor(Math.log10(total));
+  const step = [1, 1.5, 2, 3, 5, 7.5].find((each) => each * power >= total);
+  return Math.max(5000, (step ?? 10) * power);
+}
+
+function toolTimelineRow(
+  call: ToolCall,
+  segment: (
+    kind: SegmentKind,
+    from: number,
+    to: number | null,
+    failed?: boolean,
+  ) => Segment,
+  end: number,
+  origin: number,
+): TimelineRow {
+  const { status } = call;
+  const endedAt = isOpen(status) ? null : status.endedAt;
+  const attempts = attemptsOf(status);
+  const approval = approvalOf(status);
+  const value = toolRow(call.callId);
+
+  const written =
+    approval?.request.requestedAt ?? attempts[0]?.startedAt ?? endedAt;
+  const segments = [segment("writing", call.startedAt, written)];
+  if (approval) {
+    segments.push(
+      segment(
+        "approval",
+        approval.request.requestedAt,
+        approval.decided?.decidedAt ?? endedAt,
+      ),
+    );
+  }
+  attempts.forEach((attempt, index) => {
+    segments.push(
+      segment(
+        "running",
+        attempt.startedAt,
+        attempt.endedAt,
+        attempt.result === "failed",
+      ),
+    );
+    const next = attempts[index + 1];
+    if (next && attempt.endedAt !== null) {
+      segments.push(segment("backoff", attempt.endedAt, next.startedAt));
+    }
+  });
+  const lastEnd = attempts.at(-1)?.endedAt;
+  const retrying =
+    status.type === "retrying" ||
+    (status.type === "stopped" && status.from.type === "retrying");
+  if (retrying && lastEnd) segments.push(segment("backoff", lastEnd, endedAt));
+
+  const start = call.startedAt - origin;
+  const row: TimelineRow = {
+    value,
+    label: callTitle(call),
+    kind: "tool",
+    start,
+    duration: Math.max(0, (endedAt === null ? end : endedAt - origin) - start),
+    status: toolStatusView(status, null),
+    live: endedAt === null,
+    segments,
+  };
+  // One attempt is the call itself. Several are worth a row each.
+  if (attempts.length > 1 || retrying) {
+    row.children = attempts.map((attempt) => {
+      const bar = segment(
+        "running",
+        attempt.startedAt,
+        attempt.endedAt,
+        attempt.result === "failed",
+      );
+      return {
+        value: `attempt:${attempt.number}:${call.callId}`,
+        label: `Attempt ${attempt.number}`,
+        kind: "attempt",
+        start: bar.start,
+        duration: bar.duration,
+        status: ATTEMPT_STATUS[attempt.result],
+        live: attempt.endedAt === null,
+        segments: [bar],
+      };
+    });
+  }
+  return row;
+}
+
+const ATTEMPT_STATUS: Record<
+  ReturnType<typeof attemptsOf>[number]["result"],
+  StatusView
+> = {
+  running: { label: "Running", tone: "running" },
+  failed: { label: "Failed", tone: "bad" },
+  succeeded: { label: "Done", tone: "good" },
+  stopped: { label: "Stopped", tone: "muted" },
+};
+
+/** The message or call a row belongs to. An attempt belongs to its call. */
+export function itemOfRow(
+  run: RunState,
+  value: string,
+): RunState["items"][number] | undefined {
+  const [kind, ...rest] = value.split(":");
+  const id = kind === "attempt" ? rest.slice(1).join(":") : rest.join(":");
+  return run.items.find((item) =>
+    item.kind === "message"
+      ? kind === "message" && item.messageId === id
+      : kind !== "message" && item.callId === id,
+  );
+}
+
+/** Every row that has children, to open the tree fully. */
+export function branchValues(rows: readonly TimelineRow[]): string[] {
+  return rows.flatMap((row) =>
+    row.children ? [row.value, ...branchValues(row.children)] : [],
+  );
+}
+
+/** Where a segment goes in its bar, as plain CSS. */
+export function segmentStyle(
+  segment: Segment,
+  [from, to]: [number, number],
+): { left: string; width: string } {
+  const share = (ms: number) => `${((ms / (to - from)) * 100).toFixed(3)}%`;
+  return { left: share(segment.start - from), width: share(segment.duration) };
+}
+
+/** What a screen reader hears for a row's bar. */
+export function barLabel(row: TimelineRow): string {
+  const said = [
+    row.status.label,
+    `started at ${formatDuration(row.start)}`,
+    `${row.live ? "so far" : "took"} ${formatDuration(row.duration)}`,
+  ];
+  const waited = (kind: SegmentKind) =>
+    row.segments
+      .filter((segment) => segment.kind === kind)
+      .reduce((sum, segment) => sum + segment.duration, 0);
+  const approval = waited("approval");
+  const backoff = waited("backoff");
+  if (approval > 0) {
+    said.push(`${formatDuration(approval)} waiting for approval`);
+  }
+  if (backoff > 0) said.push(`${formatDuration(backoff)} waiting to retry`);
+  return said.join(", ");
+}

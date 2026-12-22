@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.tanstack/
+.vite/
+src/routeTree.gen.ts
+public/r/
+src/generated/
+*.tsbuildinfo
+*.log
+.env*
+.DS_Store
+.openqodex/
