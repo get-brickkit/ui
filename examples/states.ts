@@ -194,7 +194,7 @@ export const approvalCard: ItemState<ApprovalCardState>[] = [
       "The countdown is over here. The buttons stay, because the server's clock decides.",
     cause: "`expiresAt` passes with no event",
     props: { ...pending, now: seconds(130) },
-    shows: ["Time limit passed", "The server decides"],
+    shows: ["The time limit has passed.", "The server decides"],
     buttons: ["Approve", "Deny"],
   },
   {
@@ -670,11 +670,11 @@ export const agentRunScreen: ItemState<AgentRunScreenState>[] = [
     meaning: "An event is missing, so the later ones are held back.",
     cause: "An event with a `seq` that skips ahead",
     props: {
-      run: withGap(waiting, 16),
+      run: withGap(waiting, 14),
       connection: { status: "live" },
       now: seconds(18),
     },
-    shows: ["Catching up", "Waiting for event 16.", "held back"],
+    shows: ["Catching up", "Waiting for event 14.", "held back"],
   },
   {
     id: "finished",
@@ -783,8 +783,8 @@ export const agentRun: ItemState<AgentRunState>[] = [
     title: "Catching up",
     meaning: "An event is missing. The later ones wait in `run.held`.",
     cause: "An event with a `seq` that skips ahead",
-    props: { connection: { status: "live" }, run: withGap(waiting, 16) },
-    shows: ["Catching up", "Waiting for event 16."],
+    props: { connection: { status: "live" }, run: withGap(waiting, 14) },
+    shows: ["Catching up", "Waiting for event 14."],
   },
   {
     id: "error",
@@ -811,10 +811,10 @@ export const agentRun: ItemState<AgentRunState>[] = [
     meaning: "A missing event never came, so the stream is opened again.",
     cause: "`gapTimeoutMs` passes",
     props: {
-      connection: dropped("gap", "Event 16 did not arrive."),
-      run: withGap(waiting, 16),
+      connection: dropped("gap", "Event 14 did not arrive."),
+      run: withGap(waiting, 14),
     },
-    shows: ["Reconnecting", "Event 16 did not arrive."],
+    shows: ["Reconnecting", "Event 14 did not arrive."],
   },
   {
     id: "closed",

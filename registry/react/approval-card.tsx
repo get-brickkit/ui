@@ -89,7 +89,7 @@ export function ApprovalCard({
       className={cx(approvalClass.root, view.open && approvalClass.open)}
     >
       <div className={approvalClass.header}>
-        <h3 id={headingId} className={approvalClass.title}>
+        <h3 id={headingId} dir="auto" className={approvalClass.title}>
           {revealHidden(callTitle(call))}
         </h3>
         <Status tone={view.tone} label={view.label} />
@@ -107,7 +107,9 @@ export function ApprovalCard({
         <span className={approvalClass.name}>{revealHidden(call.name)}</span>
       </div>
       {request.summary ? (
-        <p className={approvalClass.summary}>{revealHidden(request.summary)}</p>
+        <p dir="auto" className={approvalClass.summary}>
+          {revealHidden(request.summary)}
+        </p>
       ) : null}
       <ArgumentList
         className={approvalClass.arguments}

@@ -1,4 +1,4 @@
-import { formatPercent, plural, type JsonValue } from "./format";
+import { formatCount, formatPercent, plural, type JsonValue } from "./format";
 import type { Tone } from "./tone";
 
 export type EvalCase = {
@@ -139,13 +139,13 @@ export function summaryLines(summary: EvalSummary): {
   return {
     rate: formatPercent(summary.passRate),
     counts: [
-      `${summary.passed} of ${summary.finished} passed`,
+      `${formatCount(summary.passed)} of ${formatCount(summary.finished)} passed`,
       summary.errored > 0 ? plural(summary.errored, "error") : null,
       summary.score === null ? null : `score ${summary.score.toFixed(2)}`,
     ]
       .filter(Boolean)
       .join(", "),
-    missing: missing === 0 ? null : `${missing} still missing`,
+    missing: missing === 0 ? null : `${formatCount(missing)} still missing`,
   };
 }
 

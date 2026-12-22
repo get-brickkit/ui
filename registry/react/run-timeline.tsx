@@ -14,7 +14,7 @@ import {
   WaterfallTick,
 } from "@ui-sdk/react/waterfall";
 import { ChevronRight } from "lucide-react";
-import { useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import { formatDuration, revealHidden } from "../core/format";
 import { isRunOver, type RunState } from "../core/run-state";
 import { cx } from "../core/styles";
@@ -27,9 +27,11 @@ import {
 import {
   barLabel,
   branchValues,
-  buildTimeline,
+  createTimeline,
+  indexRows,
   segmentKinds,
   segmentStyle,
+  type Timeline,
   type TimelineRow,
 } from "../core/timeline";
 import { Button } from "./button";
@@ -65,9 +67,10 @@ export function RunTimeline({
   now: fixedNow,
 }: RunTimelineProps) {
   const now = useNow(run !== null && !isRunOver(run), fixedNow);
+  const [layOut] = useState(createTimeline);
   const timeline = useMemo(
-    () => (run ? buildTimeline(run, now) : null),
-    [run, now],
+    () => (run ? layOut(run, now) : null),
+    [run, now, layOut],
   );
   // Rows start open, so only the closed ones are kept.
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
@@ -98,18 +101,18 @@ export function RunTimeline({
 
   const branches = branchValues(timeline.rows);
   const expanded = branches.filter((branch) => !closed.has(branch));
-  const rows = visibleWaterfallRows(timeline.rows, expanded);
+  const rows = visibleWaterfallRows(timeline.tree, expanded);
   const kinds = segmentKinds(timeline.rows);
+  const index = indexRows(timeline.rows);
   return (
     <div data-brick="run-timeline" className={timelineClass.root}>
       <Waterfall
         aria-label="Run timeline"
         className={timelineClass.grid}
-        items={timeline.rows}
+        items={timeline.tree}
         range={timeline.range}
         locale="en"
         format={formatDuration}
-        getBarLabel={(item) => barLabel(item as TimelineRow)}
         expanded={expanded}
         onExpandedChange={(open) =>
           setClosed(
@@ -123,10 +126,8 @@ export function RunTimeline({
           <WaterfallColumnHeader className={timelineClass.columnHeader}>
             Step
           </WaterfallColumnHeader>
-          <WaterfallColumnHeader
-            aria-label="Timeline"
-            className={timelineClass.axisHeader}
-          >
+          <WaterfallColumnHeader className={timelineClass.axisHeader}>
+            <span className="sr-only">Timeline</span>
             <WaterfallAxis maxTicks={4}>
               {({ ticks }) =>
                 ticks.map((tick) => (
@@ -145,65 +146,14 @@ export function RunTimeline({
             Time
           </WaterfallColumnHeader>
         </WaterfallHeaderRow>
-        {rows.map((visible) => {
-          const row = visible.item as TimelineRow;
-          return (
-            <WaterfallRow
-              key={row.value}
-              value={row.value}
-              className={timelineClass.row}
-            >
-              <WaterfallRowHeader className={timelineClass.name}>
-                {row.children ? (
-                  <WaterfallIndicator className={timelineClass.toggle}>
-                    <ChevronRight aria-hidden="true" />
-                  </WaterfallIndicator>
-                ) : (
-                  <span className={timelineClass.toggleSpace} />
-                )}
-                <Status
-                  tone={row.status.tone}
-                  label={row.status.label}
-                  iconOnly
-                />
-                <span
-                  className={cx(
-                    timelineClass.label,
-                    !clipSelected && timelineClass.wholeLabel,
-                  )}
-                  title={revealHidden(row.label)}
-                >
-                  {revealHidden(row.label)}
-                </span>
-              </WaterfallRowHeader>
-              <WaterfallBar className={timelineClass.bar}>
-                {row.segments.map((segment, index) => {
-                  const { left, width, fill } = segmentStyle(
-                    segment,
-                    timeline.range,
-                  );
-                  return (
-                    <span
-                      key={index}
-                      aria-hidden="true"
-                      data-segment={segment.kind}
-                      className={segmentClass.track}
-                      style={{ left, width }}
-                    >
-                      <span
-                        className={segmentClass.fill(segment)}
-                        style={fill === null ? undefined : { transform: fill }}
-                      />
-                    </span>
-                  );
-                })}
-              </WaterfallBar>
-              <WaterfallCell className={timelineClass.duration}>
-                {formatDuration(row.duration)}
-              </WaterfallCell>
-            </WaterfallRow>
-          );
-        })}
+        {rows.map(({ item }) => (
+          <Row
+            key={item.value}
+            row={index.get(item.value)!}
+            range={timeline.range}
+            clipSelected={clipSelected}
+          />
+        ))}
       </Waterfall>
       <div className={timelineClass.legend} aria-hidden="true">
         {LEGEND.filter(([kind]) => kinds.has(kind)).map(([kind, label]) => (
@@ -216,3 +166,62 @@ export function RunTimeline({
     </div>
   );
 }
+
+/** Drawn again only when its own row or the scale changes. */
+const Row = memo(function Row({
+  row,
+  range,
+  clipSelected,
+}: {
+  row: TimelineRow;
+  range: Timeline["range"];
+  clipSelected: boolean;
+}) {
+  const label = revealHidden(row.label);
+  return (
+    <WaterfallRow value={row.value} className={timelineClass.row}>
+      <WaterfallRowHeader className={timelineClass.name}>
+        {row.children ? (
+          <WaterfallIndicator className={timelineClass.toggle}>
+            <ChevronRight aria-hidden="true" />
+          </WaterfallIndicator>
+        ) : (
+          <span className={timelineClass.toggleSpace} />
+        )}
+        <Status tone={row.status.tone} label={row.status.label} iconOnly />
+        <span
+          dir="auto"
+          className={cx(
+            timelineClass.label,
+            !clipSelected && timelineClass.wholeLabel,
+          )}
+          title={label}
+        >
+          {label}
+        </span>
+      </WaterfallRowHeader>
+      <WaterfallBar aria-label={barLabel(row)} className={timelineClass.bar}>
+        {row.segments.map((segment, index) => {
+          const { left, width, fill } = segmentStyle(segment, range);
+          return (
+            <span
+              key={index}
+              aria-hidden="true"
+              data-segment={segment.kind}
+              className={segmentClass.track}
+              style={{ left, width }}
+            >
+              <span
+                className={segmentClass.fill(segment)}
+                style={fill === null ? undefined : { transform: fill }}
+              />
+            </span>
+          );
+        })}
+      </WaterfallBar>
+      <WaterfallCell className={timelineClass.duration}>
+        {formatDuration(row.duration)}
+      </WaterfallCell>
+    </WaterfallRow>
+  );
+});

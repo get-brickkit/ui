@@ -26,7 +26,7 @@ export type Segment = {
   failed: boolean;
 };
 
-/** One row. It has the fields UI SDK's Waterfall reads, and ours beside them. */
+/** One row: a message, a tool call or an attempt. */
 export type TimelineRow = {
   value: string;
   label: string;
@@ -39,7 +39,45 @@ export type TimelineRow = {
   children?: TimelineRow[];
 };
 
-export type Timeline = { rows: TimelineRow[]; range: [number, number] };
+export type Timeline = {
+  rows: TimelineRow[];
+  /**
+   * The same tree with names only, for UI SDK's Waterfall. It indexes all of
+   * its items again when they change, and the times change twice a second. The
+   * rows draw and describe the times themselves.
+   */
+  tree: TreeRow[];
+  range: [number, number];
+};
+export type TreeRow = {
+  value: string;
+  label: string;
+  start: number;
+  duration: number;
+  children?: TreeRow[];
+};
+
+const treeOf = (rows: readonly TimelineRow[]): TreeRow[] =>
+  rows.map(({ value, label, children }) => ({
+    value,
+    label,
+    start: 0,
+    duration: 0,
+    ...(children ? { children: treeOf(children) } : {}),
+  }));
+
+/** Every row by its value, to draw the visible ones. */
+export function indexRows(
+  rows: readonly TimelineRow[],
+): ReadonlyMap<string, TimelineRow> {
+  const index = new Map<string, TimelineRow>();
+  const visit = (row: TimelineRow) => {
+    index.set(row.value, row);
+    row.children?.forEach(visit);
+  };
+  rows.forEach(visit);
+  return index;
+}
 
 export const messageRow = (messageId: string) => `message:${messageId}`;
 export const toolRow = (callId: string) => `tool:${callId}`;
@@ -49,7 +87,10 @@ export const toolRow = (callId: string) => `tool:${callId}`;
  * browser; open steps then end at the last event, so the server and the first
  * client render agree.
  */
-export function buildTimeline(run: RunState, now: number | null): Timeline {
+export function buildTimeline(
+  run: RunState,
+  now: number | null,
+): Omit<Timeline, "tree"> {
   const origin = run.startedAt ?? run.items[0]?.startedAt ?? 0;
   const last = run.updatedAt ?? origin;
   const end = isRunOver(run) ? last : Math.max(last, now ?? last);
@@ -129,6 +170,55 @@ export function buildTimeline(run: RunState, now: number | null): Timeline {
 
   const total = Math.max(1, end - origin);
   return { rows, range: [0, isRunOver(run) ? total : roomFor(total)] };
+}
+
+/**
+ * Lays the same run out again and again. A row that did not change is the same
+ * object as last time, so a view can skip it: in a long run almost every update
+ * is about one row.
+ */
+export function createTimeline(): (
+  run: RunState,
+  now: number | null,
+) => Timeline {
+  let last: Timeline = { rows: [], tree: [], range: [0, 1] };
+  return (run, now) => {
+    const next = buildTimeline(run, now);
+    const [from, to] = next.range;
+    const sameRange = last.range[0] === from && last.range[1] === to;
+    const rows = keepSame(last.rows, next.rows);
+    if (!sameRange || rows !== last.rows) {
+      last = {
+        rows,
+        tree: keepSame(last.tree, treeOf(rows)),
+        range: sameRange ? last.range : next.range,
+      };
+    }
+    return last;
+  };
+}
+
+/** `after`, with every part that equals its place in `before` taken from there. */
+function keepSame<T>(before: T | undefined, after: T): T {
+  if (Object.is(before, after)) return after;
+  if (
+    typeof before !== "object" ||
+    typeof after !== "object" ||
+    before === null ||
+    after === null ||
+    Array.isArray(before) !== Array.isArray(after)
+  ) {
+    return after;
+  }
+  const old = before as Record<string, unknown>;
+  const kept = after as Record<string, unknown>;
+  const keys = Object.keys(kept);
+  let same = keys.length === Object.keys(old).length;
+  for (const key of keys) {
+    kept[key] = keepSame(old[key], kept[key]);
+    if (!Object.is(old[key], kept[key])) same = false;
+  }
+  return same ? before : after;
 }
 
 /**

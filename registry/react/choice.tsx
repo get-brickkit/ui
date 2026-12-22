@@ -55,9 +55,12 @@ export function Select({
         aria-label={label}
         aria-describedby={describedBy}
         aria-invalid={invalid}
-        className={cx(selectClass.trigger, wide && selectClass.wide)}
+        className={cx(
+          selectClass.trigger,
+          wide ? selectClass.wide : selectClass.narrow,
+        )}
       >
-        <SelectValue />
+        <SelectValue className={selectClass.value} />
         <ChevronDown aria-hidden="true" />
       </SelectTrigger>
       <SelectContent sideOffset={4} className={selectClass.content}>

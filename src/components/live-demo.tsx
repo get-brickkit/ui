@@ -232,6 +232,11 @@ function EventLog({ lines }: { lines: readonly LogLine[] }) {
         className="mt-2 h-44 overflow-y-auto border-y border-border py-1"
       >
         <table className="w-full table-fixed text-left font-mono text-xs leading-6 tabular-nums">
+          <colgroup>
+            <col className="w-24" />
+            <col className="w-36 sm:w-56" />
+            <col />
+          </colgroup>
           <thead className="sr-only">
             <tr>
               <th scope="col">Events</th>
@@ -244,12 +249,12 @@ function EventLog({ lines }: { lines: readonly LogLine[] }) {
               <tr key={line.id} className="align-top">
                 {line.kind === "events" ? (
                   <>
-                    <td className="w-20 pr-3 text-muted-foreground">
+                    <td className="pr-3 text-muted-foreground">
                       {line.from === line.to
                         ? line.from
                         : `${line.from} to ${line.to}`}
                     </td>
-                    <td className="w-40 truncate pr-3 sm:w-56">{line.event}</td>
+                    <td className="truncate pr-3">{line.event}</td>
                     <td
                       className={
                         line.duplicates + line.held > 0

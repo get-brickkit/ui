@@ -4,8 +4,10 @@ import { parsePartialJson } from "./partial-json";
 export type ArgumentRow = {
   name: string;
   text: string;
-  /** Gets a box of its own. */
+  /** The value gets a box of its own. */
   long: boolean;
+  /** The name and the value go one above the other. */
+  wide: boolean;
   /** The model is still writing this one. */
   streaming: boolean;
 };
@@ -30,10 +32,12 @@ export function argumentRows(
   const entries = Object.entries(known);
   return entries.map(([name, each], index) => {
     const text = formatJson(each);
+    const long = text.length > 160 || text.includes("\n");
     return {
       name,
       text,
-      long: text.length > 160 || text.includes("\n"),
+      long,
+      wide: long || name.length > 24,
       streaming: streaming && index === entries.length - 1,
     };
   });

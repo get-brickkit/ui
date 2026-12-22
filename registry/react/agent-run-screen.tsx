@@ -163,7 +163,11 @@ export function AgentRunScreen({
     >
       <header className={screenClass.header}>
         <div className={screenClass.headerRow}>
-          <h2 className={screenClass.title} title={run.title ?? undefined}>
+          <h2
+            dir="auto"
+            className={screenClass.title}
+            title={run.title ?? undefined}
+          >
             {revealHidden(run.title ?? "Agent run")}
           </h2>
           <div className={screenClass.facts}>
@@ -295,7 +299,9 @@ export function AgentRunScreen({
                   now={now ?? undefined}
                 />
               ) : item ? (
-                <p className={screenClass.text}>{revealHidden(item.text)}</p>
+                <p dir="auto" className={screenClass.text}>
+                  {revealHidden(item.text)}
+                </p>
               ) : (
                 <Notice title="This step is gone" />
               )}

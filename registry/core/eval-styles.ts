@@ -15,7 +15,7 @@ export const evalClass = {
     "sticky left-0 z-10 w-1/3 min-w-40 border-b border-border bg-card p-0 text-left align-top font-normal @max-md:min-w-32",
   sort: cx(
     FOCUS,
-    "flex w-full cursor-pointer items-center gap-1 px-3 pt-2.5 pb-1 text-left font-medium [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground",
+    "flex w-full max-w-72 cursor-pointer items-start gap-1 px-3 pt-2.5 pb-1 text-left leading-5 font-medium hover:text-foreground [overflow-wrap:anywhere] [&_svg]:mt-0.75 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground",
   ),
   summary: "flex flex-col gap-0.5 px-3 pb-2.5 text-xs text-muted-foreground",
   rate: "text-base font-medium text-foreground tabular-nums",
@@ -26,8 +26,10 @@ export const evalClass = {
     "sticky left-0 z-10 bg-card p-0 text-left align-top font-normal group-hover/row:bg-accent group-data-open/row:bg-accent",
   caseButton: cx(
     FOCUS,
-    "flex w-full min-w-0 cursor-pointer items-start gap-1.5 px-2 py-2 text-left leading-5 [overflow-wrap:anywhere] focus-visible:-outline-offset-2",
+    "flex w-full min-w-40 cursor-pointer @3xl:min-w-64 items-start gap-1.5 px-2 py-2 text-left leading-5 [overflow-wrap:anywhere] focus-visible:-outline-offset-2",
   ),
+  /** Three lines are enough to know a case by. Open, it has all of them. */
+  caseName: "line-clamp-3 min-w-0 group-data-open/row:line-clamp-none",
   chevron:
     "mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform group-data-open/row:rotate-90 motion-reduce:transition-none",
   cell: "border-l border-border px-3 py-2 align-top group-hover/row:bg-accent/60",

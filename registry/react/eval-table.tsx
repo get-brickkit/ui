@@ -25,6 +25,7 @@ import {
 } from "../core/eval";
 import { evalClass } from "../core/eval-styles";
 import {
+  formatCount,
   formatDuration,
   formatJson,
   plural,
@@ -153,7 +154,7 @@ export function EvalTable({
         <span className={evalClass.count}>
           {shown.length === cases.length
             ? plural(cases.length, "case")
-            : `${shown.length} of ${plural(cases.length, "case")}`}
+            : `${formatCount(shown.length)} of ${plural(cases.length, "case")}`}
         </span>
         <div className={evalClass.baseline}>
           <span aria-hidden="true">Compare with</span>
@@ -261,7 +262,7 @@ export function EvalTable({
       {shown.length > limit ? (
         <div className={evalClass.more}>
           <Button onClick={() => setLimit(limit + ROWS_AT_ONCE)}>
-            Show more of the {shown.length - limit} cases left
+            Show more of the {formatCount(shown.length - limit)} cases left
           </Button>
         </div>
       ) : null}
@@ -298,7 +299,9 @@ function CaseRows({
             onClick={onToggle}
           >
             <ChevronRight aria-hidden="true" className={evalClass.chevron} />
-            <span className="min-w-0">{revealHidden(each.name)}</span>
+            <span dir="auto" className={evalClass.caseName}>
+              {revealHidden(each.name.trim() || each.id)}
+            </span>
           </button>
         </th>
         {columns.map((column) => (

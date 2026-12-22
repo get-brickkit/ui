@@ -186,7 +186,7 @@ export function toolDuration(
 }
 
 export function callTitle(call: ToolCall): string {
-  return call.title ?? call.name;
+  return call.title?.trim() || call.name.trim() || "Unnamed tool call";
 }
 
 /**

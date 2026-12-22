@@ -79,7 +79,7 @@ export function ToolCall({
     >
       <CollapsibleTrigger className={toolCallClass.trigger}>
         <ChevronRight aria-hidden="true" className={toolCallClass.chevron} />
-        <span className={toolCallClass.title}>
+        <span dir="auto" className={toolCallClass.title}>
           {revealHidden(callTitle(call))}
         </span>
         <Status tone={view.tone} label={view.label} />
@@ -121,7 +121,7 @@ export function ToolCallDetail({
       className={toolCallClass.detail}
     >
       <div className={toolCallClass.head}>
-        <h3 className={toolCallClass.fullTitle}>
+        <h3 dir="auto" className={toolCallClass.fullTitle}>
           {revealHidden(callTitle(call))}
         </h3>
         <div className={toolCallClass.facts}>

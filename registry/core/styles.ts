@@ -64,9 +64,12 @@ const FIELD =
   "w-full min-w-0 rounded-md border border-input bg-background text-sm text-foreground transition-colors placeholder:text-muted-foreground disabled:opacity-50 aria-invalid:border-destructive motion-reduce:transition-none";
 export const inputClass = cx(FIELD, FOCUS, "h-9 px-2.5");
 export const textareaClass = cx(FIELD, FOCUS, "min-h-20 px-2.5 py-2");
-export const labelClass = "text-xs font-medium text-foreground";
-export const hintClass = "text-xs text-muted-foreground";
-export const errorClass = "text-xs text-destructive";
+export const labelClass =
+  "min-w-0 text-xs font-medium text-foreground [overflow-wrap:anywhere]";
+export const hintClass =
+  "min-w-0 text-xs text-muted-foreground [overflow-wrap:anywhere]";
+export const errorClass =
+  "min-w-0 text-xs text-destructive [overflow-wrap:anywhere]";
 
 export const checkboxClass = cx(
   FOCUS,
@@ -77,12 +80,14 @@ export const selectClass = {
   trigger: cx(
     FIELD,
     FOCUS,
-    "inline-flex h-7 w-auto cursor-pointer items-center justify-between gap-2 px-2.5 text-xs [&_svg]:size-3.5 [&_svg]:shrink-0",
+    "inline-flex cursor-pointer items-center justify-between gap-2 px-2.5 text-left [&_svg]:size-3.5 [&_svg]:shrink-0",
   ),
-  wide: "h-9 w-full text-sm",
+  narrow: "h-7 max-w-44 text-xs",
+  wide: "h-9",
+  value: "min-w-0 truncate",
   content:
     "z-50 max-h-(--available-height) min-w-(--anchor-width) max-w-[calc(100vw-2rem)] overflow-y-auto rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md",
-  item: "flex cursor-pointer items-center justify-between gap-3 rounded-sm px-2 py-1.5 text-xs outline-none data-highlighted:bg-accent data-highlighted:text-accent-foreground [&_svg]:size-3.5",
+  item: "flex min-w-0 cursor-pointer items-center justify-between gap-3 [overflow-wrap:anywhere] rounded-sm px-2 py-1.5 text-xs outline-none data-highlighted:bg-accent data-highlighted:text-accent-foreground [&_svg]:size-3.5",
 };
 
 export const segmentedClass = {
@@ -124,6 +129,8 @@ export const textBlockClass = {
   empty: "text-xs leading-6 text-muted-foreground",
   list: "flex flex-col gap-1.5",
   row: "grid min-w-0 grid-cols-[minmax(4rem,7rem)_minmax(0,1fr)] gap-x-3",
+  /** A long name or value gets the whole width, one above the other. */
+  wideRow: "flex min-w-0 flex-col gap-1",
   key: "font-mono text-xs leading-5 text-muted-foreground [overflow-wrap:anywhere]",
   value:
     "min-w-0 font-mono text-xs leading-5 text-foreground [overflow-wrap:anywhere]",

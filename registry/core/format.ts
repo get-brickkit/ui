@@ -47,9 +47,13 @@ export function formatPercent(ratio: number | null): string {
   return `${percent > 99 && percent < 100 ? Math.floor(percent * 10) / 10 : Math.round(percent)}%`;
 }
 
+/** `1,284`. One locale, so the server and the browser agree. */
+export const formatCount = (count: number): string =>
+  count.toLocaleString("en");
+
 /** `1 case`, `3 cases`. */
 export function plural(count: number, one: string, many = `${one}s`): string {
-  return `${count} ${count === 1 ? one : many}`;
+  return `${formatCount(count)} ${count === 1 ? one : many}`;
 }
 
 /** A message for anything thrown or passed to an error callback. */
@@ -80,11 +84,19 @@ const HIDDEN =
   // eslint-disable-next-line no-control-regex
   /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u00ad\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff\ufff9-\ufffb]/g;
 
+// The two joiners belong inside an emoji, and inside words of scripts that
+// change a letter's shape. Anywhere else they hide something.
+const JOINED =
+  /(?<=[\p{Extended_Pictographic}\p{Emoji_Modifier}\ufe0f])\u200d(?=\p{Extended_Pictographic})|(?<=[\p{Script=Arabic}\p{Script=Devanagari}\p{Script=Bengali}\p{Mn}])[\u200c\u200d](?=\p{L})/gu;
+
 /** Shows characters that would otherwise be invisible as `\u202e`. */
 export function revealHidden(text: string): string {
-  return text.replace(
-    HIDDEN,
-    (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`,
+  if (text.search(HIDDEN) < 0) return text;
+  const fine = new Set([...text.matchAll(JOINED)].map((match) => match.index));
+  return text.replace(HIDDEN, (char, index: number) =>
+    fine.has(index)
+      ? char
+      : `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`,
   );
 }
 

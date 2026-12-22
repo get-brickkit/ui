@@ -4,6 +4,7 @@ import { Check, Copy } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
   clipText,
+  formatCount,
   formatJson,
   PREVIEW_CHARS,
   revealHidden,
@@ -83,7 +84,7 @@ export function TextBlock({
       <pre
         // A box that scrolls has to be reachable with the keyboard.
         tabIndex={0}
-        role="region"
+        role="group"
         aria-label={revealHidden(title)}
         className={cx(
           textBlockClass.body,
@@ -97,7 +98,7 @@ export function TextBlock({
       </pre>
       {shown.hidden > 0 ? (
         <div className={textBlockClass.more}>
-          <span>{shown.hidden.toLocaleString("en")} more characters</span>
+          <span>{formatCount(shown.hidden)} more characters</span>
           <Button onClick={() => setLimit(limit + PREVIEW_CHARS * 5)}>
             Show more
           </Button>
@@ -152,7 +153,10 @@ export function ArgumentList({
           aria-label="Arguments"
         >
           {rows.map((row) => (
-            <div key={row.name} className={textBlockClass.row}>
+            <div
+              key={row.name}
+              className={row.wide ? textBlockClass.wideRow : textBlockClass.row}
+            >
               <dt className={textBlockClass.key}>{revealHidden(row.name)}</dt>
               <dd className={textBlockClass.value}>
                 {row.long ? (
