@@ -41,6 +41,7 @@ async function open(options: Parameters<typeof browser.newPage>[0] = {}) {
     viewport: { width: 1440, height: 900 },
     ...options,
   });
+  page.setDefaultTimeout(10_000);
   page.on("console", (message) => {
     if (message.type() === "error" || message.type() === "warning") {
       problems.push(`${page.url()} logged: ${message.text().slice(0, 400)}`);
@@ -169,9 +170,13 @@ await step(
     await page.goto(`${base}/docs/theming`);
     const button = page.getByRole("button", { name: "Search the docs" });
     await button.focus();
+    // The shortcut needs the page's script.
+    await page.waitForTimeout(500);
     await page.keyboard.press("ControlOrMeta+k");
     await page.getByPlaceholder("Search the docs").fill("status col");
     await page.getByRole("option", { name: /Status colours/ }).waitFor();
+    // The first Escape clears the text.
+    await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
     await page.getByRole("dialog").waitFor({ state: "hidden" });
     expect(
@@ -179,15 +184,15 @@ await step(
       "the focus is not back on the search button",
     );
     await page.keyboard.press("/");
-    await page.getByPlaceholder("Search the docs").fill("rule");
-    await page.getByRole("option", { name: /Rules/ }).waitFor();
+    await page.getByPlaceholder("Search the docs").fill("through a refresh");
+    await page.getByRole("option", { name: /Keep a run/ }).waitFor();
     await page.keyboard.press("Enter");
-    await page.waitForURL("**/docs/components/agent-run#rules");
+    await page.waitForURL("**/docs/event-stream#keep-a-run-through-a-refresh");
     await page.waitForTimeout(400);
     const top = await page
-      .locator("#rules")
+      .locator("#keep-a-run-through-a-refresh")
       .evaluate((each) => each.getBoundingClientRect().top);
-    expect(top >= 56 && top < 300, `the heading is at ${top}px after a jump`);
+    expect(top >= 56 && top < 120, `the heading is at ${top}px after a jump`);
     await page.close();
   },
 );
@@ -226,7 +231,7 @@ await step("package manager, copy page, manual files, skip link", async () => {
   await page.goto(`${base}/docs/installation`);
   await page.getByText("npx shadcn@latest init").waitFor();
   await page.getByRole("button", { name: "Copy page" }).click();
-  await page.getByText("Copied", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Copied" }).waitFor();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied.startsWith("# Installation"), "the page was not copied");
   await page.goto(`${base}/docs/components/tool-call`);
@@ -399,7 +404,7 @@ await step("home: denied, on a phone, with one row of buttons", async () => {
   expect(approve!.height >= 44, `Approve is ${approve!.height}px tall`);
   await page.getByLabel("Reason (optional)").fill("Not during the sale");
   await page.getByRole("button", { name: "Deny", exact: true }).tap();
-  await say(page, /Denied by you\./);
+  await say(page, /Denied by you\. Reason: Not during the sale/);
   await page.locator("[data-run=finished]").waitFor({ timeout: 20_000 });
   await say(page, /I left 4f2a91c in place/);
   await screen(page).waitFor();

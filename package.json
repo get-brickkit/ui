@@ -11,10 +11,14 @@
     "generate": "bun scripts/generate.ts",
     "dev": "bun run generate && vite dev",
     "build": "bun run generate && vite build",
-    "typecheck": "bun run generate && tsc --noEmit",
+    "check": "bun run lint && bun run format:check && bun run typecheck && bun run test && bun run build && bun run check:install && bun run check:items && bun run check:site",
+    "check:install": "bun scripts/check-install.ts",
+    "check:items": "bun scripts/check-items.ts",
+    "check:site": "bun scripts/check-site.ts",
     "lint": "oxlint .",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
+    "typecheck": "bun run generate && tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {

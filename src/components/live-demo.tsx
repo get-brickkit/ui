@@ -220,7 +220,7 @@ function Run({
 /** What arrived, and what the controller did with it. */
 function EventLog({ lines }: { lines: readonly LogLine[] }) {
   return (
-    <section aria-labelledby="event-log" className="mt-6">
+    <div className="mt-6">
       <h2 id="event-log" className="text-sm font-medium">
         What the connection did
       </h2>
@@ -279,6 +279,6 @@ function EventLog({ lines }: { lines: readonly LogLine[] }) {
           </tbody>
         </table>
       </div>
-    </section>
+    </div>
   );
 }

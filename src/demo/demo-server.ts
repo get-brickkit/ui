@@ -8,7 +8,11 @@ import type {
 import type { JsonValue } from "~registry/core/format";
 
 type Client = Parameters<SubscribeToRun>[0] & { delivered: RunEvent[] };
-type Verdict = { decision: Decision | "expired"; by: string };
+type Verdict = {
+  decision: Decision | "expired";
+  by: string;
+  reason?: string;
+};
 
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
@@ -62,10 +66,14 @@ export class DemoServer {
     };
   };
 
-  readonly sendDecision: SendDecision = async ({ callId, decision }) => {
+  readonly sendDecision: SendDecision = async ({
+    callId,
+    decision,
+    reason,
+  }) => {
     await sleep(700);
     if (Date.now() < this.#downUntil) throw new Error("The network is down.");
-    this.#settle(callId, { decision, by: "you" });
+    this.#settle(callId, { decision, reason, by: "you" });
   };
 
   // What the buttons do
@@ -205,8 +213,14 @@ export class DemoServer {
     if (verdict.decision === "expired") {
       this.#emit({ type: "approval.expired", callId });
     } else {
-      const { decision, by: decidedBy } = verdict;
-      this.#emit({ type: "approval.resolved", callId, decision, decidedBy });
+      const { decision, by: decidedBy, reason } = verdict;
+      this.#emit({
+        type: "approval.resolved",
+        callId,
+        decision,
+        decidedBy,
+        ...(reason ? { reason } : {}),
+      });
     }
     return verdict;
   }

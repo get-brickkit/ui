@@ -94,7 +94,8 @@ export function Search() {
       >
         <SearchIcon aria-hidden="true" className="size-4" />
         <span className="max-md:hidden">Search</span>
-        <kbd className="max-md:hidden">⌘K</kbd>
+        {/* Drawn by CSS, so it is not part of the name. */}
+        <span data-keys="⌘K" className="ml-auto max-md:hidden" />
       </button>
       <Dialog
         open={open}
@@ -123,7 +124,7 @@ export function Search() {
               placeholder="Search the docs"
               className="search-input"
             />
-            <CommandEmpty className="px-4 py-8 text-center text-sm text-muted-foreground">
+            <CommandEmpty className="text-center text-sm text-muted-foreground data-empty:px-4 data-empty:py-8">
               {failed
                 ? "Search could not be loaded. Close this and try again."
                 : entries

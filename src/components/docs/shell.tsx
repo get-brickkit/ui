@@ -126,6 +126,8 @@ function Move({
   ) : null;
 }
 
+const COPY_RESULT = { copied: "Copied", failed: "Not copied" };
+
 function CopyPage({ path }: { path: string }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   useEffect(() => {
@@ -146,14 +148,11 @@ function CopyPage({ path }: { path: string }) {
   return (
     <>
       <Button className="min-w-24" onClick={() => void copy()}>
-        <span role="status">
-          {state === "copied"
-            ? "Copied"
-            : state === "failed"
-              ? "Not copied"
-              : "Copy page"}
-        </span>
+        {state === "idle" ? "Copy page" : COPY_RESULT[state]}
       </Button>
+      <span role="status" className="sr-only">
+        {state === "idle" ? null : COPY_RESULT[state]}
+      </span>
       <a href={`${path}.md`} className={buttonClass("ghost", "sm")}>
         Markdown
       </a>

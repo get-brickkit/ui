@@ -2,31 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   RunController,
   type RunControllerOptions,
-  type SubscribeToRun,
+  type TraceEntry,
 } from "~registry/core/run-controller";
 import { emptyRun, reduceRun } from "~registry/core/run-state";
 import { LOGS } from "../logs";
+import { fakeTransport } from "../transport";
 
 const events = LOGS["approved after a retry"]!;
-
-/** A transport that records who is connected. */
-export function fakeTransport() {
-  type Args = Parameters<SubscribeToRun>[0];
-  const calls: (Args & { open: boolean })[] = [];
-  const subscribe: SubscribeToRun = (args) => {
-    const entry = { ...args, open: true };
-    calls.push(entry);
-    return () => {
-      entry.open = false;
-    };
-  };
-  return {
-    calls,
-    subscribe,
-    open: () => calls.filter((call) => call.open),
-    last: () => calls.at(-1)!,
-  };
-}
 
 function start(options: Partial<RunControllerOptions> = {}) {
   const transport = fakeTransport();
@@ -215,5 +197,29 @@ describe("RunController", () => {
     controller.decide("b", "approved");
     await pass(60);
     expect(sent).toEqual(["b approved", "b approved"]);
+  });
+
+  it("reports what it did with each event", async () => {
+    const trace: TraceEntry[] = [];
+    const { transport } = start({ onTrace: (entry) => trace.push(entry) });
+    await pass(0);
+    const { onEvent, onClose } = transport.last();
+    for (const index of [0, 0, 2, 2, 1]) onEvent(events[index]!);
+    onClose();
+    expect(
+      trace.map((entry) =>
+        entry.type === "event"
+          ? `${entry.seq} ${entry.outcome} ${entry.waitingFor} ${entry.released}`
+          : entry.type,
+      ),
+    ).toEqual([
+      "connect",
+      "1 applied 2 0",
+      "1 duplicate 2 0",
+      "3 held 2 0",
+      "3 duplicate 2 0",
+      "2 applied 4 1",
+      "drop",
+    ]);
   });
 });

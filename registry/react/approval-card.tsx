@@ -206,6 +206,7 @@ export function ApprovalRecord({
         {revealHidden(callTitle(call))}
         {". "}
         {revealHidden(view.message ?? `${view.label}.`)}
+        {view.reason ? ` Reason: ${revealHidden(view.reason)}` : null}
         <DecidedAt call={call} />
       </span>
       {action}

@@ -10,6 +10,7 @@ export function Preview({ item, page }: { item: string; page: DocPage }) {
   const state = states.find((each) => each.id === id)!;
   return (
     <div className="preview">
+      <h2 className="sr-only">Preview</h2>
       <div role="group" aria-label="State" className="states">
         {states.map((each) => (
           <button
