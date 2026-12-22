@@ -70,7 +70,7 @@ Without a stored state the browser asks for every event from the start and ends 
 
 ## See what arrived
 
-`onTrace` is called for every event that arrives, with what became of it, and for every connect and drop. Use it for a log while you connect your own stream. The home page has [one that you can break](/).
+`onTrace` is called for every event that arrives, with what became of it, and for every connect and drop. Use it for a log while you connect your own stream. The Resilience guide has [one that you can break](/docs/resilience).
 
 ::code trace.ts
 

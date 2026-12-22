@@ -3,6 +3,8 @@ title: Resilience
 description: What the items do when the connection, the order of events or a colleague gets in the way.
 ---
 
+::demo
+
 The state of a run depends on its events and on nothing else. The same events give the same state, whatever order they arrive in and however often. A test replays recorded runs with events repeated, reordered and cut off, over reloads, and compares the end with an undisturbed run.
 
 ## The connection drops

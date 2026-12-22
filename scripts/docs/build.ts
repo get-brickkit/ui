@@ -110,6 +110,13 @@ async function expand(line: string): Promise<Part[]> {
         },
       ];
     }
+    case "demo":
+      return [
+        {
+          block: { type: "demo" },
+          markdown: `The page has an agent run whose connection you can break: ${url("/docs/resilience")}`,
+        },
+      ];
     case "install":
       return [
         {

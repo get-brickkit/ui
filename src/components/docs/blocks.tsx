@@ -1,3 +1,4 @@
+import { LiveDemo } from "@/components/live-demo";
 import type { Block, DocPage } from "@/lib/docs-types";
 import { CodeBlock, Command } from "./code";
 import { Gallery } from "./gallery";
@@ -25,6 +26,8 @@ function Content({ block, page }: { block: Block; page: DocPage }) {
       return <Command tool={block.tool} args={block.args} />;
     case "preview":
       return <Preview item={block.item} page={page} />;
+    case "demo":
+      return <LiveDemo />;
     case "install":
       return <Install item={block.item} page={page} />;
     case "gallery":

@@ -20,6 +20,8 @@ export type Block =
   /** Run with the shadcn CLI, or with the package manager itself. */
   | { type: "command"; tool: "shadcn" | "add"; args: string }
   | { type: "preview"; item: string }
+  /** The agent run whose connection can be broken. */
+  | { type: "demo" }
   | { type: "install"; item: string }
   | {
       type: "states";
