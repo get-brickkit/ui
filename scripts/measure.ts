@@ -1,7 +1,7 @@
 /*
  * Times the large cases of examples/worst.ts in Chromium.
  *
- *   bun scripts/measure.ts [react|effect] [--build]
+ *   bun scripts/measure.ts [--build]
  *
  * "update" is one new version of the props until the page has its new layout:
  * script, style and layout, not paint. "scroll" is the time between frames
@@ -13,7 +13,6 @@ import { chromium } from "playwright";
 import { ROOT } from "./registry";
 import { serveStatic } from "./static-server";
 
-const framework = process.argv.includes("effect") ? "effect" : "react";
 if (process.argv.includes("--build")) {
   spawnSync("bunx", ["vite", "build", "-c", "test/browser/vite.config.ts"], {
     cwd: ROOT,
@@ -33,7 +32,7 @@ const CASES = [
 ] as const;
 
 for (const [item, worst] of CASES) {
-  const query = new URLSearchParams({ framework, item, worst });
+  const query = new URLSearchParams({ item, worst });
   await page.goto(`http://localhost:5295/?${query}`);
   await page.waitForSelector("#root > *");
   await page.waitForTimeout(500);
@@ -83,7 +82,7 @@ for (const [item, worst] of CASES) {
   const ms = (value: number | null) =>
     value === null ? "none" : `${value.toFixed(1)} ms`;
   console.log(
-    `${framework} ${item}, ${worst}: ${result.elements} elements, update ${ms(result.updateMedian)} (worst ${ms(result.updateWorst)}), scroll frame ${ms(result.frameMedian)} (95th ${ms(result.frame95)})`,
+    `${item}, ${worst}: ${result.elements} elements, update ${ms(result.updateMedian)} (worst ${ms(result.updateWorst)}), scroll frame ${ms(result.frameMedian)} (95th ${ms(result.frame95)})`,
   );
 }
 await browser.close();

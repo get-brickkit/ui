@@ -1,5 +1,7 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { site } from "@/lib/site";
+import { DocsMenu } from "./docs/shell";
+import { Search } from "./docs/search";
 import { ThemeToggle } from "./theme-toggle";
 
 export function LogoMark({ className }: { className?: string }) {
@@ -13,33 +15,51 @@ export function LogoMark({ className }: { className?: string }) {
   );
 }
 
-const navLink =
-  "text-muted-foreground transition-colors hover:text-foreground data-[status=active]:text-foreground";
-
 export function SiteHeader() {
+  const pathname = useLocation({ select: (location) => location.pathname });
+  const inDocs = /^\/docs(\/|$)/.test(pathname);
+  const inComponents = /^\/docs\/components(\/|$)/.test(pathname);
   return (
-    <header className="border-b border-border">
-      <div className="frame flex min-h-16 flex-wrap items-center gap-x-6 gap-y-1 py-3 text-sm">
+    <header className="site-header">
+      <a href="#content" className="skip">
+        Skip to the content
+      </a>
+      {inDocs ? <DocsMenu /> : null}
+      <Link
+        to="/"
+        aria-label="Brick UI home"
+        className="inline-flex items-center gap-2 text-base font-semibold tracking-tight"
+      >
+        <LogoMark className="size-7" />
+        <span className="max-sm:sr-only">
+          brick<span className="text-gopher-ink">.</span>ui
+        </span>
+      </Link>
+      <nav aria-label="Main">
         <Link
-          to="/"
-          className="inline-flex items-center gap-2 text-base font-semibold tracking-tight"
+          to="/docs/$"
+          params={{ _splat: "installation" }}
+          data-current={(inDocs && !inComponents) || undefined}
         >
-          <LogoMark className="size-7" />
-          <span>
-            brick<span className="text-gopher-ink">.</span>ui
-          </span>
+          Docs
         </Link>
-        <nav aria-label="Main" className="flex items-center gap-5">
-          <a href="/#components" className={navLink}>
-            Components
-          </a>
-          <a href={site.repo} className={navLink}>
-            GitHub
-          </a>
-        </nav>
-        <div className="ml-auto">
-          <ThemeToggle />
-        </div>
+        <Link
+          to="/docs/$"
+          params={{ _splat: "components" }}
+          data-current={inComponents || undefined}
+        >
+          Components
+        </Link>
+      </nav>
+      <div className="ml-auto flex items-center gap-2 sm:gap-3">
+        <Search />
+        <a
+          href={site.repo}
+          className="text-muted-foreground transition-colors hover:text-foreground max-sm:hidden"
+        >
+          GitHub
+        </a>
+        <ThemeToggle />
       </div>
     </header>
   );
@@ -47,20 +67,20 @@ export function SiteHeader() {
 
 export function SiteFooter() {
   return (
-    <footer className="mt-24 border-t border-border">
-      <div className="frame flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-6 text-sm text-muted-foreground">
+    <footer className="border-t border-border">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-6 text-sm text-muted-foreground sm:px-6">
         <p>
-          MIT licensed. Part of{" "}
+          MIT licensed. From the makers of{" "}
           <a className="link" href="https://www.brickkit.dev">
             Brick
           </a>
-          .
+          , the backend framework for Effect.
         </p>
         <nav aria-label="Footer" className="flex gap-5">
-          <a className={navLink} href="/llms.txt">
+          <a className="hover:text-foreground" href="/llms.txt">
             llms.txt
           </a>
-          <a className={navLink} href={site.repo}>
+          <a className="hover:text-foreground" href={site.repo}>
             GitHub
           </a>
         </nav>

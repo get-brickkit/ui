@@ -4,7 +4,7 @@ const site = (await Bun.file(file!).json()) as Record<string, unknown>;
 Bun.serve({
   port: Number(port),
   fetch(request) {
-    const value = site[new URL(request.url).pathname.slice(1)];
+    const value = site[new URL(request.url).pathname.replace("/r/", "")];
     return value === undefined
       ? new Response("Not found", { status: 404 })
       : Response.json(value);

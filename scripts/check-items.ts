@@ -1,28 +1,29 @@
 /*
  * Runs every state of every item, and the worst data, in a real browser:
  *
- *   bun scripts/check-items.ts [react] [effect] [--build] [--shots=<dir>]
+ *   bun scripts/check-items.ts [--no-build] [--shots=<dir>]
  *
- * Both versions go through the same list, so they cannot drift apart.
+ * Each state has to say what its example says it does, pass axe, log nothing,
+ * and fit a window 320 px wide.
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { runAxe } from "./axe";
 import { chromium, type Page } from "playwright";
-import { STATES, type StatefulItem } from "../examples/states";
+import type { ItemState } from "../examples/define";
 import { WORST } from "../examples/worst";
+import { CATALOG } from "./catalog";
+import { exampleOf } from "./docs/samples";
 import { ROOT } from "./registry";
 import { serveStatic } from "./static-server";
 
 const flags = process.argv.slice(2);
-const wanted = ["react", "effect"].filter((each) => flags.includes(each));
-const frameworks = wanted.length > 0 ? wanted : ["react"];
 const shots = flags.find((flag) => flag.startsWith("--shots="))?.slice(8);
 if (shots) mkdirSync(shots, { recursive: true });
 
 const dist = join(ROOT, "dist/test");
-if (flags.includes("--build") || !existsSync(dist)) {
+if (!flags.includes("--no-build") || !existsSync(dist)) {
   const built = spawnSync(
     "bunx",
     ["vite", "build", "-c", "test/browser/vite.config.ts"],
@@ -54,7 +55,7 @@ async function read(page: Page) {
 async function expectState(
   page: Page,
   where: string,
-  state: (typeof STATES)[StatefulItem][number],
+  state: ItemState<unknown>,
 ) {
   const { text } = await read(page);
   const flat = text.replace(/\s+/g, " ");
@@ -86,75 +87,73 @@ async function expectState(
   }
 }
 
-for (const framework of frameworks) {
-  let checked = 0;
-  for (const scheme of ["light", "dark"] as const) {
-    const page = await browser.newPage({
-      viewport: { width: 1200, height: 900 },
-      // Otherwise axe measures the contrast of rows that are still fading in.
-      reducedMotion: "reduce",
-    });
-    let where = "";
-    page.on("console", (message) => {
-      if (message.type() === "error" || message.type() === "warning") {
-        problems.push(`${where} logged: ${message.text().slice(0, 300)}`);
-      }
-    });
-    page.on("pageerror", (error) =>
-      problems.push(`${where} threw: ${error.message}`),
-    );
-    const dark = scheme === "dark" ? { dark: "" } : {};
+const examples = await Promise.all(
+  CATALOG.filter((item) => item.group).map(
+    async ({ name }) => [name, (await exampleOf(name)).states] as const,
+  ),
+);
+let checked = 0;
+for (const scheme of ["light", "dark"] as const) {
+  const page = await browser.newPage({
+    viewport: { width: 1200, height: 900 },
+    // Otherwise axe measures the contrast of rows that are still fading in.
+    reducedMotion: "reduce",
+  });
+  let where = "";
+  page.on("console", (message) => {
+    if (message.type() === "error" || message.type() === "warning") {
+      problems.push(`${where} logged: ${message.text().slice(0, 300)}`);
+    }
+  });
+  page.on("pageerror", (error) =>
+    problems.push(`${where} threw: ${error.message}`),
+  );
+  const dark = scheme === "dark" ? { dark: "" } : {};
+  const shoot = async (name: string) => {
+    if (shots)
+      await page.screenshot({ path: join(shots, `${name}-${scheme}.png`) });
+  };
+  const fits = async () => {
+    const { sideways } = await read(page);
+    if (sideways > 0) problems.push(`${where} is ${sideways}px too wide`);
+  };
 
-    for (const item of Object.keys(STATES) as StatefulItem[]) {
-      for (const state of STATES[item]) {
-        where = `${framework} ${item} ${state.id} (${scheme})`;
-        await page.goto(address({ framework, item, state: state.id, ...dark }));
+  for (const [item, states] of examples) {
+    for (const state of states) {
+      where = `${item} ${state.id} (${scheme})`;
+      await page.goto(address({ item, state: state.id, ...dark }));
+      await page.waitForSelector("#root > *");
+      await expectState(page, where, state);
+      for (const issue of await runAxe(page)) {
+        problems.push(`${where} axe: ${issue}`);
+      }
+      await page.setViewportSize({ width: 320, height: 700 });
+      await fits();
+      await shoot(`${item}-${state.id}`);
+      await page.setViewportSize({ width: 1200, height: 900 });
+      checked++;
+    }
+  }
+
+  for (const [item, all] of Object.entries(WORST)) {
+    for (const name of Object.keys(all)) {
+      for (const width of [320, 1200]) {
+        where = `${item} worst "${name}" at ${width} (${scheme})`;
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(address({ item, worst: name, ...dark }));
         await page.waitForSelector("#root > *");
-        await expectState(page, where, state);
-        for (const issue of await runAxe(page)) {
-          problems.push(`${where} axe: ${issue}`);
-        }
-        await page.setViewportSize({ width: 320, height: 700 });
-        const { sideways } = await read(page);
-        if (sideways > 0) problems.push(`${where} is ${sideways}px too wide`);
-        if (shots) {
-          await page.screenshot({
-            path: join(shots, `${framework}-${item}-${state.id}-${scheme}.png`),
-          });
-        }
-        await page.setViewportSize({ width: 1200, height: 900 });
+        await fits();
+        await shoot(`${item}-worst-${name.replaceAll(" ", "-")}-${width}`);
         checked++;
       }
     }
-
-    for (const [item, all] of Object.entries(WORST)) {
-      for (const name of Object.keys(all)) {
-        for (const width of [320, 1200]) {
-          where = `${framework} ${item} worst "${name}" at ${width} (${scheme})`;
-          await page.setViewportSize({ width, height: 900 });
-          await page.goto(address({ framework, item, worst: name, ...dark }));
-          await page.waitForSelector("#root > *");
-          const { sideways } = await read(page);
-          if (sideways > 0) problems.push(`${where} is ${sideways}px too wide`);
-          if (shots) {
-            await page.screenshot({
-              path: join(
-                shots,
-                `${framework}-${item}-worst-${name.replaceAll(" ", "-")}-${width}-${scheme}.png`,
-              ),
-            });
-          }
-          checked++;
-        }
-      }
-    }
-    await page.close();
   }
-  console.log(`${framework}: ${checked} states checked`);
+  await page.close();
 }
 
 await browser.close();
 await server.stop(true);
+console.log(`${checked} states checked in a browser`);
 if (problems.length > 0) {
   console.error(`${problems.length} problems\n${problems.join("\n")}`);
   process.exit(1);

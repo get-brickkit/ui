@@ -2,7 +2,9 @@
 @import "tailwindcss";
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
+@import "./docs.css";
 @source "../../registry";
+@source "../../examples";
 
 @custom-variant dark (&:is(.dark *));
 

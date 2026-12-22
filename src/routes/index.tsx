@@ -1,12 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { CopyCommand } from "@/components/copy-command";
 import { LiveDemo } from "@/components/live-demo";
+import { seo } from "@/lib/seo";
+import { site } from "@/lib/site";
 
-export const Route = createFileRoute("/")({ component: Home });
+export const Route = createFileRoute("/")({
+  head: () =>
+    seo({ title: site.title, description: site.description, path: "/" }),
+  component: Home,
+});
 
 function Home() {
   return (
-    <main className="frame flex-1">
+    <main id="content" className="frame flex-1 pb-24">
       <section className="grid items-end gap-x-12 gap-y-6 pt-10 pb-7 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div>
           <h1 className="max-w-xl text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-4xl">

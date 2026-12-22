@@ -12,6 +12,7 @@ import {
 import type { RunState } from "../core/run-state";
 
 export type UseAgentRunOptions = {
+  /** Which run to follow. */
   runId: string;
   /** Opens the event stream. A new function is used from the next connection. */
   subscribe: SubscribeToRun;

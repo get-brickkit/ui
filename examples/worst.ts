@@ -12,15 +12,6 @@ import {
   type RunState,
   type ToolCall,
 } from "../registry/core/run-state";
-import type {
-  AgentRunScreenState,
-  ApprovalCardState,
-  EvalTableState,
-  McpInspectorState,
-  RunTimelineState,
-  ToolCallState,
-} from "./states";
-
 const T = 1_766_400_000_000;
 const UNBROKEN = "infrastructure_".repeat(27).slice(0, 400);
 const ARABIC = "إعادة نشر خدمة الدفع إلى الإصدار السابق";
@@ -182,14 +173,7 @@ const manyTools: McpServer[] = [
   },
 ];
 
-export const WORST: {
-  "approval-card": Record<string, ApprovalCardState>;
-  "tool-call": Record<string, ToolCallState>;
-  "run-timeline": Record<string, RunTimelineState>;
-  "agent-run-screen": Record<string, AgentRunScreenState>;
-  "eval-table": Record<string, EvalTableState>;
-  "mcp-inspector": Record<string, McpInspectorState>;
-} = {
+export const WORST: Record<string, Record<string, unknown>> = {
   "approval-card": { awkward: { call: awkwardCall, now: T } },
   "tool-call": {
     awkward: { call: awkwardCall, defaultOpen: true, now: T + 9_999_999 },

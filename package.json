@@ -8,9 +8,10 @@
     "url": "git+https://github.com/get-brickkit/ui.git"
   },
   "scripts": {
-    "dev": "vite dev",
-    "build": "vite build",
-    "typecheck": "tsc --noEmit",
+    "generate": "bun scripts/generate.ts",
+    "dev": "bun run generate && vite dev",
+    "build": "bun run generate && vite build",
+    "typecheck": "bun run generate && tsc --noEmit",
     "lint": "oxlint .",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",

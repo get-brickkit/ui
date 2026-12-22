@@ -37,12 +37,17 @@ export type McpInspectorProps = {
   servers: readonly McpServer[] | null;
   /** Calls a tool. It rejects when no answer came back. */
   onCall: SendCall;
+  /** Adds a button to connect to a server that is down or failed. */
   onConnect?: ((serverId: string) => void) | undefined;
+  /** Adds a button to disconnect. */
   onDisconnect?: ((serverId: string) => void) | undefined;
-  /** Starts signing in to a server that asks for it. */
+  /** Adds a button to sign in to a server that asks for it. */
   onAuthorize?: ((serverId: string) => void) | undefined;
+  /** Says why the list could not be loaded. */
   error?: string | null | undefined;
+  /** Adds a button to load it again. */
   onRetry?: (() => void) | undefined;
+  /** The tool that is open at first. */
   defaultSelection?: McpSelection | null | undefined;
   /** Shows this call for the selected tool instead of the last one made here. */
   call?: McpCall | undefined;

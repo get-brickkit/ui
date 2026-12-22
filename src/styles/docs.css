@@ -1,0 +1,287 @@
+/* The site around the items: header, docs shell, prose and code. */
+
+@layer components {
+  .site-header {
+    @apply sticky top-0 z-40 flex h-14 items-center gap-x-5 border-b border-border bg-background px-4 text-sm sm:px-6;
+  }
+  .site-header nav {
+    @apply flex items-center gap-4 sm:gap-5;
+  }
+  .site-header nav a {
+    @apply text-muted-foreground transition-colors hover:text-foreground;
+  }
+  .site-header nav a[data-current] {
+    @apply text-foreground;
+  }
+  .skip {
+    @apply fixed top-2 left-2 z-50 -translate-y-16 rounded-md bg-foreground px-3 py-2 text-sm text-background focus:translate-y-0;
+  }
+  .search-button {
+    @apply inline-flex h-8 cursor-pointer items-center gap-2 rounded-md border border-input px-2.5 text-xs text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground md:w-52;
+  }
+  .search-button kbd {
+    @apply ml-auto font-sans text-[0.6875rem];
+  }
+  .search-dialog {
+    @apply fixed top-[12vh] left-1/2 z-50 w-[min(calc(100vw-1.5rem),36rem)] -translate-x-1/2 overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground shadow-lg outline-none;
+  }
+  .search-input {
+    @apply h-12 w-full border-b border-border bg-transparent px-4 text-sm outline-none placeholder:text-muted-foreground;
+  }
+  .search-item {
+    @apply flex cursor-pointer items-center justify-between gap-4 rounded-md px-2.5 py-2 text-sm data-highlighted:bg-accent;
+  }
+
+  /* Shell */
+  .docs {
+    @apply grid flex-1 grid-cols-1 lg:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,1fr)_15rem];
+  }
+  .docs[data-sidebar="closed"] {
+    @apply lg:grid-cols-[3.25rem_minmax(0,1fr)] xl:grid-cols-[3.25rem_minmax(0,1fr)_15rem];
+  }
+  .sidebar {
+    @apply sticky top-14 hidden h-[calc(100svh-3.5rem)] overflow-y-auto border-r border-border px-3 pt-3 pb-8 lg:block;
+  }
+  .sidebar-toggle {
+    @apply absolute top-3 right-3 z-10;
+  }
+  .docs-nav {
+    @apply flex flex-col gap-6 pt-1;
+  }
+  .docs-nav h2,
+  .toc h2 {
+    @apply px-3 pb-1.5 text-xs leading-7 font-medium text-muted-foreground;
+  }
+  .docs-nav a {
+    @apply block rounded-md px-3 py-1.5 text-sm transition-colors hover:bg-accent;
+  }
+  .docs-nav a[aria-current="page"] {
+    @apply bg-accent font-medium;
+  }
+  .docs-main {
+    @apply mx-auto w-full max-w-[53rem] min-w-0 px-4 pt-8 pb-16 sm:px-6 lg:pt-10;
+  }
+  .toc {
+    @apply sticky top-14 hidden max-h-[calc(100svh-3.5rem)] self-start overflow-y-auto py-10 pr-6 text-[0.8125rem] xl:block;
+  }
+  .toc a {
+    @apply block border-l border-border py-1 pr-2 pl-3 text-muted-foreground transition-colors hover:text-foreground;
+  }
+  .toc li[data-level="3"] a {
+    @apply pl-6;
+  }
+  .toc a[aria-current="true"] {
+    @apply border-foreground text-foreground;
+  }
+  .page-head {
+    @apply mb-8;
+  }
+  .page-head {
+    @apply grid gap-x-6 gap-y-2 sm:grid-cols-[minmax(0,1fr)_auto];
+  }
+  .page-head > p {
+    @apply sm:col-span-2;
+  }
+  .page-head > div {
+    @apply flex items-center gap-2 max-sm:order-last max-sm:mt-2 sm:row-start-1 sm:col-start-2;
+  }
+  .page-head h1 {
+    @apply text-3xl font-semibold tracking-tight;
+  }
+  .page-head > p {
+    @apply max-w-[65ch] text-muted-foreground;
+  }
+  .page-foot {
+    @apply mt-16 flex justify-between gap-4 border-t border-border pt-5 text-sm font-medium;
+  }
+  .page-foot a {
+    @apply rounded-sm hover:underline hover:underline-offset-4;
+  }
+  .page-foot a span {
+    @apply block text-xs font-normal text-muted-foreground;
+  }
+  .docs-body {
+    @apply flex min-w-0 flex-col gap-5;
+  }
+
+  /* Text. Widths are in characters, so a line stays readable. */
+  .prose {
+    @apply min-w-0 text-[0.9375rem] leading-7;
+  }
+  .prose > * + * {
+    @apply mt-4;
+  }
+  .prose :is(p, ul, ol) {
+    @apply max-w-[70ch];
+  }
+  .prose ul {
+    @apply list-disc pl-5;
+  }
+  .prose li + li {
+    @apply mt-1.5;
+  }
+  .prose a:not(:is(h2, h3) > a) {
+    @apply underline decoration-muted-foreground/50 underline-offset-4 hover:decoration-current;
+  }
+  .prose > code,
+  .prose :not(pre) > code,
+  .doc-table td > code,
+  .doc-table span > code {
+    @apply rounded-sm bg-muted px-1 py-0.5 font-mono text-[0.85em] [overflow-wrap:anywhere];
+  }
+  .prose td:first-child > code,
+  .doc-table th > code {
+    @apply font-mono text-[0.85em] whitespace-nowrap;
+  }
+  .prose :is(h2, h3) {
+    /* Below the sticky header when a link jumps here. */
+    @apply scroll-mt-20;
+  }
+  .prose h2 {
+    @apply mt-9 text-xl font-semibold tracking-tight;
+  }
+  .prose h3 {
+    @apply mt-6 text-base font-semibold;
+  }
+  .prose > :first-child {
+    @apply mt-0;
+  }
+  .prose + .prose,
+  :not(.prose) + .prose:has(> h2:first-child) {
+    @apply mt-6;
+  }
+  .prose :is(h2, h3) a:hover::after {
+    content: " #";
+    @apply font-normal text-muted-foreground;
+  }
+  .table-scroll {
+    @apply overflow-x-auto;
+  }
+  .prose table,
+  .doc-table {
+    @apply w-full border-collapse text-left text-sm leading-6;
+  }
+  .prose :is(th, td),
+  .doc-table :is(th, td) {
+    @apply border-b border-border py-2 pr-5 align-top font-normal last:pr-0;
+  }
+  .prose thead th,
+  .doc-table thead th {
+    @apply text-xs font-medium text-muted-foreground;
+  }
+  .doc-table tbody th {
+    @apply font-medium;
+  }
+  .doc-table th span {
+    @apply mt-0.5 block text-xs font-normal text-muted-foreground;
+  }
+  /* On a phone a row is a small block, so nothing scrolls sideways. */
+  @media (width < 40rem) {
+    .doc-table,
+    .doc-table :is(tbody, tr, th, td) {
+      @apply block;
+    }
+    .doc-table thead {
+      @apply sr-only;
+    }
+    .doc-table tr {
+      @apply border-b border-border py-3;
+    }
+    .doc-table :is(tbody th, td) {
+      @apply border-0 py-0.5 pr-0;
+    }
+    .doc-table tbody td {
+      @apply text-muted-foreground;
+    }
+    .doc-table td[data-label]::before {
+      content: attr(data-label) " ";
+    }
+  }
+
+  /* Code */
+  .code-block {
+    @apply min-w-0 overflow-hidden rounded-lg border border-border bg-card;
+  }
+  .code-block figcaption {
+    @apply flex h-10 items-center justify-between gap-3 border-b border-border pr-1.5 pl-3.5 font-mono text-xs text-muted-foreground;
+  }
+  .code-block pre {
+    @apply overflow-x-auto py-3 font-mono text-[0.8125rem] leading-6 -outline-offset-2;
+    counter-reset: line;
+    tab-size: 2;
+  }
+  .code-block code {
+    @apply block w-max min-w-full px-3.5;
+  }
+  .code-block .line {
+    @apply block min-h-6;
+  }
+  .code-block .line::before {
+    counter-increment: line;
+    content: counter(line);
+    @apply mr-4 inline-block w-6 text-right text-muted-foreground/70 select-none;
+  }
+  .code-block pre[data-folded] {
+    @apply max-h-48 overflow-hidden mask-b-from-20%;
+  }
+  .code-block .fold {
+    @apply flex justify-center pb-3;
+  }
+  .code-block pre[data-folded] + .fold {
+    @apply relative -mt-12;
+  }
+  .t-comment,
+  .t-punctuation {
+    @apply text-muted-foreground;
+  }
+  .t-keyword {
+    @apply text-gopher-ink;
+  }
+  .t-string,
+  .t-string-expression {
+    @apply text-brick-good;
+  }
+  .t-constant {
+    @apply text-brick-waiting;
+  }
+
+  /* Previews */
+  .preview {
+    @apply min-w-0;
+  }
+  .tab {
+    @apply relative cursor-pointer rounded-md px-2 py-1 font-sans text-xs text-muted-foreground transition-colors hover:text-foreground;
+  }
+  .tab[aria-pressed="true"] {
+    @apply bg-accent font-medium text-foreground;
+  }
+  .states {
+    @apply mb-3 flex flex-wrap gap-1;
+  }
+  .stage {
+    @apply mb-3 min-h-64;
+  }
+  .file > summary {
+    @apply cursor-pointer rounded-md px-1 py-1 font-mono text-xs [overflow-wrap:anywhere];
+  }
+  .file[open] > summary {
+    @apply mb-2;
+  }
+
+  /* Gallery */
+  .gallery {
+    @apply grid gap-x-5 gap-y-8 sm:grid-cols-2;
+  }
+  .gallery .card {
+    @apply flex min-w-0 flex-col gap-1 rounded-lg;
+  }
+  .miniature {
+    @apply pointer-events-none mb-2 block h-56 overflow-hidden rounded-lg border border-border bg-card p-4 transition-colors select-none;
+  }
+  .card:hover .miniature {
+    @apply border-foreground/30;
+  }
+  .miniature > span {
+    @apply block w-[166.66%] origin-top-left scale-60;
+  }
+}

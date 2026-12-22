@@ -180,19 +180,21 @@ export function ApprovalCard({
   );
 }
 
-/** One line that says who decided and when, for after the card has gone. */
-export function ApprovalRecord({
-  call,
-  submission = IDLE,
-  action,
-}: {
-  /** A call whose approval is settled. */
+export type ApprovalRecordProps = {
+  /** A call whose approval is settled. A pending one shows nothing. */
   call: ToolCall;
   /** Where this browser's decision has got to, from `useAgentRun`. */
   submission?: Submission | undefined;
   /** A button at the end, to put the record away. */
   action?: ReactNode;
-}) {
+};
+
+/** One line that says who decided and when, for after the card has gone. */
+export function ApprovalRecord({
+  call,
+  submission = IDLE,
+  action,
+}: ApprovalRecordProps) {
   const view = approvalView({ call, submission, now: null, watched: true });
   if (!view || view.open) return null;
   return (

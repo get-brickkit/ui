@@ -1,0 +1,41 @@
+import type { ReactNode } from "react";
+
+/** One state of an item: its props, and what has to be on screen for them. */
+export type ItemState<Props> = {
+  id: string;
+  title: string;
+  /** What the state means, for the States table. */
+  meaning: string;
+  /** Which event or answer leads to it. */
+  cause: string;
+  props: Props;
+  /** Text that has to be on screen. */
+  shows: string[];
+  /** Text that must not be. */
+  hides?: string[];
+  /** Names of buttons that are there, and can be pressed. */
+  buttons?: string[];
+  /** Names of buttons that are there, and cannot. */
+  busy?: string[];
+};
+
+/**
+ * Everything the site and the tests need to know about one item. The preview,
+ * the code under it, the States table, the gallery card and the browser check
+ * are all made from it. The first state is the one people see first.
+ */
+export type Example<Props> = {
+  states: Array<ItemState<Props>>;
+  /** Draws the item with the props of a state. */
+  View: (props: Props) => ReactNode;
+  code: {
+    /** Import lines of the sample, for a project that has installed the item. */
+    imports: string;
+    /** Props that are data, by name: the type and the file it comes from. */
+    data: Record<string, readonly [type: string, from: string]>;
+    /** The component's body, given the props as JSX attributes. */
+    body: (attributes: string) => string;
+  };
+};
+
+export const defineExample = <Props>(example: Example<Props>) => example;

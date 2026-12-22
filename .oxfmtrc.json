@@ -10,9 +10,9 @@
     "**/dist/**",
     "**/.tanstack/**",
     "**/routeTree.gen.ts",
-    "public/r/**",
     "src/generated/**",
     "bun.lock",
-    "test/fixtures/**"
+    "test/fixtures/**",
+    "public/**"
   ]
 }

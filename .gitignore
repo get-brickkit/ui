@@ -5,6 +5,12 @@ dist/
 src/routeTree.gen.ts
 public/r/
 src/generated/
+public/docs/
+public/source.json
+public/search.json
+public/sitemap.xml
+public/robots.txt
+public/llms.txt
 *.tsbuildinfo
 *.log
 .env*

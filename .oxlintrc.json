@@ -12,8 +12,8 @@
     "**/dist/**",
     "**/.tanstack/**",
     "**/routeTree.gen.ts",
-    "public/r/**",
     "src/generated/**",
-    "test/fixtures/**"
+    "test/fixtures/**",
+    "public/**"
   ]
 }

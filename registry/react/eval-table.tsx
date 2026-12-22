@@ -39,16 +39,23 @@ import { Status } from "./status";
 import { TextBlock } from "./text-block";
 
 export type EvalTableProps = {
+  /** The rows. */
   cases: readonly EvalCase[];
+  /** The runs or models, in order. */
   columns: readonly EvalColumn[];
   /** A case and column without a result counts as not run. */
   results: readonly EvalResult[];
-  /** The column the others are compared with. Null compares nothing. */
+  /** The column the others are compared with, the first at the start. Null compares nothing. */
   baselineId?: string | null | undefined;
+  /** Runs when somebody chooses another baseline. */
   onBaselineChange?: ((columnId: string | null) => void) | undefined;
+  /** Shows a placeholder while the results load. */
   loading?: boolean | undefined;
+  /** Says why the results could not be loaded. */
   error?: string | null | undefined;
+  /** Adds a button to load them again. */
   onRetry?: (() => void) | undefined;
+  /** The filter at first. */
   defaultFilter?: EvalFilter | undefined;
   /** The case that starts open. */
   defaultCaseId?: string | null | undefined;
