@@ -1,0 +1,186 @@
+"use client";
+
+import {
+  visibleWaterfallRows,
+  Waterfall,
+  WaterfallAxis,
+  WaterfallBar,
+  WaterfallCell,
+  WaterfallColumnHeader,
+  WaterfallHeaderRow,
+  WaterfallIndicator,
+  WaterfallRow,
+  WaterfallRowHeader,
+  WaterfallTick,
+} from "@ui-sdk/react/waterfall";
+import { ChevronRight } from "lucide-react";
+import { useMemo, useState } from "react";
+import { formatDuration, revealHidden } from "../core/format";
+import { isRunOver, type RunState } from "../core/run-state";
+import { cx, LEGEND, segmentClass, timelineClass } from "../core/styles";
+import {
+  barLabel,
+  branchValues,
+  buildTimeline,
+  segmentStyle,
+  type TimelineRow,
+} from "../core/timeline";
+import { Button } from "./button";
+import { Loading, Notice } from "./notice";
+import { Status } from "./status";
+import { useNow } from "./use-now";
+
+export type RunTimelineProps = {
+  /** Null while it loads. */
+  run: RunState | null;
+  /** The selected row, as `tool:<callId>` or `message:<messageId>`. */
+  value?: string | null | undefined;
+  onValueChange?: ((value: string | null) => void) | undefined;
+  error?: string | null | undefined;
+  onRetry?: (() => void) | undefined;
+  now?: number | undefined;
+};
+
+/** A run as rows on one time axis, with tool calls and their retries nested. */
+export function RunTimeline({
+  run,
+  value,
+  onValueChange,
+  error,
+  onRetry,
+  now: fixedNow,
+}: RunTimelineProps) {
+  const now = useNow(run !== null && !isRunOver(run), fixedNow);
+  const timeline = useMemo(
+    () => (run ? buildTimeline(run, now) : null),
+    [run, now],
+  );
+  // Rows start open, so only the closed ones are kept.
+  const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
+
+  if (error) {
+    return (
+      <Notice
+        alert
+        title="Could not load the run"
+        text={error}
+        action={onRetry ? <Button onClick={onRetry}>Try again</Button> : null}
+      />
+    );
+  }
+  if (!timeline || !run) return <Loading label="Loading the run" rows={5} />;
+  if (timeline.rows.length === 0) {
+    return (
+      <Notice
+        title="No steps yet"
+        text={
+          isRunOver(run)
+            ? "This run ended before its first step."
+            : "Steps show up here as the run takes them."
+        }
+      />
+    );
+  }
+
+  const branches = branchValues(timeline.rows);
+  const expanded = branches.filter((branch) => !closed.has(branch));
+  const rows = visibleWaterfallRows(timeline.rows, expanded);
+  return (
+    <div data-brick="run-timeline" className={timelineClass.scroller}>
+      <Waterfall
+        aria-label="Run timeline"
+        className={timelineClass.root}
+        items={timeline.rows}
+        range={timeline.range}
+        locale="en"
+        format={formatDuration}
+        getBarLabel={(item) => barLabel(item as TimelineRow)}
+        expanded={expanded}
+        onExpandedChange={(open) =>
+          setClosed(
+            new Set(branches.filter((branch) => !open.includes(branch))),
+          )
+        }
+        {...(value === undefined ? {} : { value })}
+        {...(onValueChange ? { onValueChange } : {})}
+      >
+        <WaterfallHeaderRow className={timelineClass.head}>
+          <WaterfallColumnHeader className={timelineClass.columnHeader}>
+            Step
+          </WaterfallColumnHeader>
+          <WaterfallColumnHeader
+            aria-label="Timeline"
+            className={timelineClass.axisHeader}
+          >
+            <WaterfallAxis maxTicks={4}>
+              {({ ticks }) =>
+                ticks.map((tick) => (
+                  <WaterfallTick
+                    key={tick.time}
+                    time={tick.time}
+                    className={timelineClass.tick}
+                  >
+                    {tick.label}
+                  </WaterfallTick>
+                ))
+              }
+            </WaterfallAxis>
+          </WaterfallColumnHeader>
+          <WaterfallColumnHeader className={timelineClass.durationHeader}>
+            Time
+          </WaterfallColumnHeader>
+        </WaterfallHeaderRow>
+        {rows.map((visible) => {
+          const row = visible.item as TimelineRow;
+          return (
+            <WaterfallRow
+              key={row.value}
+              value={row.value}
+              className={timelineClass.row}
+            >
+              <WaterfallRowHeader className={timelineClass.name}>
+                {row.children ? (
+                  <WaterfallIndicator className={timelineClass.toggle}>
+                    <ChevronRight aria-hidden="true" />
+                  </WaterfallIndicator>
+                ) : (
+                  <span className={timelineClass.toggleSpace} />
+                )}
+                <Status
+                  tone={row.status.tone}
+                  label={row.status.label}
+                  iconOnly
+                />
+                <span className={timelineClass.label}>
+                  {revealHidden(row.label)}
+                </span>
+              </WaterfallRowHeader>
+              <WaterfallBar className={timelineClass.bar}>
+                {row.segments.map((segment, index) => (
+                  <span
+                    key={index}
+                    aria-hidden="true"
+                    data-segment={segment.kind}
+                    className={segmentClass(segment)}
+                    style={segmentStyle(segment, timeline.range)}
+                  />
+                ))}
+              </WaterfallBar>
+              <WaterfallCell className={timelineClass.duration}>
+                {formatDuration(row.duration)}
+              </WaterfallCell>
+            </WaterfallRow>
+          );
+        })}
+      </Waterfall>
+      <div className={timelineClass.legend} aria-hidden="true">
+        {LEGEND.map(([kind, label]) => (
+          <span key={kind} className={timelineClass.legendItem}>
+            <span className={cx(timelineClass.swatch, segmentClass(kind))} />
+            {label}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
