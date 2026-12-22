@@ -18,7 +18,7 @@ import type { SearchEntry } from "@/lib/docs-types";
 
 type Hit = { value: string; title: string; detail: string };
 
-/** Pages whose title fits come first, then headings, then descriptions. */
+/** Titles that fit come first, then headings, descriptions and the text. */
 export function findHits(entries: SearchEntry[], query: string): Hit[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const fits = (text: string) =>
@@ -26,18 +26,24 @@ export function findHits(entries: SearchEntry[], query: string): Hit[] {
   const titles: Hit[] = [];
   const headings: Hit[] = [];
   const texts: Hit[] = [];
-  for (const { path, title, group, description, headings: all } of entries) {
+  const bodies: Hit[] = [];
+  for (const entry of entries) {
+    const { path, title, group, description, headings: all } = entry;
     const page = { value: path, title, detail: group };
     if (words.length === 0 || fits(title)) titles.push(page);
     else if (fits(`${title} ${description}`)) texts.push(page);
+    else if (fits(entry.body)) bodies.push(page);
     if (words.length === 0) continue;
-    for (const { id, text } of all) {
+    for (const { id, text, body } of all) {
+      const hit = { value: `${path}#${id}`, title: text, detail: title };
       if (fits(text) || (fits(`${title} ${text}`) && !fits(title))) {
-        headings.push({ value: `${path}#${id}`, title: text, detail: title });
+        headings.push(hit);
+      } else if (fits(body)) {
+        bodies.push(hit);
       }
     }
   }
-  return [...titles, ...headings, ...texts].slice(0, 20);
+  return [...titles, ...headings, ...texts, ...bodies].slice(0, 20);
 }
 
 export function Search() {

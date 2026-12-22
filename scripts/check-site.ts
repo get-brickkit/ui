@@ -175,6 +175,9 @@ await step(
     await page.keyboard.press("ControlOrMeta+k");
     await page.getByPlaceholder("Search the docs").fill("status col");
     await page.getByRole("option", { name: /Status colours/ }).waitFor();
+    // A word that is only in the text of a section.
+    await page.getByPlaceholder("Search the docs").fill("gap");
+    await page.getByRole("option", { name: /An event is missing/ }).waitFor();
     // The first Escape clears the text.
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
@@ -227,9 +230,9 @@ await step("package manager, copy page, manual files, skip link", async () => {
   const page = await open();
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto(`${base}/docs/components/tool-call`);
-  await page.getByRole("button", { name: "npm", exact: true }).first().click();
+  await page.getByRole("button", { name: "pnpm", exact: true }).first().click();
   await page.goto(`${base}/docs/installation`);
-  await page.getByText("npx shadcn@latest init").waitFor();
+  await page.getByText("pnpm dlx shadcn@latest init").waitFor();
   await page.getByRole("button", { name: "Copy page" }).click();
   await page.getByRole("button", { name: "Copied" }).waitFor();
   const copied = await page.evaluate(() => navigator.clipboard.readText());

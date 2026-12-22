@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CopyCommand } from "@/components/copy-command";
 import { LiveDemo } from "@/components/live-demo";
+import { commandLine, packageManager } from "@/lib/choice";
 import { seo } from "@/lib/seo";
 import { site } from "@/lib/site";
 
@@ -11,6 +12,7 @@ export const Route = createFileRoute("/")({
 });
 
 function Home() {
+  const manager = packageManager.use();
   return (
     <main id="content" className="frame flex-1 pb-24">
       <section className="grid items-end gap-x-12 gap-y-6 pt-10 pb-7 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -26,7 +28,13 @@ function Home() {
           </p>
         </div>
         <div className="flex min-w-0 flex-col gap-3">
-          <CopyCommand command="npx shadcn@latest add @brick/agent-run-screen" />
+          <CopyCommand
+            command={commandLine(
+              manager,
+              "shadcn",
+              "add @brick/agent-run-screen",
+            )}
+          />
           <p className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
             <Link
               to="/docs/$"

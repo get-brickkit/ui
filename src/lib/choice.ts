@@ -50,8 +50,8 @@ function createChoice<T extends string>(
 }
 
 export const packageManager = createChoice("package-manager", [
-  "pnpm",
   "npm",
+  "pnpm",
   "yarn",
   "bun",
 ]);

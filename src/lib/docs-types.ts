@@ -58,5 +58,7 @@ export type SearchEntry = {
   title: string;
   description: string;
   group: string;
-  headings: Array<{ id: string; text: string }>;
+  /** The prose before the first heading, and under each one. */
+  body: string;
+  headings: Array<{ id: string; text: string; body: string }>;
 };

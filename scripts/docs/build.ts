@@ -313,6 +313,29 @@ const toMarkdown = ({ title, description, parts }: Parsed) =>
       (_, path: string) => `](${url(path)}.md)`,
     );
 
+/** What search reads: the prose of a page by heading, without its code. */
+function proseOf({ headings, parts }: Parsed) {
+  const [body = "", ...sections] = parts
+    .map((part) => part.markdown)
+    .join("\n\n")
+    .replaceAll(/^```[\s\S]*?^```$/gm, "")
+    .split(/^#{2,3} .*$/m)
+    .map((text) =>
+      plain(text)
+        .replaceAll(/\]\([^)]*\)/g, "")
+        .replaceAll(/[\s|[]+/g, " ")
+        .trim(),
+    );
+  return {
+    body,
+    headings: headings.map(({ id, text }, index) => ({
+      id,
+      text,
+      body: sections[index] ?? "",
+    })),
+  };
+}
+
 /** Everything the site needs, as files: for src/generated and for public. */
 export async function buildDocs(): Promise<{
   generated: Map<string, string>;
@@ -368,7 +391,7 @@ export async function buildDocs(): Promise<{
       title: page.title,
       description: page.description,
       group: source.group,
-      headings: page.headings.map(({ id, text }) => ({ id, text })),
+      ...proseOf(page),
     });
     const group = nav.find((each) => each.title === source.group);
     if (group) group.pages.push(links[index]!);
