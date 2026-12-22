@@ -241,7 +241,7 @@ async function parse(source: PageSource): Promise<Parsed> {
       let html = marked
         .parser([token])
         // A wide table scrolls by itself.
-        .replaceAll("<table>", '<div class="table-scroll"><table>')
+        .replaceAll("<table>", '<div class="table-scroll" tabindex="0"><table>')
         .replaceAll("</table>", "</table></div>");
       if (token.type === "heading") {
         const words = token.text as string;

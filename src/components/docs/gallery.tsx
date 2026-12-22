@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { exampleOf } from "@/lib/docs";
+import { exampleOf } from "@/lib/examples";
 import type { GalleryItem } from "@/lib/docs-types";
 
 /** One card per item, with the real component in its first state. */

@@ -9,7 +9,7 @@ import {
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, Menu, PanelLeft, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
-import { nav } from "@/lib/docs";
+import { nav } from "@/lib/nav";
 import type { DocPage, Heading } from "@/lib/docs-types";
 import { Button } from "~registry/react/button";
 import { buttonClass } from "~registry/core/styles";

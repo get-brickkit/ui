@@ -4,13 +4,13 @@
   .site-header {
     @apply sticky top-0 z-40 flex h-14 items-center gap-x-5 border-b border-border bg-background px-4 text-sm sm:px-6;
   }
-  .site-header nav {
+  .site-header > nav {
     @apply flex items-center gap-4 sm:gap-5;
   }
-  .site-header nav a {
+  .site-header > nav a {
     @apply text-muted-foreground transition-colors hover:text-foreground;
   }
-  .site-header nav a[data-current] {
+  .site-header > nav a[data-current] {
     @apply text-foreground;
   }
   .skip {
@@ -157,6 +157,10 @@
   }
   .table-scroll {
     @apply overflow-x-auto;
+  }
+  /* Three columns need room. On a phone the table scrolls and the page does not. */
+  .table-scroll table:has(th:nth-child(3)) {
+    @apply min-w-[36rem];
   }
   .prose table,
   .doc-table {

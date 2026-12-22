@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { exampleOf } from "@/lib/docs";
+import { exampleOf } from "@/lib/examples";
 import type { DocPage } from "@/lib/docs-types";
 import { CodeBlock } from "./code";
 
