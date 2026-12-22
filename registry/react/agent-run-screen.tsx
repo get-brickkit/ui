@@ -11,7 +11,8 @@ import { formatDuration, plural, revealHidden } from "../core/format";
 import type { Decision } from "../core/run-events";
 import { connectionView, type Connection } from "../core/run-controller";
 import { isRunOver, type RunState } from "../core/run-state";
-import { cx, screenClass, textBlockClass } from "../core/styles";
+import { screenClass } from "../core/screen-styles";
+import { cx, textBlockClass } from "../core/styles";
 import { itemOfRow, messageRow, toolRow } from "../core/timeline";
 import { announcement, runMessage, runStatusView } from "../core/tool-view";
 import { ApprovalCard } from "./approval-card";
@@ -165,7 +166,12 @@ export function AgentRunScreen({
             {problem ? revealHidden(problem) : null}
           </p>
           {connection.status === "reconnecting" && onReconnect ? (
-            <Button className={screenClass.reconnect} onClick={onReconnect}>
+            <Button
+              variant="ghost"
+              size="text"
+              className={screenClass.reconnect}
+              onClick={onReconnect}
+            >
               Connect now
             </Button>
           ) : null}
@@ -232,9 +238,10 @@ export function AgentRunScreen({
           </div>
           {item?.kind === "tool" ? (
             <ToolCall
-              key={item.callId}
+              // Starts closed while its card above shows the same arguments.
+              key={`${item.callId} ${pinned.includes(item)}`}
               call={item}
-              defaultOpen
+              defaultOpen={!pinned.includes(item)}
               now={fixedNow}
             />
           ) : item ? (

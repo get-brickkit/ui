@@ -13,7 +13,8 @@ import {
 import { formatCountdown, revealHidden } from "../core/format";
 import type { Decision } from "../core/run-events";
 import type { ToolCall } from "../core/run-state";
-import { approvalClass, cx, headingClass } from "../core/styles";
+import { approvalClass } from "../core/call-styles";
+import { cx, headingClass } from "../core/styles";
 import { callTitle, inputOf } from "../core/tool-view";
 import { Button } from "./button";
 import { Input } from "./input";

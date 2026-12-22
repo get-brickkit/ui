@@ -17,7 +17,8 @@ import { ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
 import { formatDuration, revealHidden } from "../core/format";
 import { isRunOver, type RunState } from "../core/run-state";
-import { cx, LEGEND, segmentClass, timelineClass } from "../core/styles";
+import { cx } from "../core/styles";
+import { LEGEND, segmentClass, timelineClass } from "../core/timeline-styles";
 import {
   barLabel,
   branchValues,
