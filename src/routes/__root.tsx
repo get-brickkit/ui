@@ -27,8 +27,8 @@ export const Route = createRootRoute({
 
 function Root() {
   return (
-    // The script below sets the theme class before React sees the page.
-    <html lang="en" suppressHydrationWarning>
+    // The script below can take the class away before React sees the page.
+    <html lang="en" className="dark" suppressHydrationWarning>
       <head>
         <HeadContent />
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />

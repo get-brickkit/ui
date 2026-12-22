@@ -4,8 +4,7 @@ export const site = {
   name: "Brick UI",
   url: REGISTRY_ORIGIN,
   repo: "https://github.com/get-brickkit/ui",
-  title:
-    "Brick UI: screens for internal tools that survive a dropped connection",
+  title: "Brick UI: React components for the screens you open at 3am",
   description:
-    "Finished React screens for teams that build internal tools, installed with the shadcn CLI. The first group runs AI agents: approvals, run timelines, tool calls, eval tables and an MCP inspector.",
+    "React components for internal tools, installed with the shadcn CLI: approvals, run timelines, tool calls, eval tables and an MCP inspector. Open source, and the code is yours to change.",
 };

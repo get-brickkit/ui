@@ -1,17 +1,32 @@
-import { CopyButton } from "~registry/react/text-block";
+import { useEffect, useState } from "react";
 
-/** A shell command in a box, with a button that copies it. */
+const RESULT = { idle: "Copy", copied: "Copied", failed: "Not copied" };
+
+/** A shell command that is copied when it is pressed. */
 export function CopyCommand({ command }: { command: string }) {
+  const [result, setResult] = useState<keyof typeof RESULT>("idle");
+  useEffect(() => {
+    if (result === "idle") return;
+    const timer = setTimeout(() => setResult("idle"), 1500);
+    return () => clearTimeout(timer);
+  }, [result]);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(command);
+      setResult("copied");
+    } catch {
+      setResult("failed");
+    }
+  };
   return (
-    <div className="flex max-w-full min-w-0 items-center gap-2 rounded-md border border-border bg-card py-1.5 pr-1.5 pl-3.5">
-      <code
-        // It scrolls when the window is narrow.
-        tabIndex={0}
-        className="min-w-0 flex-1 overflow-x-auto py-1 font-mono text-[13px] whitespace-nowrap"
-      >
-        {command}
-      </code>
-      <CopyButton text={command} label="Copy command" />
-    </div>
+    <>
+      <button type="button" className="command" onClick={() => void copy()}>
+        <code>{command}</code>
+        <span>{RESULT[result]}</span>
+      </button>
+      <span role="status" className="sr-only">
+        {result === "idle" ? null : RESULT[result]}
+      </span>
+    </>
   );
 }

@@ -4,13 +4,18 @@ import { DocsMenu } from "./docs/shell";
 import { Search } from "./docs/search";
 import { ThemeToggle } from "./theme-toggle";
 
-export function LogoMark({ className }: { className?: string }) {
+function LogoMark() {
   return (
-    <svg viewBox="0 0 1254 1254" aria-hidden="true" className={className}>
-      <g fill="currentColor">
-        <path d="M870 412 L869 697 L739 771 L916 877 L1071 788 L1070 527 Z" />
-        <path d="M626 150 L183 403 L183 722 L372 846 L372 514 L626 371 L627 505 L410 629 L410 842 L783 1073 L920 995 L919 902 L470 633 L630 540 L830 658 L830 266 Z" />
-      </g>
+    <svg
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="size-5"
+    >
+      <path d="M2 8.2 12 3l6 3.2v5.6L8 17l-6-3.2V8.2Zm0 0L8 11.4m0 0V17m0-5.6 10-5.2" />
     </svg>
   );
 }
@@ -25,24 +30,13 @@ export function SiteHeader() {
         Skip to the content
       </a>
       {inDocs ? <DocsMenu /> : null}
-      <Link
-        to="/"
-        aria-label="Brick UI home"
-        className="inline-flex items-center gap-2 text-base font-semibold tracking-tight"
-      >
-        <LogoMark className="size-7" />
-        <span className="max-sm:sr-only">
-          brick<span className="text-gopher-ink">.</span>ui
+      <Link to="/" aria-label="Brick UI home" className="home">
+        <LogoMark />
+        <span className={inDocs ? "max-sm:sr-only" : "max-[24rem]:sr-only"}>
+          Brick UI
         </span>
       </Link>
       <nav aria-label="Main">
-        <Link
-          to="/docs/$"
-          params={{ _splat: "installation" }}
-          data-current={(inDocs && !inComponents) || undefined}
-        >
-          Docs
-        </Link>
         <Link
           to="/docs/$"
           params={{ _splat: "components" }}
@@ -50,12 +44,19 @@ export function SiteHeader() {
         >
           Components
         </Link>
+        <Link
+          to="/docs/$"
+          params={{ _splat: "installation" }}
+          data-current={(inDocs && !inComponents) || undefined}
+        >
+          Docs
+        </Link>
       </nav>
       <div className="ml-auto flex items-center gap-2 sm:gap-3">
         <Search />
         <a
           href={site.repo}
-          className="text-muted-foreground transition-colors hover:text-foreground max-sm:hidden"
+          className="text-muted-foreground transition-colors hover:text-foreground max-md:hidden"
         >
           GitHub
         </a>
@@ -67,24 +68,13 @@ export function SiteHeader() {
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-border">
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-6 text-sm text-muted-foreground sm:px-6">
-        <p>
-          MIT licensed. From the makers of{" "}
-          <a className="link" href="https://www.brickkit.dev">
-            Brick
-          </a>
-          , the backend framework for Effect.
-        </p>
-        <nav aria-label="Footer" className="flex gap-5">
-          <a className="hover:text-foreground" href="/llms.txt">
-            llms.txt
-          </a>
-          <a className="hover:text-foreground" href={site.repo}>
-            GitHub
-          </a>
-        </nav>
-      </div>
+    <footer className="site-footer">
+      <p>MIT licensed</p>
+      <nav aria-label="Footer">
+        <a href="https://www.brickkit.dev">Brick</a>
+        <a href={site.repo}>GitHub</a>
+        <a href="/llms.txt">llms.txt</a>
+      </nav>
     </footer>
   );
 }

@@ -258,7 +258,7 @@ function EventLog({ lines }: { lines: readonly LogLine[] }) {
                     <td
                       className={
                         line.duplicates + line.held > 0
-                          ? "text-gopher-ink"
+                          ? "text-signal-ink"
                           : "text-muted-foreground"
                       }
                     >

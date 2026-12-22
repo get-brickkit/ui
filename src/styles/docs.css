@@ -2,16 +2,28 @@
 
 @layer components {
   .site-header {
-    @apply sticky top-0 z-40 flex h-14 items-center gap-x-5 border-b border-border bg-background px-4 text-sm sm:px-6;
+    @apply sticky top-0 z-40 flex h-14 items-center gap-x-4 border-b border-border bg-background px-5 text-sm sm:gap-x-9 sm:px-6;
+  }
+  .site-header .home {
+    @apply inline-flex items-center gap-[9px] text-[15px] font-semibold;
   }
   .site-header > nav {
-    @apply flex items-center gap-4 sm:gap-5;
+    @apply flex items-center gap-4 sm:gap-[26px];
   }
   .site-header > nav a {
     @apply text-muted-foreground transition-colors hover:text-foreground;
   }
   .site-header > nav a[data-current] {
     @apply text-foreground;
+  }
+  .site-footer {
+    @apply flex items-center justify-between gap-5 border-t border-border px-5 py-[22px] text-sm text-muted-foreground sm:px-6;
+  }
+  .site-footer nav {
+    @apply flex gap-[22px];
+  }
+  .site-footer a {
+    @apply transition-colors hover:text-foreground;
   }
   .skip {
     @apply fixed top-2 left-2 z-50 -translate-y-16 rounded-md bg-foreground px-3 py-2 text-sm text-background focus:translate-y-0;
@@ -240,7 +252,7 @@
     @apply text-muted-foreground;
   }
   .t-keyword {
-    @apply text-gopher-ink;
+    @apply text-signal-ink;
   }
   .t-string,
   .t-string-expression {

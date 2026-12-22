@@ -1,10 +1,9 @@
 import { Moon, Sun } from "lucide-react";
 import { Button } from "~registry/react/button";
 
-/** Runs in the head, so the first paint already has the right colours. */
-export const themeScript = `(()=>{let t;try{t=localStorage.getItem("theme")}catch{}
-const d=t?t==="dark":matchMedia("(prefers-color-scheme: dark)").matches;
-document.documentElement.classList.toggle("dark",d)})()`;
+/** Dark unless light was chosen. In the head, so the first paint is right. */
+export const themeScript = `try{if(localStorage.getItem("theme")==="light")
+document.documentElement.classList.remove("dark")}catch{}`;
 
 export function ThemeToggle() {
   const toggle = () => {

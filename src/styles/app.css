@@ -3,6 +3,7 @@
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
 @import "./docs.css";
+@import "./home.css";
 @source "../../registry";
 @source "../../examples";
 
@@ -12,8 +13,8 @@
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono:
     "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --color-gopher: var(--gopher);
-  --color-gopher-ink: var(--gopher-ink);
+  --color-signal: var(--signal);
+  --color-signal-ink: var(--signal-ink);
   --color-brick-good: var(--brick-good);
   --color-brick-waiting: var(--brick-waiting);
   --color-ring: var(--ring);
@@ -40,57 +41,67 @@
   --radius-xl: calc(var(--radius) * 1.4);
 }
 
-/* Brick's colours. The items use only the shadcn names, so in your project
-   they take yours. */
+/* The site's own colours. The items use only the shadcn names and the two
+   status colours, so in your project they take yours. */
 :root {
-  --gopher: #b45335;
-  --gopher-ink: #9b432c;
-  --background: #f5f5f3;
-  --foreground: #171716;
-  --card: #fafaf8;
-  --card-foreground: #171716;
-  --popover: #fafaf8;
-  --popover-foreground: #171716;
-  --primary: #171716;
-  --primary-foreground: #fafaf8;
-  --secondary: #eeedea;
-  --secondary-foreground: #171716;
-  --muted: #eeedea;
-  --muted-foreground: #666660;
-  --accent: #eeedea;
-  --accent-foreground: #171716;
-  --destructive: oklch(0.5 0.19 27);
-  --border: #d9d9d3;
-  --input: #d9d9d3;
-  --ring: var(--gopher);
-  --radius: 0.375rem;
-  /* Keep these two the same as STATUS_COLOURS in scripts/catalog.ts. */
-  --brick-good: oklch(0.48 0.12 150);
-  --brick-waiting: oklch(0.5 0.11 65);
+  /* Orange, for the one thing to press. As text it needs the darker ink. */
+  --signal: #ff6b3d;
+  --signal-ink: #b03a10;
+  --background: #f4f2ec;
+  --foreground: #151412;
+  --card: #f4f2ec;
+  --card-foreground: #151412;
+  --popover: #faf8f3;
+  --popover-foreground: #151412;
+  --primary: var(--signal);
+  --primary-foreground: #190700;
+  --secondary: #e8e4db;
+  --secondary-foreground: #151412;
+  --muted: #e8e4db;
+  --muted-foreground: #635f58;
+  --accent: #e8e4db;
+  --accent-foreground: #151412;
+  --destructive: #c2260c;
+  --border: #d6d1c5;
+  --input: #c3bdb0;
+  --ring: var(--signal-ink);
+  --radius: 0rem;
+  --brick-good: #11713f;
+  --brick-waiting: #8a5200;
+  /* Home page: plain data, status as an area, panels that need somebody. */
+  --data: #2b2926;
+  --fill-good: #2f9c62;
+  --fill-waiting: #e29a1c;
+  --fill-bad: #e2401f;
+  --tint-bad: #f9e4da;
+  --tint-waiting: #f9ebd0;
 }
 
 .dark {
-  --gopher: #da916e;
-  --gopher-ink: #da916e;
-  --background: #161615;
-  --foreground: #f3f3ee;
-  --card: #1b1b19;
-  --card-foreground: #f3f3ee;
-  --popover: #1b1b19;
-  --popover-foreground: #f3f3ee;
-  --primary: #eceae4;
-  --primary-foreground: #161615;
-  --secondary: #262624;
-  --secondary-foreground: #f3f3ee;
-  --muted: #262624;
-  --muted-foreground: #a5a59c;
-  --accent: #262624;
-  --accent-foreground: #f3f3ee;
-  --destructive: oklch(0.74 0.15 25);
-  --border: #373730;
-  --input: #373730;
-  --brick-good: oklch(0.78 0.13 150);
-  --brick-waiting: oklch(0.8 0.12 75);
+  --signal-ink: #ff6b3d;
+  --background: #0c0c0d;
+  --foreground: #f3f1ed;
+  --card: #0c0c0d;
+  --card-foreground: #f3f1ed;
+  --popover: #121213;
+  --popover-foreground: #f3f1ed;
+  --secondary: #1b1b1d;
+  --secondary-foreground: #f3f1ed;
+  --muted: #1b1b1d;
+  --muted-foreground: #8b8883;
+  --accent: #1b1b1d;
+  --accent-foreground: #f3f1ed;
+  --destructive: #ff5a45;
+  --border: #232325;
+  --input: #353538;
+  --brick-good: #7ddba3;
+  --brick-waiting: #ffb84d;
+  --data: #d9d5cc;
+  --fill-good: var(--brick-good);
+  --fill-waiting: var(--brick-waiting);
+  --fill-bad: var(--destructive);
+  --tint-bad: #1a0d0a;
+  --tint-waiting: #21140d;
 }
 
 @layer base {
@@ -113,7 +124,7 @@
     outline-offset: 2px;
   }
   ::selection {
-    background: color-mix(in oklch, var(--gopher) 28%, transparent);
+    background: color-mix(in oklch, var(--signal) 32%, transparent);
   }
 }
 

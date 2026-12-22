@@ -1,0 +1,404 @@
+/* The home page: a wall of panels between hairlines, and the closing line. */
+
+@layer components {
+  .wall {
+    --gutter: 1.5rem;
+    @apply grid grid-cols-12 tabular-nums;
+  }
+  .wall > * {
+    --span: 4;
+    grid-column: span var(--span);
+    padding: 22px var(--gutter);
+    @apply min-w-0 border-r border-b border-border;
+  }
+  .wall > .hero {
+    --span: 5;
+    @apply flex flex-col pt-[34px] pb-7;
+  }
+  .wall > [data-panel="metrics"] {
+    --span: 7;
+    @apply min-h-[540px];
+  }
+  .wall > [data-panel="logs"] {
+    --span: 8;
+  }
+  /* The last panel of a row touches the edge of the window. */
+  @media (width > 900px) {
+    .wall
+      > :is(
+        [data-panel="metrics"],
+        [data-panel="approval"],
+        [data-panel="trace"],
+        [data-panel="uptime"]
+      ) {
+      @apply border-r-0;
+    }
+  }
+
+  .hero h1 {
+    font-size: clamp(38px, 4.1vw, 60px);
+    @apply leading-none font-medium tracking-[-0.045em] text-balance;
+  }
+  .hero > p {
+    @apply mt-5 mb-auto max-w-[27em] text-base text-pretty text-muted-foreground;
+  }
+  .hero > div {
+    @apply mt-8 flex max-w-[440px] flex-col gap-2.5;
+  }
+  .hero .go {
+    @apply flex h-[46px] items-center justify-between rounded-[4px] bg-signal px-4 text-[15px] font-semibold text-primary-foreground transition-colors hover:bg-foreground hover:text-background;
+  }
+  .hero .go::after {
+    content: "\2192" / "";
+    @apply transition-transform duration-150 motion-reduce:transition-none;
+  }
+  .hero .go:hover::after {
+    @apply translate-x-0.5;
+  }
+  .command {
+    @apply flex min-h-[46px] w-full cursor-pointer items-center justify-between gap-3 rounded-[4px] border border-border px-4 py-2 text-left font-mono text-[13px] leading-5 transition-colors hover:border-muted-foreground;
+  }
+  .command > span {
+    @apply shrink-0 font-sans font-medium text-muted-foreground;
+  }
+
+  /* A panel */
+  .panel {
+    @apply flex min-w-0 flex-col gap-3 text-[13px] leading-normal transition-[background-color] duration-500 motion-reduce:transition-none;
+  }
+  .panel[data-marked][data-tone="bad"] {
+    background: var(--tint-bad);
+  }
+  .panel[data-marked][data-tone="waiting"] {
+    background: var(--tint-waiting);
+  }
+  .panel :is(header, footer) {
+    @apply flex items-center justify-between gap-3;
+  }
+  .panel h2 {
+    @apply font-medium;
+  }
+  .panel footer {
+    @apply mt-auto text-xs text-muted-foreground;
+  }
+  .panel .aside {
+    @apply text-muted-foreground;
+  }
+  .panel [data-tone="good"] {
+    @apply text-brick-good;
+  }
+  .panel [data-tone="waiting"] {
+    @apply text-brick-waiting;
+  }
+  .panel [data-tone="bad"] {
+    @apply text-destructive;
+  }
+  .panel header .state {
+    @apply font-medium;
+  }
+  .act {
+    @apply cursor-pointer bg-muted px-2.5 py-[5px] text-xs font-medium text-foreground transition-colors;
+  }
+  .act:not([aria-disabled="true"]):hover {
+    @apply bg-foreground text-background;
+  }
+  .act[aria-disabled="true"] {
+    @apply cursor-default opacity-45;
+  }
+
+  /* Checkout errors */
+  [data-panel="metrics"] {
+    --tone: var(--brick-good);
+  }
+  [data-panel="metrics"][data-tone="waiting"] {
+    --tone: var(--brick-waiting);
+  }
+  [data-panel="metrics"][data-tone="bad"] {
+    --tone: var(--destructive);
+  }
+  /* As tall as the title beside it, so the button adds no height. */
+  .panel .live {
+    @apply -my-1 flex items-center gap-4;
+  }
+  .live .act {
+    @apply w-14;
+  }
+  .figure {
+    font-size: clamp(90px, 12vw, 176px);
+    padding: 14px 0 6px;
+    @apply leading-[0.8] font-medium tracking-[-0.05em] whitespace-nowrap transition-colors duration-400 motion-reduce:transition-none;
+  }
+  [data-tone="bad"] > .figure {
+    @apply text-destructive;
+  }
+  .figure span {
+    @apply ml-0.5 text-[0.5em] text-muted-foreground;
+  }
+  [data-panel="metrics"] svg {
+    @apply block min-h-[170px] w-full flex-1;
+  }
+  [data-panel="metrics"] svg * {
+    vector-effect: non-scaling-stroke;
+  }
+  [data-panel="metrics"] .line {
+    fill: none;
+    stroke: var(--tone);
+    stroke-width: 2;
+  }
+  [data-panel="metrics"] .area {
+    fill: var(--tone);
+    opacity: 0.12;
+  }
+  [data-panel="metrics"] line {
+    stroke: var(--muted-foreground);
+    stroke-dasharray: 3 3;
+  }
+
+  /* Live logs */
+  .held {
+    @apply ml-auto text-xs text-muted-foreground max-sm:hidden;
+  }
+  .pick {
+    @apply flex gap-0.5;
+  }
+  .pick button {
+    @apply cursor-pointer px-[9px] py-[3px] text-xs text-muted-foreground transition-colors hover:text-foreground;
+  }
+  .pick button[aria-pressed="true"] {
+    @apply bg-muted text-foreground;
+  }
+  .lines {
+    /* Room for all nine, so a filter with fewer does not move the page. */
+    @apply flex min-h-[229px] flex-1 flex-col justify-end overflow-hidden font-mono text-xs leading-[1.2];
+  }
+  .lines li {
+    grid-template-columns: 62px 42px 68px minmax(0, 1fr);
+    @apply grid gap-2.5 py-[5.5px] text-muted-foreground;
+  }
+  .lines li:only-child:not([data-level]) {
+    @apply block;
+  }
+  .lines em {
+    @apply not-italic;
+  }
+  .lines p {
+    @apply truncate text-foreground;
+  }
+  .lines [data-level="error"] :is(em, p) {
+    @apply text-destructive;
+  }
+  .lines [data-level="warn"] em {
+    @apply text-brick-waiting;
+  }
+
+  /* Roll back checkout */
+  .panel .note {
+    @apply min-h-[3em] text-pretty text-muted-foreground;
+  }
+  .panel dl {
+    @apply grid gap-[7px] text-xs;
+  }
+  .panel dl div {
+    @apply grid grid-cols-[88px_1fr];
+  }
+  .panel dt {
+    @apply text-muted-foreground;
+  }
+  .panel dd {
+    @apply font-mono;
+  }
+  .panel .more {
+    @apply mt-1 self-start text-xs text-muted-foreground underline decoration-muted-foreground/50 underline-offset-4 transition-colors hover:text-foreground;
+  }
+  .answers {
+    @apply mt-auto grid grid-cols-2 gap-2 pt-2;
+  }
+  .answers button {
+    @apply h-[38px] cursor-pointer bg-muted font-medium transition-[background-color,opacity,scale] duration-150 active:scale-[0.98] motion-reduce:transition-none pointer-coarse:h-11;
+  }
+  .answers button:not([aria-disabled="true"]):hover {
+    @apply bg-foreground text-background;
+  }
+  .answers .yes {
+    @apply bg-signal text-primary-foreground;
+  }
+  .answers button[aria-disabled="true"] {
+    @apply cursor-default opacity-40 active:scale-100;
+  }
+  .answers .yes[aria-disabled="true"] {
+    @apply bg-foreground text-background;
+  }
+
+  /* Production */
+  .versions {
+    @apply flex items-center gap-2.5;
+  }
+  .versions code {
+    @apply font-mono;
+  }
+  .versions span[aria-hidden] {
+    @apply h-px flex-1 bg-border;
+  }
+  .instances {
+    @apply grid min-h-[86px] flex-1 grid-cols-6 gap-1.5;
+  }
+  .panel i {
+    @apply bg-muted transition-colors duration-300 motion-reduce:transition-none;
+  }
+  .instances [data-is="new"] {
+    background: var(--fill-waiting);
+  }
+  .panel :is([data-is="bad"], [data-is="failed"], [data-is="down"]) {
+    background: var(--fill-bad);
+  }
+
+  /* send-receipt */
+  .jobs {
+    @apply grid grid-cols-20 gap-1;
+  }
+  .jobs i {
+    @apply aspect-square;
+  }
+  .panel [data-is="running"] {
+    background: var(--data);
+  }
+  .panel [data-is="waiting"] {
+    background: color-mix(in srgb, var(--data) 32%, var(--muted));
+  }
+  .panel .key {
+    @apply justify-start gap-3.5;
+  }
+  .key span {
+    @apply flex items-center gap-1.5;
+  }
+  .key i {
+    @apply size-2;
+  }
+
+  /* POST /orders */
+  .spans {
+    @apply grid gap-[7px] text-xs text-muted-foreground;
+  }
+  .spans li {
+    @apply grid grid-cols-[88px_minmax(0,1fr)_60px] items-center;
+  }
+  .spans li > :last-child {
+    @apply text-right;
+  }
+  .spans i {
+    background: var(--data);
+    @apply block h-3.5 transition-[width,margin,background-color] duration-400;
+  }
+  .spans [data-failed] i {
+    background: var(--fill-bad);
+  }
+
+  /* Services */
+  .panel table {
+    @apply -mt-0.5 w-full border-collapse text-left;
+  }
+  .panel tbody :is(th, td) {
+    @apply py-1.5 font-normal;
+  }
+  .panel tbody tr + tr {
+    @apply border-t border-border;
+  }
+  .panel :is(th, td) {
+    @apply w-[36%];
+  }
+  .panel td:last-child {
+    @apply w-auto text-right text-muted-foreground;
+  }
+
+  /* Audit log */
+  .entries {
+    @apply grid gap-[9px];
+  }
+  .entries li {
+    @apply flex justify-between gap-3 text-muted-foreground;
+  }
+  .entries b {
+    @apply font-medium text-foreground;
+  }
+  .entries time {
+    @apply font-mono text-xs leading-[19.5px];
+  }
+
+  /* Uptime */
+  .checks {
+    @apply flex h-11 gap-0.5;
+  }
+  .checks i {
+    @apply flex-1;
+  }
+  .panel [data-is="ok"] {
+    background: var(--fill-good);
+  }
+  .panel [data-is="slow"] {
+    background: var(--fill-waiting);
+  }
+
+  .closing {
+    @apply px-6 py-[90px];
+  }
+  .closing h2 {
+    font-size: clamp(26px, 3vw, 44px);
+    @apply max-w-[20em] leading-[1.08] font-medium tracking-[-0.035em] text-balance text-muted-foreground;
+  }
+  .closing h2 > :first-child {
+    @apply text-foreground;
+  }
+  .closing a {
+    @apply underline decoration-border decoration-2 underline-offset-[0.14em] transition-colors hover:text-foreground hover:decoration-signal;
+  }
+
+  /* Two panels to a row, with the wide ones on their own. */
+  @media (width <= 900px) {
+    .wall > * {
+      --span: 6;
+    }
+    .wall
+      > :is(
+        .hero,
+        [data-panel="metrics"],
+        [data-panel="logs"],
+        [data-panel="uptime"]
+      ) {
+      --span: 12;
+      @apply border-r-0;
+    }
+    .wall
+      > :is([data-panel="deploy"], [data-panel="trace"], [data-panel="audit"]) {
+      @apply border-r-0;
+    }
+    .wall > [data-panel="metrics"] {
+      @apply min-h-[380px];
+    }
+  }
+  @media (width < 640px) {
+    .wall {
+      --gutter: 1.25rem;
+    }
+    .wall > * {
+      --span: 12;
+      @apply border-r-0;
+    }
+    .closing {
+      @apply px-5;
+    }
+    .command {
+      @apply px-3 text-[11px];
+    }
+    .lines li {
+      @apply grid-cols-[auto_42px_minmax(0,1fr)];
+    }
+    .lines li > span {
+      @apply hidden;
+    }
+  }
+  @media (width < 360px) {
+    .panel time span {
+      @apply hidden;
+    }
+  }
+}

@@ -170,7 +170,7 @@ export const PEERS: Record<string, string[]> = {
   "@ui-sdk/react": ["@ui-sdk/core"],
 };
 
-/** Beside the shadcn tokens, for "done" and "waiting". Also in src/styles/app.css. */
+/** Beside the shadcn tokens, for "done" and "waiting". The site has its own. */
 export const STATUS_COLOURS = {
   light: {
     "brick-good": "oklch(0.48 0.12 150)",
