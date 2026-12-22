@@ -14,7 +14,11 @@ const Theme = near(
   () => import("@/home/theme").then((module) => module.Theme),
   "56rem",
 );
-const SECTIONS = [Components, Theme];
+const Network = near(
+  () => import("@/home/network").then((module) => module.Network),
+  "60rem",
+);
+const SECTIONS = [Components, Theme, Network];
 
 export const Route = createFileRoute("/")({
   loader: async () => {
@@ -48,6 +52,7 @@ function Home() {
       </Wall>
       <Components />
       <Theme />
+      <Network />
       <section className="closing">
         <h2>
           <span>Start with the approval card.</span> One command puts it in your

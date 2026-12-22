@@ -473,6 +473,62 @@
     @apply grid gap-6 overflow-x-auto px-4 py-5 font-mono text-[13px] leading-6 -outline-offset-2 sm:grid-cols-2;
   }
 
+  /* The network */
+  .statement {
+    @apply px-5 pt-20 pb-12 sm:px-6 lg:pt-28 lg:pb-16;
+  }
+  .statement h2 {
+    font-size: clamp(36px, 6.6vw, 104px);
+    @apply max-w-[12em] leading-[0.95] tracking-[-0.05em];
+  }
+  .statement + .caption {
+    @apply h-auto min-h-12 border-t py-2;
+  }
+  .events {
+    @apply grid grid-cols-4 border-b border-border tabular-nums sm:grid-cols-8 xl:grid-cols-16;
+  }
+  .events li {
+    /* Lines between the cells and none around the strip. */
+    @apply -mt-px -ml-px flex h-16 min-w-0 flex-col justify-between border-t border-l border-border px-2.5 py-2 text-muted-foreground transition-colors duration-200 motion-reduce:transition-none sm:h-24;
+  }
+  .events {
+    @apply overflow-clip;
+  }
+  .events b {
+    @apply font-mono text-lg leading-none font-normal;
+  }
+  .events span {
+    @apply truncate text-[11px] leading-none;
+  }
+  .events [data-is="applied"] {
+    background: var(--data);
+    @apply border-background text-background;
+  }
+  .events [data-is="held"] {
+    background: var(--fill-waiting);
+    @apply border-background text-[#1f1200];
+  }
+  .events [data-is="missing"] {
+    @apply text-destructive outline-1 -outline-offset-4 outline-destructive outline-dashed;
+  }
+  .arrival {
+    @apply grid lg:grid-cols-2;
+  }
+  .arrival > div {
+    @apply flex min-w-0 flex-col justify-between gap-8 px-5 py-8 sm:px-6;
+  }
+  .says {
+    font-size: clamp(22px, 2.2vw, 32px);
+    @apply min-h-[4.8em] max-w-[20em] leading-[1.2] font-medium tracking-[-0.03em] text-pretty tabular-nums sm:min-h-[3.6em];
+  }
+  .arrival .more {
+    @apply text-sm text-muted-foreground underline decoration-muted-foreground/50 underline-offset-4 transition-colors hover:text-foreground;
+  }
+  .arrival .arrives {
+    /* Room for the finished call, so nothing moves while it fills. */
+    @apply min-h-[36rem] justify-start max-lg:border-t max-lg:border-border lg:border-l lg:border-border;
+  }
+
   .closing {
     @apply px-6 py-[90px];
   }
