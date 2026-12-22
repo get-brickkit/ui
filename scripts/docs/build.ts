@@ -427,10 +427,18 @@ export async function buildDocs(): Promise<{
     .flatMap((item) => buildItem(item).files)
     .map((file) => file.target.replace("@components/", ""))
     .toSorted();
-  generated.set("added.json", JSON.stringify(added));
   for (const path of added) {
     generated.set(`added/${path}.json`, JSON.stringify(files[path]));
   }
+  generated.set(
+    "added.json",
+    JSON.stringify(
+      added.map((path) => ({
+        path,
+        lines: files[path]!.text.trimEnd().split("\n").length,
+      })),
+    ),
+  );
 
   served.set(
     "sitemap.xml",

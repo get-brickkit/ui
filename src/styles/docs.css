@@ -17,10 +17,19 @@
     @apply text-foreground;
   }
   .site-footer {
-    @apply flex items-center justify-between gap-5 border-t border-border px-5 py-[22px] text-sm text-muted-foreground sm:px-6;
+    @apply grid grid-cols-2 gap-x-6 gap-y-10 border-t border-border px-5 py-12 text-sm text-muted-foreground sm:px-6 lg:grid-cols-6;
   }
-  .site-footer nav {
-    @apply flex gap-[22px];
+  .site-footer > div {
+    @apply flex flex-col justify-between gap-3 max-lg:col-span-2 lg:col-span-2;
+  }
+  .site-footer .home {
+    @apply flex items-center gap-[9px] text-[15px] font-semibold text-foreground;
+  }
+  .site-footer h2 {
+    @apply mb-3 text-[13px] font-medium text-foreground;
+  }
+  .site-footer li + li {
+    @apply mt-2;
   }
   .site-footer a {
     @apply transition-colors hover:text-foreground;

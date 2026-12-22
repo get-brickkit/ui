@@ -1,4 +1,5 @@
 import { Link, useLocation } from "@tanstack/react-router";
+import { nav } from "@/lib/nav";
 import { site } from "@/lib/site";
 import { DocsMenu } from "./docs/shell";
 import { Search } from "./docs/search";
@@ -66,14 +67,43 @@ export function SiteHeader() {
   );
 }
 
+const PROJECT = [
+  ["GitHub", site.repo],
+  ["Brick, the backend framework", "https://www.brickkit.dev"],
+  ["llms.txt", "/llms.txt"],
+] as const;
+
 export function SiteFooter() {
   return (
     <footer className="site-footer">
-      <p>MIT licensed</p>
-      <nav aria-label="Footer">
-        <a href="https://www.brickkit.dev">Brick</a>
-        <a href={site.repo}>GitHub</a>
-        <a href="/llms.txt">llms.txt</a>
+      <div>
+        <p className="home">
+          <LogoMark />
+          Brick UI
+        </p>
+        <p>MIT licensed</p>
+      </div>
+      {nav.map((group) => (
+        <nav key={group.title} aria-label={group.title}>
+          <h2>{group.title}</h2>
+          <ul>
+            {group.pages.map(({ path, title }) => (
+              <li key={path}>
+                <Link to={path}>{title}</Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      ))}
+      <nav aria-label="Project">
+        <h2>Project</h2>
+        <ul>
+          {PROJECT.map(([title, href]) => (
+            <li key={href}>
+              <a href={href}>{title}</a>
+            </li>
+          ))}
+        </ul>
       </nav>
     </footer>
   );

@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CopyCommand } from "@/components/copy-command";
 import { near } from "@/home/near";
+import { Questions } from "@/home/questions";
 import { Wall } from "@/home/wall";
 import { commandLine, packageManager } from "@/lib/choice";
 import { seo } from "@/lib/seo";
@@ -18,7 +19,15 @@ const Network = near(
   () => import("@/home/network").then((module) => module.Network),
   "60rem",
 );
-const SECTIONS = [Components, Theme, Network];
+const Yours = near(
+  () => import("@/home/yours").then((module) => module.Yours),
+  "44rem",
+);
+const Agent = near(
+  () => import("@/home/agent").then((module) => module.Agent),
+  "52rem",
+);
+const SECTIONS = [Components, Theme, Network, Yours, Agent];
 
 export const Route = createFileRoute("/")({
   loader: async () => {
@@ -32,7 +41,6 @@ export const Route = createFileRoute("/")({
 });
 
 function Home() {
-  const manager = packageManager.use();
   return (
     <main id="content" className="flex-1">
       <Wall>
@@ -41,24 +49,33 @@ function Home() {
           Approvals, run timelines, tool calls, evals and MCP. Open source,
           installed with the shadcn CLI, and the code is yours to change.
         </p>
-        <div>
-          <Link to="/docs/$" params={{ _splat: "components" }} className="go">
-            Browse components
-          </Link>
-          <CopyCommand
-            command={commandLine(manager, "shadcn", "add @brick/approval-card")}
-          />
-        </div>
+        <Start />
       </Wall>
       <Components />
       <Theme />
       <Network />
-      <section className="closing">
-        <h2>
-          <span>Start with the approval card.</span> One command puts it in your
-          project.
-        </h2>
+      <Yours />
+      <Agent />
+      <Questions />
+      <section className="statement closing" aria-labelledby="closing">
+        <h2 id="closing">One command, and the approval card is in your app</h2>
+        <Start />
       </section>
     </main>
+  );
+}
+
+/** The two ways in: look around, or take the first component. */
+function Start() {
+  const manager = packageManager.use();
+  return (
+    <div className="start">
+      <Link to="/docs/$" params={{ _splat: "components" }} className="go">
+        Browse components
+      </Link>
+      <CopyCommand
+        command={commandLine(manager, "shadcn", "add @brick/approval-card")}
+      />
+    </div>
   );
 }
