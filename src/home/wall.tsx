@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import {
+  useEffect,
   useId,
   useRef,
   useState,
@@ -20,6 +21,9 @@ import {
   services,
   ship,
   STABLE,
+  start,
+  tick,
+  TICK_MS,
   TICK_SECONDS,
   timeLeft,
   trace,
@@ -28,7 +32,10 @@ import {
   type LogLine,
   type Tone,
 } from "./incident";
-import { useIncident } from "./use-incident";
+import { useRunning } from "./use-running";
+
+/** Made once, so the server and the first client render draw the same wall. */
+const FIRST = start(7);
 
 type Of = { incident: Incident };
 const ms = (value: number) => `${value.toLocaleString("en")}ms`;
@@ -47,7 +54,13 @@ function Clock({ at }: { at: number }) {
 /** Nine panels that watch one incident. The hero is the first cell. */
 export function Wall({ children }: { children: ReactNode }) {
   const wall = useRef<HTMLDivElement>(null);
-  const { incident, setIncident, playing, setPlaying } = useIncident(wall);
+  const [incident, setIncident] = useState(FIRST);
+  const { running, playing, setPlaying } = useRunning(wall);
+  useEffect(() => {
+    if (!running) return;
+    const timer = setInterval(() => setIncident(tick), TICK_MS);
+    return () => clearInterval(timer);
+  }, [running]);
   // Says what the visitor did, and nothing that the wall does by itself.
   const [said, setSaid] = useState("");
   const act = (next: (state: Incident) => Incident, words: string) => {

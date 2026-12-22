@@ -7,6 +7,7 @@ import type {
   CodeSample,
   DocNav,
   DocPage,
+  GalleryItem,
   Heading,
   SearchEntry,
 } from "../../src/lib/docs-types";
@@ -66,6 +67,13 @@ function itemPage(item: CatalogItem, text: string): string {
     rest,
   ].join("\n\n");
 }
+
+const cardOf = (item: CatalogItem): GalleryItem => ({
+  name: item.name,
+  path: `${COMPONENTS_PATH}/${item.name}`,
+  title: item.title,
+  description: item.description,
+});
 
 const usedSnippets = new Set<string>();
 
@@ -167,12 +175,7 @@ async function expand(line: string): Promise<Part[]> {
         {
           block: {
             type: "gallery",
-            items: items.map((item) => ({
-              name: item.name,
-              path: `${COMPONENTS_PATH}/${item.name}`,
-              title: item.title,
-              description: item.description,
-            })),
+            items: items.map(cardOf),
           },
           markdown: items
             .map(
@@ -398,6 +401,14 @@ export async function buildDocs(): Promise<{
     else nav.push({ title: source.group, pages: [links[index]!] });
   }
   generated.set("nav.json", JSON.stringify(nav));
+  generated.set(
+    "catalog.json",
+    JSON.stringify(
+      itemsByGroup
+        .filter(({ items }) => items.length > 0)
+        .map(({ title, items }) => ({ title, items: items.map(cardOf) })),
+    ),
+  );
   served.set("search.json", JSON.stringify(search));
 
   // The Manual tab loads this when it is opened.
@@ -409,6 +420,17 @@ export async function buildDocs(): Promise<{
     }
   }
   served.set("source.json", JSON.stringify(files));
+
+  // What one command adds to a project, for the tree on the home page.
+  const card = CATALOG.find((item) => item.name === "approval-card")!;
+  const added = withNeeds(card)
+    .flatMap((item) => buildItem(item).files)
+    .map((file) => file.target.replace("@components/", ""))
+    .toSorted();
+  generated.set("added.json", JSON.stringify(added));
+  for (const path of added) {
+    generated.set(`added/${path}.json`, JSON.stringify(files[path]));
+  }
 
   served.set(
     "sitemap.xml",

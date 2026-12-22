@@ -1,11 +1,27 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CopyCommand } from "@/components/copy-command";
+import { near } from "@/home/near";
 import { Wall } from "@/home/wall";
 import { commandLine, packageManager } from "@/lib/choice";
 import { seo } from "@/lib/seo";
 import { site } from "@/lib/site";
 
+const Components = near(
+  () => import("@/home/components").then((module) => module.Components),
+  "120rem",
+);
+const Theme = near(
+  () => import("@/home/theme").then((module) => module.Theme),
+  "56rem",
+);
+const SECTIONS = [Components, Theme];
+
 export const Route = createFileRoute("/")({
+  loader: async () => {
+    if (import.meta.env.SSR) {
+      await Promise.all(SECTIONS.map((section) => section.preload()));
+    }
+  },
   head: () =>
     seo({ title: site.title, description: site.description, path: "/" }),
   component: Home,
@@ -30,27 +46,14 @@ function Home() {
           />
         </div>
       </Wall>
+      <Components />
+      <Theme />
       <section className="closing">
         <h2>
-          <span>
-            The <Item name="approval-card">approval card</Item> is ready to
-            install.
-          </span>{" "}
-          So are the <Item name="run-timeline">run timeline</Item>,{" "}
-          <Item name="tool-call">tool call</Item>,{" "}
-          <Item name="eval-table">eval table</Item> and{" "}
-          <Item name="mcp-inspector">MCP inspector</Item>. The other panels
-          above are a demo.
+          <span>Start with the approval card.</span> One command puts it in your
+          project.
         </h2>
       </section>
     </main>
-  );
-}
-
-function Item({ name, children }: { name: string; children: string }) {
-  return (
-    <Link to="/docs/$" params={{ _splat: `components/${name}` }}>
-      {children}
-    </Link>
   );
 }

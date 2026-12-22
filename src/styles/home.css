@@ -338,6 +338,141 @@
     background: var(--fill-waiting);
   }
 
+  /* The sections under the wall. Each lies between two lines. */
+  .section {
+    @apply border-b border-border;
+  }
+  .section h2 {
+    font-size: clamp(30px, 4.1vw, 60px);
+    @apply leading-none font-medium tracking-[-0.045em] text-balance;
+  }
+  .opening {
+    @apply grid items-end gap-x-6 gap-y-5 px-5 pt-20 pb-10 sm:px-6 lg:grid-cols-12 lg:pt-28 lg:pb-12;
+  }
+  .opening h2 {
+    @apply lg:col-span-7;
+  }
+  .opening > p {
+    @apply max-w-[32em] text-base text-pretty text-muted-foreground lg:col-span-5 lg:col-start-8 lg:pl-6;
+  }
+
+  /* Components */
+  .exhibit {
+    @apply flex min-w-0 flex-col border-t border-border;
+  }
+  .caption {
+    @apply flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border px-4 text-[13px];
+  }
+  .caption a {
+    @apply font-medium underline decoration-transparent underline-offset-4 transition-colors hover:decoration-current;
+  }
+  /* The item keeps its own frame, one pixel out of sight. */
+  .flush {
+    @apply min-w-0 flex-1 overflow-clip;
+  }
+  .flush > div {
+    @apply -m-px;
+  }
+  .pair {
+    @apply grid lg:grid-cols-2;
+  }
+  .pair > * + * {
+    @apply lg:border-l;
+  }
+  .index {
+    @apply grid border-t border-border lg:grid-cols-12;
+  }
+  .index h3 {
+    @apply px-5 pt-6 text-[13px] font-medium text-muted-foreground sm:px-6 lg:col-span-4 lg:pt-[23px];
+  }
+  .index ul {
+    @apply lg:col-span-8 lg:border-l lg:border-border;
+  }
+  .index li + li {
+    @apply border-t border-border;
+  }
+  .index a {
+    @apply grid gap-x-6 gap-y-1 px-5 py-5 transition-colors hover:bg-muted sm:px-6 md:grid-cols-[13rem_minmax(0,1fr)];
+  }
+  .index b {
+    @apply text-lg leading-6 font-medium tracking-[-0.02em];
+  }
+  .index span {
+    @apply max-w-[60ch] text-sm leading-6 text-pretty text-muted-foreground;
+  }
+
+  /* Your theme */
+  .theme {
+    @apply grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)];
+  }
+  /* A heading beside the thing it is about, with its controls at the foot. */
+  .words {
+    @apply flex min-w-0 flex-col px-5 pt-20 pb-10 max-lg:border-b max-lg:border-border sm:px-6 lg:border-r lg:border-border lg:pt-24;
+  }
+  .words > p {
+    @apply mt-5 max-w-[30em] text-base text-pretty text-muted-foreground;
+  }
+  .theme form {
+    @apply mt-auto flex flex-wrap gap-x-12 gap-y-8 pt-14;
+  }
+  .theme :is(legend, label[for]) {
+    @apply mb-3 block text-[13px] font-medium;
+  }
+  .theme fieldset {
+    @apply basis-full;
+  }
+  .swatches {
+    @apply flex flex-wrap gap-x-5;
+  }
+  .swatches label {
+    @apply flex cursor-pointer items-center gap-2 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground has-checked:text-foreground;
+  }
+  .swatches i {
+    @apply size-5 border border-border bg-clip-content p-0.5 transition-colors;
+  }
+  .swatches label:has(:checked) i {
+    @apply border-foreground;
+  }
+  .swatches label:has(:focus-visible) {
+    @apply outline-2 outline-offset-2 outline-ring;
+  }
+  .slider {
+    @apply flex w-64 max-w-full items-center gap-4;
+  }
+  .slider input {
+    @apply h-6 min-w-0 flex-1 cursor-pointer appearance-none bg-transparent;
+  }
+  .slider input::-webkit-slider-runnable-track {
+    @apply h-px bg-muted-foreground;
+  }
+  .slider input::-moz-range-track {
+    @apply h-px bg-muted-foreground;
+  }
+  .slider input::-webkit-slider-thumb {
+    @apply -mt-2 size-[17px] appearance-none bg-signal;
+  }
+  .slider input::-moz-range-thumb {
+    @apply size-[17px] rounded-none border-0 bg-signal;
+  }
+  .slider output {
+    @apply w-18 text-right font-mono text-xs text-muted-foreground tabular-nums;
+  }
+  .stage-stock {
+    @apply relative flex min-h-[32rem] items-center justify-center bg-background px-4 py-12 text-foreground transition-colors duration-200 motion-reduce:transition-none sm:px-10;
+  }
+  .stage-stock > div {
+    @apply w-full max-w-[27rem];
+  }
+  .stage-stock > .act {
+    @apply absolute right-4 bottom-4;
+  }
+  .theme .caption {
+    @apply border-t font-mono text-xs text-muted-foreground;
+  }
+  .theme pre {
+    @apply grid gap-6 overflow-x-auto px-4 py-5 font-mono text-[13px] leading-6 -outline-offset-2 sm:grid-cols-2;
+  }
+
   .closing {
     @apply px-6 py-[90px];
   }
@@ -383,6 +518,69 @@
       --span: 12;
       @apply border-r-0;
     }
+    /* The sections under the wall. Each lies between two lines. */
+    .section {
+      @apply border-b border-border;
+    }
+    .section h2 {
+      font-size: clamp(30px, 4.1vw, 60px);
+      @apply leading-none font-medium tracking-[-0.045em] text-balance;
+    }
+    .opening {
+      @apply grid items-end gap-x-6 gap-y-5 px-5 pt-20 pb-10 sm:px-6 lg:grid-cols-12 lg:pt-28 lg:pb-12;
+    }
+    .opening h2 {
+      @apply lg:col-span-7;
+    }
+    .opening > p {
+      @apply max-w-[32em] text-base text-pretty text-muted-foreground lg:col-span-5 lg:col-start-8 lg:pl-6;
+    }
+
+    /* Components */
+    .exhibit {
+      @apply flex min-w-0 flex-col border-t border-border;
+    }
+    .caption {
+      @apply flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border px-5 text-[13px] sm:px-6;
+    }
+    .caption a {
+      @apply font-medium underline decoration-transparent underline-offset-4 transition-colors hover:decoration-current;
+    }
+    /* The item keeps its own frame, one pixel out of sight. */
+    .flush {
+      @apply min-w-0 flex-1 overflow-clip;
+    }
+    .flush > div {
+      @apply -m-px;
+    }
+    .pair {
+      @apply grid lg:grid-cols-2;
+    }
+    .pair > * + * {
+      @apply lg:border-l;
+    }
+    .index {
+      @apply grid border-t border-border lg:grid-cols-12;
+    }
+    .index h3 {
+      @apply px-5 pt-6 text-[13px] font-medium text-muted-foreground sm:px-6 lg:col-span-4 lg:pt-[23px];
+    }
+    .index ul {
+      @apply lg:col-span-8 lg:border-l lg:border-border;
+    }
+    .index li + li {
+      @apply border-t border-border;
+    }
+    .index a {
+      @apply grid gap-x-6 gap-y-1 px-5 py-5 transition-colors hover:bg-muted sm:px-6 md:grid-cols-[13rem_minmax(0,1fr)];
+    }
+    .index b {
+      @apply text-lg leading-6 font-medium tracking-[-0.02em];
+    }
+    .index span {
+      @apply max-w-[60ch] text-sm leading-6 text-pretty text-muted-foreground;
+    }
+
     .closing {
       @apply px-5;
     }

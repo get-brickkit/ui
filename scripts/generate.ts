@@ -26,6 +26,5 @@ writeTree(
 for (const [path, content] of served) {
   if (!path.includes("/")) await Bun.write(join(ROOT, "public", path), content);
 }
-console.log(
-  `${registry.size} registry files and ${generated.size - 1} docs pages`,
-);
+const pages = [...generated.keys()].filter((path) => path.startsWith("pages/"));
+console.log(`${registry.size} registry files and ${pages.length} docs pages`);
