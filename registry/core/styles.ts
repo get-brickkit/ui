@@ -102,9 +102,6 @@ export const segmentedClass = {
 
 export const panelClass =
   "min-w-0 rounded-lg border border-border bg-card text-sm text-card-foreground";
-export const headingClass =
-  "min-w-0 text-sm font-medium [overflow-wrap:anywhere]";
-export const wrapClass = "[overflow-wrap:anywhere]";
 
 export const noticeClass = {
   root: "flex min-h-32 flex-col items-center justify-center gap-2 px-4 py-8 text-center text-sm",

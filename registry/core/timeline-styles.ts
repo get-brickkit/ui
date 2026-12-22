@@ -42,7 +42,6 @@ export const timelineClass = {
     "flex min-h-8 flex-wrap items-end gap-x-4 gap-y-1 px-2 pt-3 text-xs text-muted-foreground",
   legendItem: "inline-flex items-center gap-1.5",
   swatch: "inline-block w-4 rounded-[2px]",
-  more: "flex justify-center pt-2",
 };
 
 const STRIPES =

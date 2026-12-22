@@ -327,11 +327,11 @@ function ToolPanel({
                 field={field}
                 value={values[index]}
                 error={errors[index] ?? null}
-                onChange={(value) =>
-                  setValues(
-                    values.map((each, at) => (at === index ? value : each)),
-                  )
-                }
+                onChange={(value) => {
+                  setValues(values.with(index, value));
+                  // It is checked again with the next call.
+                  if (errors[index]) setErrors(errors.with(index, null));
+                }}
               />
             ))
           )

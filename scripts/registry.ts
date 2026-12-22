@@ -84,12 +84,6 @@ export function withNeeds(item: CatalogItem): CatalogItem[] {
   return [...seen].reverse();
 }
 
-export const itemNamed = (name: string): CatalogItem => {
-  const item = CATALOG.find((each) => each.name === name);
-  if (!item) throw new Error(`There is no item named ${name}.`);
-  return item;
-};
-
 export function buildItem(item: CatalogItem, origin = REGISTRY_ORIGIN) {
   const needs = needsOf(item);
   const built = {
