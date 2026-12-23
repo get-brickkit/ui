@@ -5,20 +5,59 @@
     @apply grid lg:grid-cols-12;
   }
   .wall > * {
-    @apply min-w-0 border-b border-border lg:col-span-4 lg:border-r;
+    @apply min-w-0 border-b border-border lg:border-r;
   }
   .wall > .hero {
-    @apply flex flex-col px-5 pt-[34px] pb-7 sm:px-6 lg:col-span-5;
+    @apply lg:col-span-5;
   }
-  .wall > [data-box="1"] {
-    @apply lg:col-span-7 lg:min-h-[540px];
+  .wall > [data-cell="traffic"] {
+    @apply min-h-[420px] lg:col-span-7 lg:min-h-[588px];
   }
-  .wall > [data-box="2"] {
-    @apply lg:col-span-8 lg:min-h-80;
+  .wall > [data-cell="log"] {
+    @apply lg:col-span-9;
   }
-  /* The last box of a row touches the edge of the window. */
-  .wall > :is([data-box="1"], [data-box="3"], [data-box="6"], [data-box="9"]) {
+  .wall > [data-cell="filters"] {
+    @apply lg:col-span-3;
+  }
+  /* As high as the longest trace, so choosing a request moves nothing. */
+  .wall > [data-cell="trace"] {
+    @apply min-h-[430px] lg:col-span-8;
+  }
+  .wall > [data-cell="details"] {
+    @apply min-h-[430px] lg:col-span-4;
+  }
+  .wall > [data-cell="card"] {
+    @apply lg:col-span-4;
+  }
+  /* The last panel of a row touches the edge of the window. */
+  .wall
+    > :is(
+      [data-cell="traffic"],
+      [data-cell="filters"],
+      [data-cell="details"],
+      [data-cell="card"]:last-child
+    ) {
     @apply lg:border-r-0;
+  }
+
+  .hero {
+    @apply flex flex-col px-4 pt-[34px] sm:px-6;
+  }
+  /* Dots stay below the words: the field has a place of its own. */
+  .field {
+    @apply relative overflow-hidden;
+  }
+  .hero .field {
+    @apply -mx-4 mt-auto h-[132px] sm:-mx-6 lg:h-[164px];
+  }
+  .field-still {
+    @apply absolute inset-x-0 top-[40%] bottom-0;
+  }
+  .command {
+    @apply mt-3 flex max-w-full items-center gap-1 font-mono text-xs text-muted-foreground;
+  }
+  .command code {
+    @apply min-w-0 truncate;
   }
 
   .box {
@@ -51,19 +90,16 @@
     @apply leading-none font-medium tracking-[-0.045em] text-balance;
   }
   .hero > p {
-    @apply mt-5 mb-auto max-w-[27em] text-base text-pretty text-muted-foreground;
+    @apply mt-5 mb-7 max-w-[27em] text-base text-pretty text-muted-foreground;
   }
-  .start {
-    @apply mt-8 flex max-w-[440px] flex-col gap-2.5;
+  .go {
+    @apply flex h-[46px] w-fit items-center justify-between gap-7 rounded-[4px] bg-foreground px-4 text-[15px] font-semibold text-background transition-opacity hover:opacity-85;
   }
-  .start .go {
-    @apply flex h-[46px] items-center justify-between rounded-[4px] bg-signal px-4 text-[15px] font-semibold text-primary-foreground transition-colors hover:bg-foreground hover:text-background;
-  }
-  .start .go::after {
+  .go::after {
     content: "\2192" / "";
     @apply transition-transform duration-150 motion-reduce:transition-none;
   }
-  .start .go:hover::after {
+  .go:hover::after {
     @apply translate-x-0.5;
   }
   /* The sections under the wall. Each lies between two lines. */
@@ -150,13 +186,18 @@
     @apply font-mono text-[0.9em] text-foreground;
   }
 
-  .closing {
-    @apply lg:pb-28;
-  }
   .closing h2 {
-    @apply max-w-[13em];
+    font-size: clamp(40px, 7.2vw, 112px);
+    @apply max-w-[9em] px-4 pt-20 pb-6 leading-[0.95] font-medium tracking-[-0.05em] sm:px-6 lg:pt-28;
   }
-  .closing .start {
-    @apply mt-12 max-w-[56rem] md:flex-row md:*:flex-1;
+  /* The button is solid, so it can stand in the dots. */
+  .shore {
+    @apply relative;
+  }
+  .shore .field {
+    @apply h-[380px];
+  }
+  .shore .go {
+    @apply absolute bottom-20 left-4 w-[min(440px,calc(100%-2rem))] sm:left-6 lg:bottom-28;
   }
 }

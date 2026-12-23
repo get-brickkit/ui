@@ -17,6 +17,9 @@
   --color-signal-ink: var(--signal-ink);
   --color-brick-good: var(--brick-good);
   --color-brick-waiting: var(--brick-waiting);
+  --color-dither-blue: var(--dither-color-blue);
+  --color-dither-purple: var(--dither-color-purple);
+  --color-dither-green: var(--dither-color-green);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -68,6 +71,13 @@
   --radius: 0rem;
   --brick-good: #11713f;
   --brick-waiting: #8a5200;
+  /* The names dithercn's engine reads, in the site's colours. */
+  --dither-ink: var(--foreground);
+  --dither-paper: var(--background);
+  --dither-cell: 3px;
+  --dither-color-blue: #2f6fd0;
+  --dither-color-purple: #8a4fd6;
+  --dither-color-green: var(--brick-good);
   /* Home page: plain data, status as an area, panels that need somebody. */
   --data: #2b2926;
   --fill-good: #2f9c62;
@@ -96,6 +106,8 @@
   --input: #353538;
   --brick-good: #7ddba3;
   --brick-waiting: #ffb84d;
+  --dither-color-blue: #7fb2ff;
+  --dither-color-purple: #c79bff;
   --data: #d9d5cc;
   --fill-good: var(--brick-good);
   --fill-waiting: var(--brick-waiting);
