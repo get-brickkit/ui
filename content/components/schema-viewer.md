@@ -21,6 +21,13 @@ The first two levels are open. A schema that contains itself is shown by its nam
 
 The parts of an `allOf` are shown as one object. For a `oneOf` or an `anyOf` each possibility is a row that opens.
 
+::only react
+`actions` takes more controls at the right of the title, such as a [button that copies the type](/docs/components/copy-type).
+::end
+::only effect
+The slot `actions` takes more controls at the right of the title, such as a [button that copies the type](/docs/components/copy-type): `SchemaViewer(h, { props, slots: { actions: [control] } })`.
+::end
+
 ### Keyboard
 
 | Key          | What it does                      |

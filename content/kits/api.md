@@ -37,6 +37,37 @@ A browser only reads the answer of another site when that site allows it. If you
 
 To show what an endpoint answers before anybody calls it, add the [schema viewer](/docs/components/schema-viewer).
 
+## Choose what shows first
+
+The code is in ten languages, and types are copied for TypeScript, Zod, Effect Schema or TypeBox. Set the ones that your readers use, and nobody has to choose.
+
+::only react
+
+```tsx
+<ApiScreen
+  defaultLanguage="typescript"
+  defaultTypeKind="zod"
+  languages={["typescript", "python", "go", "curl"]}
+/>
+```
+
+::end
+::only effect
+
+```ts
+ApiScreen(h, {
+  props: {
+    defaultLanguage: "typescript",
+    defaultTypeKind: "zod",
+    languages: ["typescript", "python", "go", "curl"],
+  },
+});
+```
+
+::end
+
+`languages` says which languages there are and in what order. Left out, it is all ten.
+
 ## The screen
 
 This is the whole file. It is yours to change.

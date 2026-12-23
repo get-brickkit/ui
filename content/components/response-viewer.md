@@ -19,6 +19,13 @@ A status of 400 or 500 is an answer too. `error` is for a server that could not 
 
 A body shows 300 lines at first, and more when somebody asks. Copy always takes all of it.
 
+::only react
+`actions` takes more controls at the right of the title, such as a [button that copies the type](/docs/components/copy-type).
+::end
+::only effect
+The slot `actions` takes more controls at the right of the title, such as a [button that copies the type](/docs/components/copy-type): `ResponseViewer(h, { props, slots: { actions: [control] } })`.
+::end
+
 ### Keyboard
 
 | Key          | What it does                                 |

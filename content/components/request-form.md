@@ -26,6 +26,13 @@ The form checks types, limits and lengths. It shows a `pattern` but does not run
 
 A `$ref` is followed inside the document. An address outside of it is never loaded.
 
+::only react
+`actions` takes more controls at the right of the method and the path, such as a [button that copies the type](/docs/components/copy-type).
+::end
+::only effect
+The slot `actions` takes more controls at the right of the method and the path, such as a [button that copies the type](/docs/components/copy-type): `RequestForm(h, { props, slots: { actions: [control] } })`.
+::end
+
 ### Mark a field everywhere
 
 ::only react
