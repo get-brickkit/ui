@@ -223,7 +223,8 @@ for (const scenario of scenarios) {
           }
         : { viewport: { width: 1280, height: 1500 } }),
     });
-    page.setDefaultTimeout(5000);
+    // GitHub draws in software, where one change of the whole screen takes seconds.
+    page.setDefaultTimeout(20_000);
     // What the page was given last, to say when a scenario fails.
     await page.addInitScript(() => {
       const last: string[] = [];
