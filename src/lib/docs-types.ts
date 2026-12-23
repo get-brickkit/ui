@@ -45,6 +45,8 @@ export type Framework = "react" | "effect";
 
 export type DocPage = {
   framework: Framework;
+  /** The page is not the same in both, so it has the tabs to change it. */
+  versions: boolean;
   /** The catalog of that framework, as the shadcn CLI knows it: `@brick`. */
   namespace: string;
   path: string;

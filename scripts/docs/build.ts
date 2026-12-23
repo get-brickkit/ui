@@ -431,10 +431,11 @@ function coloursOf(items: readonly CatalogItem[]): CodeSample {
 /** The pages for one framework, with what search and the Manual tab load. */
 async function writePages(
   framework: Framework,
-  parsed: ReadonlyMap<string, Parsed>,
+  versions: ReadonlyMap<Framework, ReadonlyMap<string, Parsed>>,
   generated: Map<string, string>,
   served: Map<string, string>,
 ) {
+  const parsed = versions.get(framework)!;
   const links = [...parsed].map(([path, { title }]) => ({ path, title }));
   const search: SearchEntry[] = [];
   for (const [index, source] of PAGES.entries()) {
@@ -464,6 +465,12 @@ async function writePages(
       `pages/${framework}${source.path}.json`,
       JSON.stringify({
         framework,
+        versions:
+          new Set(
+            [...versions.values()].map((pages) =>
+              JSON.stringify(pages.get(source.path)),
+            ),
+          ).size > 1,
         namespace: NAMESPACE[framework],
         path: source.path,
         markdown: markdownPath(source.path, framework),
@@ -517,7 +524,9 @@ export async function buildDocs(): Promise<{
     }
     checkLinks(parsed);
     versions.set(framework, parsed);
-    await writePages(framework, parsed, generated, served);
+  }
+  for (const framework of FRAMEWORKS) {
+    await writePages(framework, versions, generated, served);
   }
   const parsed = versions.get("react")!;
   const unused = readdirSync(join(CONTENT, "snippets"), { recursive: true })

@@ -5,7 +5,7 @@ description: Add Brick UI components to a React or an Effect project with the sh
 
 Brick UI is a registry of source files. The shadcn CLI copies an item into your project, and from then on the code is yours to change. There is no Brick UI package to install or update.
 
-Every component has a React version and an Effect version. They look and behave the same, and share the files in `brick/core/`. The switch at the top of each page changes the whole docs between the two.
+Every component has a React version and an Effect version. They look and behave the same, and share the files in `brick/core/`. The tabs under the title of a page change the docs between the two.
 
 The items take their colours from the shadcn tokens in your stylesheet. They do not use shadcn's own `button` or `input`, so they never replace yours.
 

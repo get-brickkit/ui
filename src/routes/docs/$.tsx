@@ -1,6 +1,7 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Blocks } from "@/components/docs/blocks";
+import { FrameworkTabs } from "@/components/docs/framework-tabs";
 import { OnThisPage, PageFoot, PageHead } from "@/components/docs/shell";
 import { framework } from "@/lib/choice";
 import { loadedPage, loadPage } from "@/lib/docs";
@@ -76,7 +77,8 @@ function DocsPage() {
     <>
       <main id="content" key={page.path} className="docs-main">
         <PageHead page={page} />
-        <article className="docs-body">
+        {page.versions ? <FrameworkTabs /> : null}
+        <article className="docs-body" data-framework={page.framework}>
           {failed ? (
             <p role="alert" className="prose">
               This page could not be loaded for Effect, so it is still the one

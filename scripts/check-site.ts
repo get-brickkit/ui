@@ -252,8 +252,12 @@ await step("package manager, copy page, skip link", async () => {
   await page.getByRole("button", { name: "pnpm", exact: true }).first().click();
   await page.goto(`${base}/docs/installation`);
   await page.getByText("pnpm dlx shadcn@latest init").waitFor();
-  await page.getByRole("button", { name: "Copy page" }).click();
-  await page.getByRole("button", { name: "Copied" }).waitFor();
+  const copy = page.getByRole("button", { name: "Copy page" });
+  const width = async () => (await copy.boundingBox())!.width;
+  const before = await width();
+  await copy.click();
+  await page.getByText("Copied", { exact: true }).waitFor();
+  expect((await width()) === before, "the copy button changes its width");
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied.startsWith("# Installation"), "the page was not copied");
   await page.reload();
@@ -262,6 +266,54 @@ await step("package manager, copy page, skip link", async () => {
     () => document.activeElement?.textContent,
   );
   expect(focused === "Skip to the content", `Tab first goes to ${focused}`);
+  await page.close();
+});
+
+await step("the page menus, with the keys", async () => {
+  const page = await open();
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto(`${base}/docs/mcp?framework=effect`);
+  await page.locator("article[data-framework=effect]").waitFor();
+  const read = page.getByRole("button", { name: "More ways to read" });
+  await read.focus();
+  await page.keyboard.press("ArrowDown");
+  const items = page.getByRole("menuitem");
+  await items.first().waitFor();
+  const links = await items.evaluateAll((all) =>
+    all.map((each) => `${each.textContent} ${each.getAttribute("href")}`),
+  );
+  const file = `${REGISTRY_ORIGIN}/docs/mcp.effect.md`;
+  expect(links.length === 6, `there are ${links.length} ways to read it`);
+  expect(
+    links[0] === "View as Markdown /docs/mcp.effect.md",
+    `the first one is ${links[0]}`,
+  );
+  for (const link of links.slice(1)) {
+    const asks = decodeURIComponent(link.replaceAll("+", " "));
+    expect(
+      asks.includes(`Read ${file}, I want to ask questions about it.`),
+      `${link} does not ask about the page`,
+    );
+  }
+  await page.keyboard.press("ArrowDown");
+  const chosen = () =>
+    page.locator("[role=menuitem][data-highlighted]").innerText();
+  expect((await chosen()) === "Open in ChatGPT", `Down is ${await chosen()}`);
+  await page.keyboard.press("Escape");
+  await items.first().waitFor({ state: "hidden" });
+  expect(
+    await read.evaluate((each) => each === document.activeElement),
+    "the focus is not back on the button",
+  );
+  await page.getByRole("button", { name: "Share this page" }).click();
+  await page.getByRole("menuitem", { name: "Copy link" }).click();
+  await page.getByRole("menuitem", { name: "Copied" }).waitFor();
+  await page.getByRole("menu").waitFor({ state: "hidden" });
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(
+    copied === `${REGISTRY_ORIGIN}/docs/mcp?framework=effect`,
+    `the link is ${copied}`,
+  );
   await page.close();
 });
 
@@ -308,7 +360,7 @@ await step("every state of every preview can be chosen", async () => {
 
 // The docs for Effect
 
-/** True once every item in the page is drawn by Effect. */
+/** Waits until the text and the item in the page are those for Effect. */
 const drawnByEffect = (page: Awaited<ReturnType<typeof open>>) =>
   page.waitForFunction(() => {
     const items = [...document.querySelectorAll("[data-framework]")];
@@ -318,15 +370,26 @@ const drawnByEffect = (page: Awaited<ReturnType<typeof open>>) =>
     );
   });
 
-await step("effect: the switch changes the page, and stays", async () => {
+await step("effect: the tabs change the page, and stay", async () => {
   const page = await open();
-  const pick = (name: string) => page.getByRole("radio", { name }).click();
+  const tabs = page.getByRole("radiogroup", { name: "Framework" });
+  const pick = (name: string) => tabs.getByRole("radio", { name }).click();
   const command = page.getByText(/shadcn@latest add @brick\S*\/request-log$/);
   await page.goto(`${base}/docs/components/request-log`);
   expect(/@brick\//.test(await command.innerText()), "it starts with Effect");
   await page.getByText("onClearFilters", { exact: true }).waitFor();
+  const place = async () => JSON.stringify(await tabs.boundingBox());
+  const before = await place();
   await pick("Effect");
   await drawnByEffect(page);
+  expect((await place()) === before, "the tabs moved");
+  expect((await tabs.boundingBox())!.height >= 48, "the tabs are too low");
+  await page.keyboard.press("ArrowLeft");
+  await page.locator("article[data-framework=react]").waitFor();
+  await page.keyboard.press("ArrowRight");
+  await drawnByEffect(page);
+  const here = page.locator(".sidebar [aria-current=page]");
+  expect((await here.innerText()) === "Request log", "no page is marked");
   expect(page.url().endsWith("?framework=effect"), `it is at ${page.url()}`);
   expect(/@brick-effect\//.test(await command.innerText()), "not its command");
   await page.getByText("canClearFilters", { exact: true }).first().waitFor();
@@ -346,6 +409,9 @@ await step("effect: the switch changes the page, and stays", async () => {
   await page.goto(`${base}/docs/mcp?framework=react`);
   await page.getByText("which items @brick has").waitFor();
   expect(page.url() === `${base}/docs/mcp`, `it is at ${page.url()}`);
+  // The gallery is the same in both.
+  await page.goto(`${base}/docs/components`);
+  expect((await tabs.count()) === 0, "the gallery has tabs");
   await page.close();
 });
 
@@ -361,14 +427,12 @@ await step(
         for (const path of docs) {
           const where = `${path} (effect, ${scheme}, ${width})`;
           await page.goto(`${base}${path}?framework=effect`);
-          const link = page.getByRole("link", { name: "Markdown" });
-          await page.locator(`a[href="${path}.effect.md"]`).and(link).waitFor();
+          await page.locator("article[data-framework=effect]").waitFor();
           const states = page.getByRole("group", { name: "State" });
           for (const state of await states.getByRole("button").all()) {
             await state.click();
             await drawnByEffect(page);
           }
-          if (path === "/docs/components") await drawnByEffect(page);
           const sideways = await page.evaluate(
             () =>
               document.documentElement.scrollWidth -

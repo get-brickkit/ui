@@ -7,14 +7,14 @@ import {
   DrawerTrigger,
 } from "@ui-sdk/react/drawer";
 import { Link, useLocation } from "@tanstack/react-router";
-import { ArrowLeft, ArrowRight, Menu, PanelLeft, X } from "lucide-react";
+import { Menu, PanelLeft, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { framework } from "@/lib/choice";
 import { nav } from "@/lib/nav";
 import type { DocPage, Heading } from "@/lib/docs-types";
 import { Button } from "~registry/react/button";
-import { Segmented } from "~registry/react/choice";
 import { buttonClass } from "~registry/core/styles";
+import { PageActions } from "./page-actions";
 
 export function DocsShell({ children }: { children: ReactNode }) {
   const [closed, setClosed] = useState(false);
@@ -52,7 +52,7 @@ function DocsNav({ onNavigate }: { onNavigate?: () => void }) {
               <li key={page.path}>
                 <Link
                   to={page.path}
-                  activeOptions={{ exact: true }}
+                  activeOptions={{ exact: true, includeSearch: false }}
                   activeProps={{ "aria-current": "page" }}
                   {...(onNavigate ? { onClick: onNavigate } : {})}
                 >
@@ -100,78 +100,8 @@ export function PageHead({ page }: { page: DocPage }) {
     <header className="page-head">
       <h1>{page.title}</h1>
       <p>{page.description}</p>
-      <div>
-        <CopyPage path={page.markdown} />
-        <Move to={page.previous} label="Previous page" icon={<ArrowLeft />} />
-        <Move to={page.next} label="Next page" icon={<ArrowRight />} />
-        <span className="sm:ml-auto">
-          <Segmented
-            label="Framework"
-            value={framework.use()}
-            onValueChange={framework.set}
-            options={[
-              ["react", "React"],
-              ["effect", "Effect"],
-            ]}
-          />
-        </span>
-      </div>
+      <PageActions page={page} />
     </header>
-  );
-}
-
-function Move({
-  to,
-  label,
-  icon,
-}: {
-  to: DocPage["next"];
-  label: string;
-  icon: ReactNode;
-}) {
-  return to ? (
-    <Link
-      to={to.path}
-      aria-label={`${label}: ${to.title}`}
-      title={to.title}
-      className={buttonClass("outline", "icon")}
-    >
-      {icon}
-    </Link>
-  ) : null;
-}
-
-const COPY_RESULT = { copied: "Copied", failed: "Not copied" };
-
-function CopyPage({ path }: { path: string }) {
-  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
-  useEffect(() => {
-    if (state === "idle") return;
-    const timer = setTimeout(() => setState("idle"), 2000);
-    return () => clearTimeout(timer);
-  }, [state]);
-  const copy = async () => {
-    try {
-      const response = await fetch(path);
-      if (!response.ok) throw new Error(String(response.status));
-      await navigator.clipboard.writeText(await response.text());
-      setState("copied");
-    } catch {
-      setState("failed");
-    }
-  };
-  return (
-    <>
-      <Button className="min-w-24" onClick={() => void copy()}>
-        {state === "idle" ? "Copy page" : COPY_RESULT[state]}
-      </Button>
-      <span role="status" className="sr-only">
-        {state === "idle" ? null : COPY_RESULT[state]}
-      </span>
-      <a href={path} className={buttonClass("ghost", "sm")}>
-        Markdown
-      </a>
-    </>
   );
 }
 

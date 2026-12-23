@@ -96,7 +96,7 @@
     @apply border-foreground text-foreground;
   }
   .page-head {
-    @apply mb-8;
+    @apply mb-6;
   }
   .page-head {
     @apply grid gap-x-6 gap-y-2 sm:grid-cols-[minmax(0,1fr)_auto];
@@ -104,8 +104,50 @@
   .page-head > p {
     @apply sm:col-span-2;
   }
-  .page-head > div {
-    @apply flex flex-wrap items-center gap-2 max-sm:order-last max-sm:mt-2 sm:row-start-1 sm:col-start-2;
+  .page-actions {
+    @apply flex items-center gap-2 max-sm:order-last max-sm:mt-2 sm:row-start-1 sm:col-start-2;
+  }
+  .page-actions .split {
+    @apply flex;
+  }
+  .page-actions .split > * {
+    @apply focus-visible:z-10;
+  }
+  .page-actions .split > * + * {
+    @apply -ml-px;
+  }
+  .menu {
+    @apply z-50 max-h-(--available-height) max-w-[calc(100vw-2rem)] overflow-y-auto border border-border bg-popover p-1 text-popover-foreground shadow-md outline-none;
+  }
+  .menu [data-slot="menu-item"] {
+    @apply flex cursor-pointer items-center gap-2.5 px-2.5 py-1.5 text-[0.8125rem] whitespace-nowrap outline-none data-highlighted:bg-accent data-highlighted:text-accent-foreground pointer-coarse:py-2.5;
+  }
+  .menu svg {
+    @apply size-3.5 shrink-0;
+  }
+
+  /* The version of the docs. The line and the fill say which one it is, and the
+     colour of the mark is only a third sign. */
+  .framework-tabs {
+    @apply mb-8 grid grid-cols-2 border border-input;
+  }
+  .framework-tabs [data-slot="segmented-control-item"] {
+    @apply flex h-14 cursor-pointer items-center justify-center gap-2.5 text-base font-medium text-foreground/75 -outline-offset-2 transition-colors select-none hover:bg-muted/50 hover:text-foreground motion-reduce:transition-none;
+  }
+  .framework-tabs [data-slot="segmented-control-item"] + * {
+    @apply border-l border-input;
+  }
+  .framework-tabs [data-slot="segmented-control-item"][data-checked] {
+    @apply bg-muted text-foreground shadow-[inset_0_-2px_var(--signal)];
+  }
+  .framework-tabs svg {
+    @apply size-6 shrink-0;
+  }
+  .framework-tabs [data-checked] [data-mark="react"] {
+    color: light-dark(#087ea4, #61dafb);
+  }
+  .framework-tabs [data-checked] [data-mark="effect"] {
+    @apply text-dither-purple;
   }
   .page-head h1 {
     @apply text-3xl font-semibold tracking-tight;

@@ -28,7 +28,7 @@ function Content({ block, page }: { block: Block; page: DocPage }) {
     case "install":
       return <Install item={block.item} page={page} />;
     case "gallery":
-      return <Gallery items={block.items} framework={page.framework} />;
+      return <Gallery items={block.items} />;
     case "states":
       return (
         <table className="doc-table">
