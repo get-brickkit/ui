@@ -543,7 +543,7 @@ export interface DitherShaderProps extends Omit<
   uniforms?: DitherUniforms;
   /** Threshold matrix. Default `"bayer4"`. */
   matrix?: DitherMatrix;
-  /** Tones the field snaps to before dithering, 2 to 256. Default: every tone the matrix can draw. */
+  /** Tones the field snaps to before dithering, 2 to 257. Default: every tone the matrix can draw. */
   levels?: number;
   /** Cell size in CSS pixels. Default: `--dither-cell`, or 3. */
   cell?: number;
@@ -574,7 +574,7 @@ export interface DitherShaderProps extends Omit<
 const NO_UNIFORMS: DitherUniforms = {};
 
 const clampLevels = (levels: number) =>
-  Math.min(256, Math.max(2, Math.round(levels)));
+  Math.min(257, Math.max(2, Math.round(levels)));
 
 const CANVAS_CLASS =
   "absolute top-0 left-0 block opacity-100 transition-opacity duration-700 ease-out [image-rendering:pixelated] group-data-[state=fallback]/dither:opacity-0 group-data-[state=fallback]/dither:duration-0 motion-reduce:transition-none";

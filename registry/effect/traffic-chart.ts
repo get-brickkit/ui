@@ -428,10 +428,19 @@ export const TrafficChart = TrafficChartDef.make({
       return $.evolve({ active: edge === "start" ? start : end - 1 });
     },
     BlurredEdge: ($) => $.evolve({ active: null }),
-    RemovedBars: ($) =>
-      $.model.pressed || $.model.active !== null
-        ? $.evolve({ pressed: null, drag: null, active: null })
-        : $.model,
+    RemovedBars: ($) => {
+      const { pressed, active, cleared } = $.model;
+      // Without a window it is done, and the next one that goes is not this one.
+      const done = cleared && !$.props.window;
+      return pressed || active !== null || done
+        ? $.evolve({
+            pressed: null,
+            drag: null,
+            active: null,
+            cleared: cleared && !done,
+          })
+        : $.model;
+    },
     ClickedBack: ($) => $.evolve({ cleared: true }).emit(ask(null)),
     // The button that cleared it went away, and the focus would go with it.
     ClearedWindow: ($) =>

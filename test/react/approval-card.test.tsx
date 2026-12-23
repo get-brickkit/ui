@@ -6,6 +6,7 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { approvalView } from "~registry/core/approval";
 import {
   emptyRun,
   findTool,
@@ -29,6 +30,25 @@ const callAfter = (...more: RunEventBody[]): ToolCall =>
 
 const button = (name: string) => screen.getByRole("button", { name });
 const settle = () => act(() => Promise.resolve());
+
+it("does not credit somebody else with a decision that got through", () => {
+  const call = callAfter({
+    type: "approval.resolved",
+    callId: "a",
+    decision: "approved",
+  });
+  const message = (decision: "approved" | "denied") =>
+    approvalView({
+      call,
+      submission: { status: "failed", decision, reason: "", error: "Timeout" },
+      watched: true,
+      now: null,
+    })!.message;
+  expect(message("approved")).toBeNull();
+  expect(message("denied")).toBe(
+    "Someone else approved this before your answer arrived.",
+  );
+});
 
 describe("ApprovalCard", () => {
   it("sends one decision for a double click", async () => {

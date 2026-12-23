@@ -22,22 +22,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("starts and resumes with the time that has passed, and no jump", () => {
-  let now = 1000;
-  let tick: FrameRequestCallback = () => {};
-  vi.spyOn(performance, "now").mockImplementation(() => now);
-  vi.stubGlobal("requestAnimationFrame", (next: FrameRequestCallback) => {
-    tick = next;
-    return 1;
-  });
-  vi.stubGlobal("cancelAnimationFrame", () => {});
-  const deltas: number[] = [];
-  renderHook(() => useFrameLoop((_, delta) => void deltas.push(delta)));
-  for (let frame = 0; frame < 4; frame++) act(() => tick((now += 16)));
-  expect(deltas).toEqual([0.032, 0.032]);
-});
-
-it("leaves nothing behind when a field does not compile", () => {
+function everythingIsInView() {
   vi.stubGlobal(
     "IntersectionObserver",
     class {
@@ -54,6 +39,25 @@ it("leaves nothing behind when a field does not compile", () => {
       disconnect() {}
     },
   );
+}
+
+it("starts and resumes with the time that has passed, and no jump", () => {
+  let now = 1000;
+  let tick: FrameRequestCallback = () => {};
+  vi.spyOn(performance, "now").mockImplementation(() => now);
+  vi.stubGlobal("requestAnimationFrame", (next: FrameRequestCallback) => {
+    tick = next;
+    return 1;
+  });
+  vi.stubGlobal("cancelAnimationFrame", () => {});
+  const deltas: number[] = [];
+  renderHook(() => useFrameLoop((_, delta) => void deltas.push(delta)));
+  for (let frame = 0; frame < 4; frame++) act(() => tick((now += 16)));
+  expect(deltas).toEqual([0.032, 0.032]);
+});
+
+it("leaves nothing behind when a field does not compile", () => {
+  everythingIsInView();
   vi.spyOn(console, "error").mockImplementation(() => {});
   const left = new Set<object>();
   const made = (kind: string) => {
@@ -81,4 +85,33 @@ it("leaves nothing behind when a field does not compile", () => {
   render(<DitherShader field="not a field" animate={false} />);
   expect(create).toHaveBeenCalled();
   expect([...left]).toEqual([]);
+});
+
+it("draws every tone of its pattern, and blue noise has 257", () => {
+  everythingIsInView();
+  const sent = new Map<string, number>();
+  const known: Record<string, unknown> = {
+    getUniformLocation: (_: object, name: string) => name,
+    uniform1f: (name: string, value: number) => sent.set(name, value),
+    getExtension: () => null,
+    isContextLost: () => false,
+    // The engine paints a colour to read it.
+    getImageData: () => ({ data: [0, 0, 0, 255] }),
+  };
+  const gl = new Proxy(known, {
+    get: (all, name: string) => all[name] ?? (() => ({})),
+  });
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
+    gl as never,
+  );
+  const field = "float field(vec2 uv, vec2 size, float time) { return uv.x; }";
+  const drawn = (["blue-noise", "bayer8"] as const).map((matrix) => {
+    const { unmount } = render(
+      <DitherShader field={field} matrix={matrix} animate={false} />,
+    );
+    const levels = sent.get("u_levels");
+    unmount();
+    return levels;
+  });
+  expect(drawn).toEqual([257, 65]);
 });

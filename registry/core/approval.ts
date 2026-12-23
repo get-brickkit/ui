@@ -129,7 +129,7 @@ export function approvalOf(status: ToolStatus): Approval | null {
   }
 }
 
-/** True when the outcome is not the one this browser asked for. */
+/** True when the outcome is not one this browser asked for. A request that failed here can still have reached the server. */
 export function decidedElsewhere(
   approval: Approval,
   submission: Submission,
@@ -138,8 +138,7 @@ export function decidedElsewhere(
     return false;
   }
   return (
-    (submission.status !== "sent" && submission.status !== "submitting") ||
-    submission.decision !== approval.outcome
+    submission.status === "idle" || submission.decision !== approval.outcome
   );
 }
 

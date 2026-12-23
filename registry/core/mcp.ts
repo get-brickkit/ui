@@ -130,6 +130,16 @@ type FieldKind = FormField extends infer F
     : never
   : never;
 
+/** The text "1" gets quotes when the number 1 is a choice too. */
+function choiceLabel(value: JsonValue, choices: readonly JsonValue[]): string {
+  if (value === "") return "(empty)";
+  const label = formatJson(value);
+  return typeof value === "string" &&
+    choices.some((each) => each !== value && formatJson(each) === label)
+    ? JSON.stringify(value)
+    : label;
+}
+
 function fieldKind(schema: JsonValue): FieldKind {
   if (!isObject(schema)) return { kind: "json" };
   if (WHOLE.some((key) => own(schema, key) !== undefined)) {
@@ -142,7 +152,7 @@ function fieldKind(schema: JsonValue): FieldKind {
       : {
           kind: "choice",
           options: choices.map((value) => ({
-            label: value === "" ? "(empty)" : formatJson(value),
+            label: choiceLabel(value, choices),
             value,
           })),
         };

@@ -32,8 +32,9 @@ const QUESTIONS: Array<[question: string, answer: ReactNode]> = [
     "How do I update a component?",
     <>
       It is your copy, so nothing changes by itself. Run the same command with{" "}
-      <code>--diff</code> to see what is new, and take the parts you want.{" "}
-      {doc("installation", "Installation")} has the details.
+      <code>--diff</code> and the name of a file to see what is new in it, and
+      take the parts you want. {doc("installation", "Installation")} has the
+      details.
     </>,
   ],
   [
