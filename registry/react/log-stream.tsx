@@ -22,6 +22,7 @@ import {
 import {
   fieldText,
   foldLines,
+  rowOnClose,
   headingOf,
   linesAround,
   newestFirst,
@@ -173,9 +174,10 @@ export function LogStream({
     if (event.key === "Escape" && open >= 0) {
       event.preventDefault();
       onOpenChange?.(null);
-      setFocused(rows[open]!.key);
+      const to = rowOnClose(rows, open);
+      setFocused(rows[to]!.key);
       note({ keyboard: true });
-      return go({ focus: open });
+      return go({ focus: to });
     }
     const index = lineOf(event.target);
     if (index === null) return;

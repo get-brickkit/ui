@@ -11,6 +11,7 @@ import {
 import {
   fieldText,
   foldLines,
+  rowOnClose,
   headingOf,
   linesAround,
   newestFirst,
@@ -547,16 +548,17 @@ export const LogStream = LogStreamDef.make({
           focusedKey: rows[row]!.key,
           ...goal({ focus: row }),
         }),
-      PressedEscape: () =>
-        open < 0
-          ? model
-          : $.set(
-              next({
-                focusedKey: rows[open]!.key,
-                keyboard: true,
-                ...goal({ focus: open }),
-              }),
-            ).emit(LogStreamEvents.RequestedOpen({ id: null })),
+      PressedEscape: () => {
+        if (open < 0) return model;
+        const to = rowOnClose(rows, open);
+        return $.set(
+          next({
+            focusedKey: rows[to]!.key,
+            keyboard: true,
+            ...goal({ focus: to }),
+          }),
+        ).emit(LogStreamEvents.RequestedOpen({ id: null }));
+      },
       ClickedRow: ({ index }) =>
         index === open
           ? $.emit(LogStreamEvents.RequestedOpen({ id: null }))

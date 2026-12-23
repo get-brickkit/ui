@@ -184,6 +184,18 @@ export type LogRow = {
   readonly key: string;
 };
 
+const isRepeat = (line: LogLine, last: LogLine): boolean =>
+  (line.level === "warn" || line.level === "error") &&
+  line.level === last.level &&
+  line.message === last.message &&
+  line.service === last.service;
+
+/** Where the open row goes when it closes: a repeat folds into the row above. */
+export const rowOnClose = (rows: readonly LogRow[], open: number): number =>
+  open > 0 && isRepeat(rows[open]!.line, rows[open - 1]!.line)
+    ? open - 1
+    : open;
+
 /** An info line never folds, because it is there for its fields. The lines are the newest first. */
 export function foldLines(
   lines: readonly LogLine[],
@@ -193,12 +205,7 @@ export function foldLines(
   for (const line of lines) {
     const last = rows.at(-1);
     const repeats =
-      last !== undefined &&
-      line.id !== openId &&
-      (line.level === "warn" || line.level === "error") &&
-      line.level === last.line.level &&
-      line.message === last.line.message &&
-      line.service === last.line.service;
+      last !== undefined && line.id !== openId && isRepeat(line, last.line);
     const row = { firstAt: line.at, key: line.id };
     if (repeats) {
       rows[rows.length - 1] = { ...last, times: last.times + 1, ...row };
