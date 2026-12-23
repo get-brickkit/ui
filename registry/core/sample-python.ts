@@ -40,7 +40,9 @@ const LITERALS: Literals = {
 
 export function pythonTokens(request: SampleCall): CodeToken[] {
   const { method, address, body } = request;
-  const headers = withoutJsonType(request);
+  // `requests` takes `json=None` for no body at all.
+  const isNull = body?.kind === "json" && body.value === null;
+  const headers = isNull ? request.headers : withoutJsonType(request);
   const isOdd = method === "OPTIONS" || method === "TRACE";
   return [
     word("import"),
@@ -66,7 +68,8 @@ export function pythonTokens(request: SampleCall): CodeToken[] {
     ...(body?.kind === "text"
       ? [plain("  data="), ...written(body.parts), plain(".encode(),\n")]
       : []),
-    ...(body?.kind === "json"
+    ...(isNull ? [plain("  data="), string('"null"'), plain(",\n")] : []),
+    ...(body?.kind === "json" && !isNull
       ? [
           plain("  json="),
           ...valueTokens(body.value, body.schema, LITERALS, "  "),

@@ -562,13 +562,13 @@ export function inputTypes(operation: ApiOperation): NamedSchema[] {
 
 /** What an endpoint answers when all is well. */
 export function outputTypes(operation: ApiOperation): NamedSchema[] {
-  const described = operation.answers.filter(
-    ({ schema }) => schema !== null && says(schema),
-  );
+  const good = operation.answers.filter(({ status }) => status.startsWith("2"));
+  // Beside a good answer, the default is about what goes wrong.
   const schema = (
-    described.find(({ status }) => status.startsWith("2")) ??
-    described.find(({ status }) => status === "default")
-  )?.schema;
+    good.length > 0
+      ? good
+      : operation.answers.filter(({ status }) => status === "default")
+  ).find((each) => each.schema !== null && says(each.schema))?.schema;
   return schema
     ? [{ name: schema.name ?? `${wordsOf(operation)} Response`, schema }]
     : [];

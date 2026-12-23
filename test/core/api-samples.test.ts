@@ -249,7 +249,7 @@ const whole = (value: JsonValue): JsonValue =>
           );
 const parsed = (body: string | null | undefined, isJson: boolean) =>
   body === null || body === undefined
-    ? null
+    ? "no body"
     : whole(isJson ? (JSON.parse(body) as JsonValue) : body);
 const inLower = (headers: Record<string, string>) =>
   Object.fromEntries(

@@ -46,7 +46,7 @@ CodeSamples(h, {
 
 ::end
 
-The code uses what comes with the language. Python needs `requests`, and Rust needs `reqwest` and `serde_json`.
+The code uses what comes with the language. Python needs `requests`. Rust needs `reqwest` with its `json` feature, `serde_json`, and an async runtime such as `tokio`.
 
 `readDraft` leaves out a field that has a mistake in it. A value in the path that is still missing stays `{id}`.
 

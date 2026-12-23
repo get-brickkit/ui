@@ -130,8 +130,8 @@ const python = (codes: string[]) =>
       "main.py": `import json as J, sys, types
 class Answer:
   def json(self): return None
-def request(method, url, headers={}, json=..., data=None, **more):
-  body = J.dumps(json) if json is not ... else data.decode() if data is not None else None
+def request(method, url, headers={}, json=None, data=None, **more):
+  body = J.dumps(json) if json is not None else data if isinstance(data, str) else data.decode() if data is not None else None
   print(J.dumps({"method": method, "url": url, "headers": headers, "body": body}))
   return Answer()
 requests = types.ModuleType("requests")

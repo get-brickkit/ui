@@ -537,9 +537,8 @@ describe("what an endpoint takes and gives", () => {
     expect(
       output({ 200: {}, 201: content(text), 202: number, default: number }),
     ).toEqual(["string"]);
-    expect(output({ 204: {}, default: number, 500: content(text) })).toEqual([
-      "number",
-    ]);
+    expect(output({ default: number, 500: content(text) })).toEqual(["number"]);
+    expect(output({ 204: {}, default: number })).toEqual([]);
     expect(output({ "2XX": number })).toEqual(["number"]);
   });
 
