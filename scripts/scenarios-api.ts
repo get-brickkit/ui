@@ -59,7 +59,24 @@ export const API_SCENARIOS: Scenario[] = [
       await page.keyboard.press("Home");
       await page.keyboard.press("ArrowUp");
       expect((await focused()) === "Find an endpoint", "Up does not go back");
+      // Enter opens the only one that is left, and none of several.
+      const open = () => list.locator("[aria-current]");
+      await search.fill("order");
+      await search.press("Enter");
+      await search.fill("");
+      expect(
+        (await open().innerText()).includes("/orders/{id}"),
+        "Enter opened one of several",
+      );
+      await search.fill("refund");
+      await search.press("Enter");
+      expect(
+        (await open().innerText()).includes("/refund"),
+        "Enter did not open the only one",
+      );
+      expect((await focused()) === "Find an endpoint", "the search lost focus");
       await search.fill("nothing like this");
+      await search.press("Enter");
       await list.getByText("No endpoint matches").waitFor();
       // A slash in a field is a slash.
       await search.fill("");

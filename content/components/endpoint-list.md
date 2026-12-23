@@ -24,6 +24,7 @@ The search finds every word in the method, the path, the title or the group, and
 | Down, Up     | Moves from the search into the list, and through it. |
 | Home, End    | Moves to the first or the last endpoint.             |
 | Enter, Space | Opens the endpoint.                                  |
+| Enter        | In the search, opens the only endpoint that is left. |
 
 The `/` key does nothing special while somebody types in another field.
 
