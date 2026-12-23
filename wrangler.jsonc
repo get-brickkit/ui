@@ -1,0 +1,11 @@
+// ui.brickkit.dev: static files, served by Cloudflare Workers.
+// Cloudflare builds every push to `main` with `bun run build`, and then runs `npx wrangler deploy`.
+{
+  "name": "brick-ui",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist/client",
+    "not_found_handling": "404-page",
+    "html_handling": "drop-trailing-slash",
+  },
+}
