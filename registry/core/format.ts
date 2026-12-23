@@ -40,6 +40,22 @@ export function formatCountdown(ms: number): string {
   return `${Math.floor(minutes / 60)}:${pad(minutes % 60)}:${pad(seconds % 60)}`;
 }
 
+/** For one request: `28ms`, `1.10s`, then the same as `formatDuration`. */
+export function formatLatency(ms: number): string {
+  if (ms > 0 && ms < 1) return "<1ms";
+  return ms >= 999.5 && ms < 9_995
+    ? `${(ms / 1000).toFixed(2)}s`
+    : formatDuration(ms);
+}
+
+/** `13.0%`, with the tenth that a small error rate needs. */
+export function formatRate(ratio: number): string {
+  if (ratio > 0 && ratio < 0.001) return "<0.1%";
+  // Never round 1,999 of 2,000 up to 100%.
+  const percent = ratio * 100;
+  return `${(percent < 100 ? Math.min(percent, 99.9) : 100).toFixed(1)}%`;
+}
+
 export function formatPercent(ratio: number | null): string {
   if (ratio === null) return "No results";
   // Never round 199 of 200 up to 100%.
@@ -78,26 +94,41 @@ export function formatJson(value: JsonValue): string {
   return text;
 }
 
-// Bidi controls, zero-width characters and other invisible code points. A tool
-// argument can use them to make one command look like another.
+// Bidi controls, zero-width characters, variation selectors, tag characters and
+// other invisible code points. A tool argument can use them to make one command
+// look like another, or to carry a whole hidden sentence.
 const HIDDEN =
-  // eslint-disable-next-line no-control-regex
-  /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u00ad\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff\ufff9-\ufffb]/g;
+  // eslint-disable-next-line no-control-regex, no-misleading-character-class
+  /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u00ad\u061c\u180b-\u180f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufe00-\ufe0f\ufeff\ufff9-\ufffb\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}]/gu;
 
-// The two joiners belong inside an emoji, and inside words of scripts that
-// change a letter's shape. Anywhere else they hide something.
-const JOINED =
-  /(?<=[\p{Extended_Pictographic}\p{Emoji_Modifier}\ufe0f])\u200d(?=\p{Extended_Pictographic})|(?<=[\p{Script=Arabic}\p{Script=Devanagari}\p{Script=Bengali}\p{Mn}])[\u200c\u200d](?=\p{L})/gu;
+// Where some of them belong: inside an emoji, a keycap or one of the three
+// flags that are written with tags, and inside words of scripts that change a
+// letter's shape. Anywhere else they hide something.
+const BELONGS = new RegExp(
+  [
+    String.raw`(?<=[\p{Extended_Pictographic}\p{Emoji_Modifier}\ufe0f])\u200d(?=\p{Extended_Pictographic})`,
+    String.raw`(?<=\p{Extended_Pictographic})[\ufe0e\ufe0f]`,
+    String.raw`(?<=[\d#*])\ufe0f(?=\u20e3)`,
+    String.raw`(?<=\u{1f3f4})\u{e0067}\u{e0062}(?:\u{e0065}\u{e006e}\u{e0067}|\u{e0073}\u{e0063}\u{e0074}|\u{e0077}\u{e006c}\u{e0073})\u{e007f}`,
+    String.raw`(?<=\p{Script=Han})[\ufe00-\ufe02\u{e0100}-\u{e01ef}]`,
+    String.raw`(?<=[\p{Script=Arabic}\p{Script=Devanagari}\p{Script=Bengali}\p{Mn}])[\u200c\u200d](?=\p{L})`,
+  ].join("|"),
+  "gu",
+);
 
 /** Shows characters that would otherwise be invisible as `\u202e`. */
 export function revealHidden(text: string): string {
   if (text.search(HIDDEN) < 0) return text;
-  const fine = new Set([...text.matchAll(JOINED)].map((match) => match.index));
-  return text.replace(HIDDEN, (char, index: number) =>
-    fine.has(index)
-      ? char
-      : `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`,
+  const fine = [...text.matchAll(BELONGS)].map(
+    (match) => [match.index, match.index + match[0].length] as const,
   );
+  let next = 0;
+  return text.replace(HIDDEN, (char, index: number) => {
+    while (next < fine.length && fine[next]![1] <= index) next++;
+    if (next < fine.length && fine[next]![0] <= index) return char;
+    const code = char.codePointAt(0)!.toString(16);
+    return code.length > 4 ? `\\u{${code}}` : `\\u${code.padStart(4, "0")}`;
+  });
 }
 
 export const PREVIEW_CHARS = 10_000;

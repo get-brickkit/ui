@@ -4,7 +4,9 @@ import {
   clipText,
   formatCountdown,
   formatDuration,
+  formatLatency,
   formatPercent,
+  formatRate,
   revealHidden,
 } from "~registry/core/format";
 import { parsePartialJson } from "~registry/core/partial-json";
@@ -19,6 +21,28 @@ describe("formatting", () => {
     [8_040_000, "2h 14m"],
   ])("%d ms reads %s", (ms, text) => {
     expect(formatDuration(ms)).toBe(text);
+  });
+
+  it.each([
+    [0, "0ms"],
+    [0.4, "<1ms"],
+    [999, "999ms"],
+    [1100, "1.10s"],
+    [9_994, "9.99s"],
+    [12_340, "12.3s"],
+  ])("a request of %d ms took %s", (ms, text) => {
+    expect(formatLatency(ms)).toBe(text);
+  });
+
+  it("does not round a small error rate away", () => {
+    expect([0, 0.0004, 0.004, 0.13, 0.9996, 1].map(formatRate)).toEqual([
+      "0.0%",
+      "<0.1%",
+      "0.4%",
+      "13.0%",
+      "99.9%",
+      "100.0%",
+    ]);
   });
 
   it("counts down to the end, not to one second before it", () => {
@@ -37,7 +61,22 @@ describe("formatting", () => {
     expect(revealHidden("safe\u202Egnp.exe")).toBe("safe\\u202egnp.exe");
     expect(revealHidden("r\u200Bm")).toBe("r\\u200bm");
     expect(revealHidden("a\u200Db")).toBe("a\\u200db");
-    for (const fine of ["👩🏽‍💻 done", "می‌خواهم", "plain\n\ttext"]) {
+    // Tag characters spell a whole sentence, and variation selectors any bytes.
+    expect(revealHidden("ls\u{e0072}\u{e006d}")).toBe("ls\\u{e0072}\\u{e006d}");
+    expect(revealHidden("ok\ufe0f\ufe01")).toBe("ok\\ufe0f\\ufe01");
+    expect(revealHidden("a\u{e0101}")).toBe("a\\u{e0101}");
+    expect(revealHidden("😀\ufe0f\ufe0f")).toBe("😀\ufe0f\\ufe0f");
+    const scotland =
+      "\u{1f3f4}\u{e0067}\u{e0062}\u{e0073}\u{e0063}\u{e0074}\u{e007f}";
+    expect(revealHidden(`${scotland}\u{e0041}`)).toBe(`${scotland}\\u{e0041}`);
+    for (const fine of [
+      "👩🏽‍💻 done",
+      "❤️‍🔥 1️⃣ ©️",
+      scotland,
+      "می‌خواهم",
+      "葛\u{e0100}",
+      "plain\n\ttext",
+    ]) {
       expect(revealHidden(fine)).toBe(fine);
     }
   });
