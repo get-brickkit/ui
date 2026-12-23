@@ -13,6 +13,3 @@ export const filterClass = {
   bar: "absolute bottom-0 left-0 h-1.5 bg-muted-foreground/75 transition-[width] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover/option:bg-foreground/85 group-data-chosen/option:bg-foreground/85 motion-reduce:transition-none",
   loading: cx(skeletonClass, "h-3.5"),
 };
-
-/** Options of a group before "Show more". */
-export const OPTIONS_AT_ONCE = 8;

@@ -9,20 +9,33 @@ import {
   type ReactNode,
 } from "react";
 import { fillStyle } from "@/lib/dither";
-import { formatCount, formatMoment } from "../core/format";
+import { formatMoment } from "../core/format";
 import {
   bucketText,
-  bucketTotal,
   OUTCOME_LABEL,
-  scaleTop,
-  spanText,
-  windowIndexes,
   windowOf,
   type Outcome,
   type ChosenWindow,
   type TrafficBucket,
 } from "../core/requests";
 import { cx, panelHead } from "../core/styles";
+import {
+  bucketAt,
+  DENSE,
+  EDGE_LABEL,
+  edgeText,
+  isOther,
+  legendOf,
+  moveDrag,
+  moveEdge,
+  placeIn,
+  readTraffic,
+  STACK,
+  startDrag,
+  tapped,
+  type WindowDrag,
+  type WindowEdge,
+} from "../core/traffic";
 import { OUTCOME_BAR, trafficClass } from "../core/traffic-styles";
 import { Button } from "./button";
 import { Notice } from "./notice";
@@ -53,10 +66,6 @@ export type TrafficChartProps = {
   className?: string | undefined;
 };
 
-/** From the top of a bar to its foot. */
-const STACK = ["running", "server", "client", "ok"] as const;
-const LEGEND = ["ok", "client", "server"] as const;
-
 /** Dense at the top of a bar, and thinner below, however tall the bar is. */
 const calm = fillStyle("gradient", {
   edge: "top",
@@ -72,11 +81,6 @@ const texture = {
   "--calm-size": calm.maskSize,
 } as CSSProperties;
 const { backgroundColor: _, ...hatched } = fillStyle("hatched");
-
-/** From this many buckets on, there is no room between the bars. */
-const DENSE = 96;
-/** How far a press moves before it is a drag, in buckets. */
-const DRAG = 0.6;
 
 /** Requests over time by outcome, and the window of time to look at. */
 export function TrafficChart({
@@ -99,84 +103,48 @@ export function TrafficChart({
   const [pressed, setPressed] = useState<typeof latest | null>(null);
   if (pressed && (loading || error)) setPressed(null);
   const buckets = pressed ?? latest;
-  // Where the drag holds on, and the window to go back to if it is cancelled.
-  const drag = useRef<{
-    from: number;
-    grabbed: boolean;
-    moved: boolean;
-    before: ChosenWindow | null;
-  } | null>(null);
+  const drag = useRef<WindowDrag | null>(null);
 
-  const count = buckets.length;
-  const axisMs = count * bucketMs;
-  const first = buckets[0]?.at ?? 0;
-  const [start, end] = windowIndexes(buckets, bucketMs, window);
-  const inside = buckets.slice(start, end);
-  const sum = inside.reduce((so, each) => so + bucketTotal(each), 0);
-  const missing = inside.filter((each) => each.missing).length;
-  const outside = window !== null && start === end;
-  const cut =
-    window !== null && (window.from < first || window.to > first + axisMs);
-  const top = scaleTop(buckets);
+  const traffic = readTraffic(buckets, bucketMs, window);
+  const { count, axisMs, first, start, end, outside } = traffic;
   const time = (at: number) => (inBrowser ? formatMoment(at, axisMs) : "");
 
-  const choose = (from: number, to: number) => {
+  const choose = ([from, to]: [number, number]) => {
     const next = windowOf(buckets, bucketMs, from, to);
-    if (next?.from !== window?.from || next?.to !== window?.to) {
-      onWindowChange?.(next);
-    }
+    if (isOther(next, window)) onWindowChange?.(next);
   };
 
-  /** Where the pointer is, in buckets from the left. */
-  const positionOf = (event: PointerEvent) => {
-    const box = plot.current!.getBoundingClientRect();
-    const share = (event.clientX - box.left) / box.width;
-    return Math.min(count, Math.max(0, share * count));
-  };
+  const placeOf = (event: PointerEvent) =>
+    placeIn(plot.current!.getBoundingClientRect(), event.clientX, count);
   const press = (event: PointerEvent<HTMLDivElement>) => {
     if (!onWindowChange || count === 0 || event.button !== 0) return;
     const { edge } = (event.target as HTMLElement).dataset;
-    drag.current = {
-      // An edge moves on its own, so the drag holds on to the other one.
-      from: edge ? (edge === "start" ? end : start) : positionOf(event),
-      grabbed: edge !== undefined,
-      moved: false,
-      before: window,
-    };
+    drag.current = startDrag(
+      placeOf(event),
+      (edge as WindowEdge | undefined) ?? null,
+      traffic,
+      window,
+    );
     setPressed(latest);
     event.currentTarget.setPointerCapture(event.pointerId);
   };
   const move = (event: PointerEvent) => {
     if (count === 0) return;
-    const at = positionOf(event);
-    const held = drag.current;
-    if (event.pointerType === "mouse" || held) {
-      setActive(Math.min(count - 1, Math.floor(at)));
+    const at = placeOf(event);
+    if (event.pointerType === "mouse" || drag.current) {
+      setActive(bucketAt(at, count));
     }
-    if (!held) return;
-    if (held.grabbed) {
-      const edge = Math.round(at);
-      if (edge !== held.from) {
-        choose(Math.min(edge, held.from), Math.max(edge, held.from));
-      }
-    } else if (held.moved || Math.abs(at - held.from) > DRAG) {
-      held.moved = true;
-      choose(
-        Math.floor(Math.min(at, held.from)),
-        Math.ceil(Math.max(at, held.from)),
-      );
-    }
+    if (!drag.current) return;
+    const moved = moveDrag(drag.current, at);
+    drag.current = moved.drag;
+    if (moved.chosen) choose(moved.chosen);
   };
   const release = (event: PointerEvent) => {
     const held = drag.current;
     drag.current = null;
     setPressed(null);
     if (event.pointerType === "mouse" || count === 0) return;
-    // A tap reads out a bucket, and a second one puts it away.
-    const tapped = Math.min(count - 1, Math.floor(positionOf(event)));
-    setActive(
-      held?.moved || held?.grabbed || tapped === active ? null : tapped,
-    );
+    setActive(tapped(held, bucketAt(placeOf(event), count), active));
   };
   const cancel = () => {
     // The finger went on to scroll the page.
@@ -187,29 +155,13 @@ export function TrafficChart({
     if (held?.moved) onWindowChange?.(held.before);
   };
 
-  const steer = (edge: "start" | "end") => (event: KeyboardEvent) => {
-    const page = Math.max(1, Math.round(count / 8));
-    const by: Record<string, number> = {
-      ArrowLeft: -1,
-      ArrowDown: -1,
-      ArrowRight: 1,
-      ArrowUp: 1,
-      PageDown: -page,
-      PageUp: page,
-      Home: -count,
-      End: count,
-    };
-    if (event.key === "Escape" && window) onWindowChange?.(null);
-    else if (by[event.key] === undefined) return;
-    else if (edge === "start") {
-      const next = Math.max(0, Math.min(end - 1, start + by[event.key]!));
-      choose(next, Math.max(end, next + 1));
-      setActive(next);
-    } else {
-      const next = Math.max(start + 1, Math.min(count, end + by[event.key]!));
-      choose(start, next);
-      setActive(next - 1);
-    }
+  const steer = (edge: WindowEdge) => (event: KeyboardEvent) => {
+    const moved = moveEdge(event.key, edge, traffic);
+    if (moved) {
+      choose(moved.chosen);
+      setActive(moved.active);
+    } else if (event.key === "Escape" && window) onWindowChange?.(null);
+    else return;
     event.preventDefault();
   };
 
@@ -225,10 +177,7 @@ export function TrafficChart({
   const head = (
     <header className={panelHead.root}>
       <h2 className={panelHead.title}>{title}</h2>
-      <div className={trafficClass.legend}>
-        {LEGEND.map(legend)}
-        {buckets.some((each) => each.running > 0) ? legend("running") : null}
-      </div>
+      <div className={trafficClass.legend}>{legendOf(buckets).map(legend)}</div>
       {actions}
     </header>
   );
@@ -277,25 +226,17 @@ export function TrafficChart({
   // While somebody draws a window, its own times matter and not one bucket.
   const shown =
     active === null || (pressed && window) ? undefined : buckets[active];
-  const total = outside ? "–" : formatCount(sum);
-  const thumb = (edge: "start" | "end") => {
+  const thumb = (edge: WindowEdge) => {
     const at = edge === "start" ? start : end;
-    const bucket = buckets[edge === "start" ? start : end - 1];
     return (
       <div
         role="slider"
         tabIndex={0}
-        aria-label={
-          edge === "start" ? "Start of the window" : "End of the window"
-        }
+        aria-label={EDGE_LABEL[edge]}
         aria-valuemin={0}
         aria-valuemax={count}
         aria-valuenow={at}
-        aria-valuetext={
-          bucket
-            ? `${time(edge === "start" ? bucket.at : bucket.at + bucketMs)}, next to it ${bucketText(bucket)}`
-            : "Outside of the chart"
-        }
+        aria-valuetext={edgeText(edge, buckets, bucketMs, traffic, time)}
         data-edge={edge}
         data-idle={window === null || outside || undefined}
         className={trafficClass.thumb}
@@ -316,21 +257,10 @@ export function TrafficChart({
       <p
         className={trafficClass.total}
         // A long number gets smaller, so it stays on one line.
-        style={{ "--length": total.length } as CSSProperties}
+        style={{ "--length": traffic.total.length } as CSSProperties}
       >
-        {total}{" "}
-        <span className={trafficClass.caption}>
-          {outside
-            ? "this window is not on the chart"
-            : cut
-              ? "in the part of this window that is on the chart"
-              : window
-                ? "in this window"
-                : `in ${spanText(axisMs)}`}
-          {missing > 0
-            ? `, with ${spanText(missing * bucketMs)} not fully recorded`
-            : ""}
-        </span>
+        {traffic.total}{" "}
+        <span className={trafficClass.caption}>{traffic.caption}</span>
       </p>
       <div
         ref={plot}
@@ -363,14 +293,16 @@ export function TrafficChart({
                   <i
                     key={outcome}
                     className={cx(trafficClass.bar, OUTCOME_BAR[outcome])}
-                    style={{ height: `${(bucket[outcome] / top) * 100}%` }}
+                    style={{
+                      height: `${(bucket[outcome] / traffic.top) * 100}%`,
+                    }}
                   />
                 ) : null,
               )}
             </div>
           ))}
         </div>
-        {buckets.every((each) => !each.missing && bucketTotal(each) === 0) ? (
+        {traffic.empty ? (
           <p className={trafficClass.empty}>No requests in this time</p>
         ) : null}
         {window && end > start ? (
@@ -415,7 +347,7 @@ export function TrafficChart({
           <>
             {onWindowChange && count > 0 ? <span>Drag to zoom in</span> : null}
             <span>
-              {live && !pressed ? "now" : count > 0 ? time(first + axisMs) : ""}
+              {live && !pressed ? "now" : count > 0 ? time(traffic.last) : ""}
             </span>
           </>
         )}

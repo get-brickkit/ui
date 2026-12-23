@@ -20,6 +20,7 @@ import { formatLatency, plural, revealHidden } from "../core/format";
 import {
   branchesOf,
   SPAN_LABEL,
+  barText,
   spanTree,
   type SpanKind,
   type SpanNode,
@@ -148,7 +149,7 @@ export function TraceWaterfall({
               index >= limit && setLimit(index + SPANS_AT_ONCE)
             }
             getBarLabel={(item, { start, duration: took }) =>
-              describe(item as SpanNode, start, took)
+              barText(item as SpanNode, start, took)
             }
           >
             <WaterfallHeaderRow className={waterfallClass.head}>
@@ -196,19 +197,6 @@ export function TraceWaterfall({
       )}
     </section>
   );
-}
-
-function describe({ span, orphan }: SpanNode, start: string, took: string) {
-  const running = span.durationMs === null;
-  return [
-    SPAN_LABEL[span.kind],
-    `starts at ${start}`,
-    running ? `still running after ${took}` : `takes ${took}`,
-    span.error ? `failed: ${revealHidden(span.error.message)}` : null,
-    orphan ? "its parent is missing" : null,
-  ]
-    .filter(Boolean)
-    .join(", ");
 }
 
 function SpanRow({

@@ -224,6 +224,20 @@ export function filterGroups(
   });
 }
 
+/** Options of a group before "Show more". */
+const OPTIONS_AT_ONCE = 8;
+/** The options to show: the first ones, and whatever is chosen. */
+export const shownOptions = (
+  options: readonly FilterOption[],
+  chosen: readonly string[],
+  all: boolean,
+): readonly FilterOption[] =>
+  all
+    ? options
+    : options.filter(
+        (each, index) => index < OPTIONS_AT_ONCE || chosen.includes(each.value),
+      );
+
 // Order
 
 export type RequestSort = "newest" | "slowest";

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  barText,
   branchesOf,
   spanTree,
   type SpanNode,
@@ -88,4 +89,13 @@ describe("spanTree", () => {
   it("is empty without spans", () => {
     expect(spanTree([], 5)).toEqual({ roots: [], duration: 0 });
   });
+});
+
+it("says what a bar shows", () => {
+  const { roots } = spanTree([
+    { ...span("a", "lost", 0, null), error: { message: "no\u202eanswer" } },
+  ]);
+  expect(barText(roots[0]!, "0ms", "4s")).toBe(
+    "Database, starts at 0ms, still running after 4s, failed: no\\u202eanswer, its parent is missing",
+  );
 });

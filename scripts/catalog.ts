@@ -31,7 +31,7 @@ export const CATALOG: CatalogItem[] = [
     title: "Traffic chart",
     description:
       "Requests over time by outcome, where dragging across the bars chooses a window of time.",
-    files: ["traffic-chart.tsx", "core/traffic-styles.ts"],
+    files: ["traffic-chart.tsx", "core/traffic.ts", "core/traffic-styles.ts"],
   },
   {
     name: "request-log",
@@ -40,7 +40,11 @@ export const CATALOG: CatalogItem[] = [
     title: "Request log",
     description:
       "A live list of requests that holds still while you are in it, and stays smooth with ten thousand rows.",
-    files: ["request-log.tsx", "core/request-log-styles.ts"],
+    files: [
+      "request-log.tsx",
+      "core/request-log.ts",
+      "core/request-log-styles.ts",
+    ],
   },
   {
     name: "filter-panel",

@@ -2,11 +2,12 @@
 
 import { useId, useState } from "react";
 import { ditherMaskStyle } from "@/lib/dither";
-import { filterClass, OPTIONS_AT_ONCE } from "../core/filter-styles";
+import { filterClass } from "../core/filter-styles";
 import { formatCount, revealHidden } from "../core/format";
 import {
   clearFilters,
   hasFilters,
+  shownOptions,
   toggleFilter,
   type FilterGroup,
   type RequestFilters,
@@ -112,11 +113,7 @@ function Group({
   const [all, setAll] = useState(false);
   const { options } = group;
   const most = options.reduce((max, each) => Math.max(max, each.count), 1);
-  const shown = all
-    ? options
-    : options.filter(
-        (each, index) => index < OPTIONS_AT_ONCE || chosen.includes(each.value),
-      );
+  const shown = shownOptions(options, chosen, all);
   return (
     <fieldset className={filterClass.group}>
       <legend className={filterClass.legend}>{group.title}</legend>

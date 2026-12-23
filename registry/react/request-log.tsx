@@ -19,6 +19,19 @@ import {
   formatLatency,
   revealHidden,
 } from "../core/format";
+import {
+  DATED,
+  drawnRows,
+  FIRST_VIEW,
+  holdList,
+  listRows,
+  logScale,
+  rowForKey,
+  rowId,
+  scrollToRow,
+  viewOf,
+  type HeldList,
+} from "../core/request-log";
 import { logClass, ROW_HEIGHT } from "../core/request-log-styles";
 import {
   OUTCOME_TONE,
@@ -66,25 +79,6 @@ export type RequestLogProps = {
   className?: string | undefined;
 };
 
-/** Rows drawn above and below the ones in view. */
-const EXTRA = 8;
-/** Bars are drawn against the longest request, and at least against this. */
-const SHORTEST_SCALE = 300;
-
-/** Over more than a day, a time needs its date, and the date needs room. */
-const DAY = 86_400_000;
-const DATED = { "--time": "7.5rem" } as CSSProperties;
-
-/** An id for the page, whatever characters the request's own id has. */
-const idOf = (list: string, request: string) =>
-  `${list}-${encodeURIComponent(request)}`;
-
-type Held = {
-  list: readonly ApiRequest[];
-  sort: RequestSort;
-  resetKey: unknown;
-};
-
 /** A live list of requests that does not move while somebody is in it. */
 export function RequestLog({
   requests,
@@ -105,62 +99,32 @@ export function RequestLog({
   const id = useId();
   const list = useRef<HTMLDivElement>(null);
   const inBrowser = useInBrowser();
-  // The server does not know the height, so it draws enough for a tall list.
-  const [view, setView] = useState({ first: 0, count: 30 });
+  const [view, setView] = useState(FIRST_VIEW);
   const [pointer, setPointer] = useState(false);
   const [keyboard, setKeyboard] = useState(false);
-  const [held, setHeld] = useState<Held | null>(null);
+  const [held, setHeld] = useState<HeldList | null>(null);
 
   const latest = useMemo(() => sortRequests(requests, sort), [requests, sort]);
 
   // Somebody reads here, so a new row must not push the others away.
   const holding = pointer || keyboard || view.first > 0;
-  const current =
-    held?.sort === sort && Object.is(held.resetKey, resetKey) ? held : null;
-  if (holding && !current) setHeld({ list: latest, sort, resetKey });
-  if (!holding && held) setHeld(null);
-
-  const heldList = holding ? current?.list : undefined;
-  const [rows, fresh] = useMemo(() => {
-    if (!heldList) return [latest, 0];
-    const known = new Set(heldList.map((each) => each.id));
-    const now = new Map(latest.map((each) => [each.id, each]));
-    return [
-      // A request that finishes does so in its place.
-      heldList.map((each) => now.get(each.id) ?? each),
-      latest.reduce((count, each) => count + (known.has(each.id) ? 0 : 1), 0),
-    ];
-  }, [heldList, latest]);
-  const longest = useMemo(
-    () =>
-      rows.reduce(
-        (max, each) => Math.max(max, each.durationMs ?? 0),
-        SHORTEST_SCALE,
-      ),
-    [rows],
+  const next = holdList(held, holding, { list: latest, sort, resetKey });
+  if (next !== held) setHeld(next);
+  const heldList = next?.list ?? null;
+  const { rows, fresh } = useMemo(
+    () => listRows(latest, heldList),
+    [latest, heldList],
   );
-
-  const dated = useMemo(() => {
-    const times = rows.map((each) => each.startedAt);
-    return (
-      times.reduce((a, b) => Math.max(a, b), 0) -
-        times.reduce((a, b) => Math.min(a, b), Infinity) >
-      DAY
-    );
-  }, [rows]);
+  const { longest, dated } = useMemo(() => logScale(rows), [rows]);
 
   const empty = rows.length === 0;
   useEffect(() => {
     const box = list.current;
     if (!box) return;
     const measure = () =>
-      setView((was) => {
-        const first = Math.floor(box.scrollTop / ROW_HEIGHT);
-        const count = Math.ceil(box.clientHeight / ROW_HEIGHT) + 1;
-        return first === was.first && count === was.count
-          ? was
-          : { first, count };
-      });
+      setView((was) =>
+        viewOf({ top: box.scrollTop, height: box.clientHeight }, was),
+      );
     const observer = new ResizeObserver(measure);
     observer.observe(box);
     box.addEventListener("scroll", measure, { passive: true });
@@ -176,35 +140,21 @@ export function RequestLog({
   };
 
   const step = (event: KeyboardEvent) => {
-    const page = Math.max(1, view.count - 2);
     const at = rows.findIndex((each) => each.id === selectedId);
-    const to: Record<string, number> = {
-      ArrowDown: at + 1,
-      ArrowUp: at < 0 ? 0 : at - 1,
-      PageDown: at + page,
-      PageUp: at - page,
-      Home: 0,
-      End: rows.length - 1,
-    };
-    const wanted = to[event.key];
-    if (wanted === undefined || event.metaKey || event.altKey) return;
+    const index = rowForKey(event.key, at, rows.length, view);
+    if (index === null || event.metaKey || event.altKey) return;
     event.preventDefault();
     setKeyboard(true);
-    const index = Math.min(rows.length - 1, Math.max(0, wanted));
     onSelect?.(rows[index]!.id);
     const box = list.current!;
-    const top = index * ROW_HEIGHT;
-    if (top < box.scrollTop) box.scrollTop = top;
-    else if (top + ROW_HEIGHT > box.scrollTop + box.clientHeight) {
-      box.scrollTop = top + ROW_HEIGHT - box.clientHeight;
-    }
+    box.scrollTop = scrollToRow(index, {
+      top: box.scrollTop,
+      height: box.clientHeight,
+    });
   };
 
-  const start = Math.max(
-    0,
-    Math.min(view.first, rows.length - view.count) - EXTRA,
-  );
-  const drawn = rows.slice(start, start + view.count + EXTRA * 2);
+  const [start, end] = drawnRows(view, rows.length);
+  const drawn = rows.slice(start, end);
   const selectedDrawn = drawn.some((each) => each.id === selectedId);
 
   return (
@@ -293,9 +243,9 @@ export function RequestLog({
           aria-label="Requests"
           tabIndex={0}
           aria-activedescendant={
-            selectedDrawn ? idOf(id, selectedId!) : undefined
+            selectedDrawn ? rowId(id, selectedId!) : undefined
           }
-          style={dated ? DATED : undefined}
+          style={dated ? (DATED as CSSProperties) : undefined}
           className={logClass.list}
           onKeyDown={step}
           onFocus={(event) =>
@@ -316,7 +266,7 @@ export function RequestLog({
                 <Row
                   now={now}
                   key={request.id}
-                  id={idOf(id, request.id)}
+                  id={rowId(id, request.id)}
                   request={request}
                   time={
                     !inBrowser

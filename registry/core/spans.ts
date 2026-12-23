@@ -1,4 +1,4 @@
-import type { JsonValue } from "./format";
+import { revealHidden, type JsonValue } from "./format";
 import type { RequestError } from "./requests";
 
 export type SpanKind = "http" | "action" | "db" | "fetch" | "job";
@@ -141,4 +141,22 @@ export function branchesOf(roots: readonly SpanNode[]): string[] {
   return roots.flatMap((node) =>
     node.children ? [node.value, ...branchesOf(node.children)] : [],
   );
+}
+
+/** A bar in words, for whoever cannot see it. The times are already text. */
+export function barText(
+  { span, orphan }: SpanNode,
+  start: string,
+  took: string,
+): string {
+  const running = span.durationMs === null;
+  return [
+    SPAN_LABEL[span.kind],
+    `starts at ${start}`,
+    running ? `still running after ${took}` : `takes ${took}`,
+    span.error ? `failed: ${revealHidden(span.error.message)}` : null,
+    orphan ? "its parent is missing" : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
 }
