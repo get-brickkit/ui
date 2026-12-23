@@ -252,6 +252,8 @@ export const SCENARIOS: Scenario[] = [
       await swipe(page, 120, 6);
       await chart.getByText("in this window").waitFor();
       expect((await top()) === 0, "choosing a window scrolled the page");
+      // A tap right after a swipe only stops it, and nobody is that fast.
+      await page.waitForTimeout(500);
       await chart.getByRole("button", { name: "Back to live" }).tap();
       // Until the window is gone, its edge is under the finger.
       await chart.getByText("in 12 minutes").waitFor();

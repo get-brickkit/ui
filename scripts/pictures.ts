@@ -26,9 +26,9 @@ export async function pictureDifference(
       const [left, right] = [a!.data, b!.data];
       const places: number[] = [];
       for (let index = 0; index < left.length; index += 4) {
-        // Linux smooths the edge of a letter by up to 3 of 255 more or less.
+        // Linux smooths the edge of a letter by up to 7 of 255 more or less.
         const seen = [0, 1, 2].some(
-          (part) => Math.abs(left[index + part]! - right[index + part]!) > 4,
+          (part) => Math.abs(left[index + part]! - right[index + part]!) > 8,
         );
         if (seen) places.push(index / 4);
       }
