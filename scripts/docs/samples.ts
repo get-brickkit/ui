@@ -72,10 +72,13 @@ function sampleOf(
     ([from, names]) =>
       `import type { ${[...names].join(", ")} } from "@/components/brick/${from}";`,
   );
+  const written = given.join(react ? " " : ", ");
+  const first =
+    typeof code.imports === "string" ? code.imports : code.imports(written);
   const body = react
-    ? `export function Example() { ${code.body(given.join(" "))} }`
-    : code.body(given.join(", "));
-  return `${[code.imports, ...types].join("\n")}
+    ? `export function Example() { ${code.body(written)} }`
+    : code.body(written);
+  return `${[first, ...types].join("\n")}
 
 ${constants.join("\n")}
 

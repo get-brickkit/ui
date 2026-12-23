@@ -6,7 +6,11 @@
  */
 
 /** Groups in the order the sidebar and the gallery show them. */
-export const GROUPS = { requests: "Requests" } as const;
+export const GROUPS = {
+  requests: "Requests",
+  api: "API",
+  basics: "Basics",
+} as const;
 export type Group = keyof typeof GROUPS;
 
 /** Every item has a version for each, in a catalog of its own. */
@@ -96,6 +100,17 @@ export const CATALOG: CatalogItem[] = [
     core: ["metric.ts"],
     react: ["metric-card.tsx"],
     effect: ["metric-card.ts"],
+  },
+  {
+    name: "kbd",
+    type: "registry:ui",
+    group: "basics",
+    title: "Kbd",
+    description:
+      "A key of the keyboard, or keys that are pressed together, named for the reader's own system.",
+    core: ["kbd.ts"],
+    react: ["kbd.tsx"],
+    effect: ["kbd.ts"],
   },
   {
     name: "agent-run-screen",

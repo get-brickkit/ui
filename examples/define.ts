@@ -33,8 +33,8 @@ export type Example<Props> = {
 
 /** The code under a preview, made from the props of the state. */
 export type ExampleCode = {
-  /** Import lines of the sample, for a project that has installed the item. */
-  imports: string;
+  /** Import lines of the sample, for a project that has installed the item. They can depend on the props. */
+  imports: string | ((props: string) => string);
   /** Props that are data, by name: the type and the file it comes from. */
   data: Record<string, readonly [type: string, from: string]>;
   /**
