@@ -10,6 +10,8 @@ import {
   TWO_ITEMS,
   WRONG,
   operationOf,
+  MAKES,
+  OPENAPI,
 } from "./api";
 import { startDraft } from "../registry/core/api-draft";
 import { defineExample } from "./define";
@@ -106,9 +108,11 @@ export default defineExample<Props>({
   View,
   code: {
     imports: `import { useState } from "react";
+import { readOperation } from "@/components/brick/core/api";
 import { startDraft } from "@/components/brick/core/api-draft";
-import { RequestForm } from "@/components/brick/request-form";`,
-    data: { operation: ["ApiOperation", "core/api"] },
+import { RequestForm } from "@/components/brick/request-form";
+${OPENAPI}`,
+    data: { operation: MAKES.operation },
     body: (props) => {
       const rest = props.replace(/ first=\{\{.*\}\}/, "");
       return `const [draft, setDraft] = useState(() => startDraft(operation));

@@ -4,6 +4,7 @@ import {
   SchemaViewer,
   SchemaViewerProps,
 } from "../../registry/effect/schema-viewer";
+import { MAKES, OPENAPI } from "../api";
 import { defineEffectExample, plainCode } from "./define";
 
 export default defineEffectExample({
@@ -18,7 +19,14 @@ export default defineEffectExample({
     view: (h) =>
       h.div.class("max-w-2xl").children(SchemaViewer(h, { props: h.props })),
   }),
-  code: plainCode("SchemaViewer", "schema-viewer", {
-    schema: ["ApiSchema", "core/api"],
-  }),
+  code: plainCode(
+    "SchemaViewer",
+    "schema-viewer",
+    { schema: MAKES.schema },
+    (props) =>
+      /\bschema\b(?!:)/.test(props)
+        ? `import { readSchema } from "@/components/brick/core/api";
+${OPENAPI}`
+        : "",
+  ),
 });

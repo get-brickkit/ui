@@ -341,21 +341,16 @@ function Control({
   };
   if (control === "switch") {
     return (
-      <>
-        <button
-          {...shared}
-          type="button"
-          role="switch"
-          aria-checked={value === true}
-          className={formClass.switch}
-          onClick={() => onChange(value !== true)}
-        >
-          <span className={formClass.thumb} />
-        </button>
-        {value === null ? (
-          <span className={formClass.type}>Left out</span>
-        ) : null}
-      </>
+      <button
+        {...shared}
+        type="button"
+        role="switch"
+        aria-checked={value === true}
+        className={formClass.switch}
+        onClick={() => onChange(value !== true)}
+      >
+        <span className={formClass.thumb} />
+      </button>
     );
   }
   const text = typeof value === "string" ? value : "";

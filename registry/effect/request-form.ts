@@ -101,23 +101,18 @@ const control = RequestFormDef.fragment(
       "aria-describedby": describedBy,
     };
     if (kind === "switch") {
-      return [
-        h.button
-          .key("control")
-          .id(id)
-          .class(formClass.switch)
-          .attrs({
-            ...shared,
-            type: "button",
-            role: "switch",
-            "aria-checked": `${value === true}`,
-          })
-          .on("click", change(value !== true))
-          .children(h.span.class(formClass.thumb)),
-        value === null
-          ? h.span.key("state").class(formClass.type).children("Left out")
-          : null,
-      ];
+      return h.button
+        .key("control")
+        .id(id)
+        .class(formClass.switch)
+        .attrs({
+          ...shared,
+          type: "button",
+          role: "switch",
+          "aria-checked": `${value === true}`,
+        })
+        .on("click", change(value !== true))
+        .children(h.span.class(formClass.thumb));
     }
     const text = typeof value === "string" ? value : "";
     const input = {

@@ -57,10 +57,13 @@ export const plainCode = (
   name: string,
   file: string,
   data: ExampleCode["data"] = {},
+  /** Import lines that the data needs. */
+  more: (props: string) => string = () => "",
 ): ExampleCode => ({
-  imports: `import { Schema } from "effect";
+  imports: (props) => `import { Schema } from "effect";
 import { Html } from "effect/ui/html";
-import { ${name} } from "@/components/brick/${file}";`,
+import { ${name} } from "@/components/brick/${file}";
+${more(props)}`,
   data,
   body: (props) => `export const Example = Html.component({
   name: "Example",

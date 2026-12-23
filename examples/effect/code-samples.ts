@@ -7,6 +7,7 @@ import {
   SampleLanguage,
 } from "../../registry/effect/api-schema";
 import { CodeSamples } from "../../registry/effect/code-samples";
+import { MAKES, OPENAPI } from "../api";
 import { defineEffectExample, plainCode } from "./define";
 
 const Message = UiSchema.TaggedEnum({
@@ -36,8 +37,12 @@ export default defineEffectExample({
         }),
       ),
   }),
-  code: plainCode("CodeSamples", "code-samples", {
-    operation: ["ApiOperation", "core/api"],
-    call: ["ApiCall", "core/api-draft"],
-  }),
+  code: plainCode(
+    "CodeSamples",
+    "code-samples",
+    { operation: MAKES.operation, call: MAKES.call },
+    () => `import { readOperation } from "@/components/brick/core/api";
+import { readDraft, startDraft } from "@/components/brick/core/api-draft";
+${OPENAPI}`,
+  ),
 });

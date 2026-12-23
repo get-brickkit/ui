@@ -35,8 +35,14 @@ export type Example<Props> = {
 export type ExampleCode = {
   /** Import lines of the sample, for a project that has installed the item. They can depend on the props. */
   imports: string | ((props: string) => string);
-  /** Props that are data, by name: the type and the file it comes from. */
-  data: Record<string, readonly [type: string, from: string]>;
+  /**
+   * Props that are data, by name: the type and the file it comes from. When
+   * people make it with a function, `make` is that call.
+   */
+  data: Record<
+    string,
+    readonly [type: string, from: string] | { make: (value: never) => string }
+  >;
   /**
    * What comes after the data. In React, the component's body, given the props
    * as JSX attributes. In Effect, the component, given them as the fields of

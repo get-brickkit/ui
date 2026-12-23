@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { ApiGroup } from "../registry/core/api";
 import { EndpointList } from "../registry/react/endpoint-list";
-import { GROUPS } from "./api";
+import { GROUPS, MAKES, OPENAPI } from "./api";
 import { defineExample } from "./define";
 
 type Props = {
@@ -93,8 +93,10 @@ export default defineExample<Props>({
   View,
   code: {
     imports: `import { useState } from "react";
-import { EndpointList } from "@/components/brick/endpoint-list";`,
-    data: { groups: ["ApiGroup[]", "core/api"] },
+import { readEndpoints } from "@/components/brick/core/api";
+import { EndpointList } from "@/components/brick/endpoint-list";
+${OPENAPI}`,
+    data: { groups: MAKES.groups },
     body: (props) => {
       const [attribute = "", first = "null"] =
         /first=(".*?")/.exec(props) ?? [];

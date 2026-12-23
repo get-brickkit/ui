@@ -673,13 +673,11 @@ function rowsOf(
         ? full
           ? null
           : { does: "add", says: items.length > 0 ? "Add another" : "Add" }
-        : control === "group" && value === null
-          ? { does: "add", says: "Add" }
-          : (control === "group" || control === "switch") &&
-              leavable &&
-              value !== null
-            ? { does: "leave-out", says: "Leave out" }
-            : null,
+        : (control === "group" || control === "switch") && leavable
+          ? value === null
+            ? { does: "add", says: control === "switch" ? "Left out" : "Add" }
+            : { does: "leave-out", says: "Leave out" }
+          : null,
     error: errors.get(pathKey(path)) ?? null,
   };
   if (control === "group" && isRecord(value)) {

@@ -3,6 +3,7 @@ import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ApiOperation, RequestDraft } from "../../registry/effect/api-schema";
 import { RequestForm } from "../../registry/effect/request-form";
+import { MAKES, OPENAPI } from "../api";
 import { defineEffectExample } from "./define";
 
 const Message = UiSchema.TaggedEnum({
@@ -52,9 +53,11 @@ export default defineEffectExample({
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ApiCall, RequestDraft } from "@/components/brick/api-schema";
+import { readOperation } from "@/components/brick/core/api";
 import { startDraft } from "@/components/brick/core/api-draft";
-import { RequestForm } from "@/components/brick/request-form";`,
-    data: { operation: ["ApiOperation", "core/api"] },
+import { RequestForm } from "@/components/brick/request-form";
+${OPENAPI}`,
+    data: { operation: MAKES.operation },
     body: (props) => {
       const rest = props.replace(/, first: \{.*\}/, "");
       return `const Message = UiSchema.TaggedEnum({

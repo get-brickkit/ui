@@ -3,6 +3,7 @@ import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ApiGroup } from "../../registry/effect/api-schema";
 import { EndpointList } from "../../registry/effect/endpoint-list";
+import { MAKES, OPENAPI } from "../api";
 import { defineEffectExample } from "./define";
 
 const Message = UiSchema.TaggedEnum({ ChoseEndpoint: { id: Schema.String } });
@@ -40,8 +41,10 @@ export default defineEffectExample({
     imports: `import { Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
-import { EndpointList } from "@/components/brick/endpoint-list";`,
-    data: { groups: ["ApiGroup[]", "core/api"] },
+import { readEndpoints } from "@/components/brick/core/api";
+import { EndpointList } from "@/components/brick/endpoint-list";
+${OPENAPI}`,
+    data: { groups: MAKES.groups },
     body: (props) => {
       const [given = "", first = "null"] = /, first: (".*?")/.exec(props) ?? [];
       return `const Message = UiSchema.TaggedEnum({ ChoseEndpoint: { id: Schema.String } });

@@ -150,6 +150,8 @@ async function check(framework: Framework) {
   for (const item of items.filter(hasExample)) {
     const folder = join(app, "src/examples", item.name);
     mkdirSync(folder, { recursive: true });
+    // The document that the samples of the API items read.
+    writeFileSync(join(folder, "openapi.json"), "{}");
     for (const [state, code] of await samplesOf(item.name, framework)) {
       writeFileSync(join(folder, `${state}.${SUFFIX[framework]}`), code);
       shown++;

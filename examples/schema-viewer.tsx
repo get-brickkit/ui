@@ -1,6 +1,7 @@
 import { readSchema, type ApiSchema } from "../registry/core/api";
 import { apiDocument } from "../registry/core/api-example";
 import { SchemaViewer } from "../registry/react/schema-viewer";
+import { MAKES, OPENAPI } from "./api";
 import { defineExample } from "./define";
 
 type Props = {
@@ -74,8 +75,13 @@ export default defineExample<Props>({
     </div>
   ),
   code: {
-    imports: `import { SchemaViewer } from "@/components/brick/schema-viewer";`,
-    data: { schema: ["ApiSchema", "core/api"] },
+    imports: (props) =>
+      `${
+        props.includes("schema={schema}")
+          ? `import { readSchema } from "@/components/brick/core/api";\n${OPENAPI}\n`
+          : ""
+      }import { SchemaViewer } from "@/components/brick/schema-viewer";`,
+    data: { schema: MAKES.schema },
     body: (props) => `return <SchemaViewer ${props} />`,
   },
 });

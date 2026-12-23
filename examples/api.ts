@@ -2,6 +2,8 @@ import {
   readEndpoints,
   readOperation,
   type ApiGroup,
+  type ApiOperation,
+  type ApiSchema,
 } from "../registry/core/api";
 import {
   addToDraft,
@@ -13,6 +15,7 @@ import {
 } from "../registry/core/api-draft";
 import { apiDocument } from "../registry/core/api-example";
 import type { ApiResponse } from "../registry/core/api-response";
+import type { ExampleCode } from "./define";
 
 /** The shop of the API explorer, for the examples of its parts. */
 export const GROUPS: ApiGroup[] = readEndpoints(apiDocument);
@@ -44,3 +47,18 @@ export const CREATED: ApiResponse = {
   durationMs: 259,
   timing: { connect: 41, wait: 212, receive: 6 },
 };
+
+// What the samples say in place of a whole document
+
+export const OPENAPI = `import openapi from "./openapi.json";`;
+export const MAKES = {
+  groups: { make: () => "readEndpoints(openapi)" },
+  operation: {
+    make: ({ id }: ApiOperation) => `readOperation(openapi, "${id}")!`,
+  },
+  call: { make: () => "readDraft(operation, startDraft(operation)).call" },
+  schema: {
+    make: ({ name }: ApiSchema) =>
+      `readSchema(openapi, { $ref: "#/components/schemas/${name}" })`,
+  },
+} satisfies ExampleCode["data"];

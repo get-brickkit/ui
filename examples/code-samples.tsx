@@ -7,7 +7,7 @@ import {
 } from "../registry/core/api-draft";
 import type { SampleLanguage } from "../registry/core/api-samples";
 import { CodeSamples } from "../registry/react/code-samples";
-import { CALL, CREATE, operationOf, SIGN_IN } from "./api";
+import { CALL, CREATE, operationOf, SIGN_IN, MAKES, OPENAPI } from "./api";
 import { defineExample } from "./define";
 
 type Props = {
@@ -81,11 +81,11 @@ export default defineExample<Props>({
   ],
   View,
   code: {
-    imports: `import { CodeSamples } from "@/components/brick/code-samples";`,
-    data: {
-      operation: ["ApiOperation", "core/api"],
-      call: ["ApiCall", "core/api-draft"],
-    },
+    imports: `import { CodeSamples } from "@/components/brick/code-samples";
+import { readOperation } from "@/components/brick/core/api";
+import { readDraft, startDraft } from "@/components/brick/core/api-draft";
+${OPENAPI}`,
+    data: { operation: MAKES.operation, call: MAKES.call },
     body: (props) => `return <CodeSamples ${props} />`,
   },
 });

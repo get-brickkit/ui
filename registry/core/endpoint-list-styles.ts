@@ -17,7 +17,7 @@ export const endpointClass = {
     "flex justify-between gap-4 px-5 pt-4 pb-1.5 text-xs text-muted-foreground [&>:first-child]:min-w-0 [&>:first-child]:[overflow-wrap:anywhere]",
   endpoint:
     "grid w-full cursor-pointer grid-cols-[3rem_minmax(0,1fr)] items-center gap-1.5 px-5 py-1.75 text-left font-mono text-xs leading-4.5 outline-none hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-[current]:bg-muted aria-[current]:shadow-[inset_2px_0_var(--primary)] pointer-coarse:py-3",
-  path: "truncate",
+  path: "relative truncate",
   old: "line-through decoration-muted-foreground",
   title: "font-sans text-muted-foreground",
   found:
