@@ -96,4 +96,5 @@ it("says in the Markdown of a page how to add the registry", async () => {
       text.indexOf(`shadcn@latest add ${namespace}/metric-card`),
     ).toBeGreaterThan(add);
   }
-});
+  // It makes every page of the docs, which takes a busy computer a while.
+}, 30_000);
