@@ -65,6 +65,8 @@ export type LogStreamProps = {
   lines: readonly LogLine[];
   /** Every line there is, also those that the search leaves out. An open line shows what came just before and after it. */
   allLines?: readonly LogLine[] | undefined;
+  /** Names the log for a screen reader. Two on a page need two names. */
+  label?: string | undefined;
   /** The search that picked the lines. Its words are marked. */
   search?: string | undefined;
   /** The line that is open. */
@@ -93,6 +95,7 @@ export type LogStreamProps = {
 export function LogStream({
   lines,
   allLines = lines,
+  label = "Log lines",
   search = "",
   openId = null,
   onOpenChange,
@@ -258,7 +261,7 @@ export function LogStream({
       tabIndex={-1}
       className={cx(streamClass.root, className)}
       data-brick="log-stream"
-      aria-label="Log lines"
+      aria-label={label}
       // All of it, because the button for the new lines is over the list.
       onPointerEnter={(event) =>
         event.pointerType === "mouse" && note({ pointer: true })

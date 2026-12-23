@@ -56,6 +56,8 @@ export const LogStreamProps = Schema.Struct({
   lines: Schema.Array(LogLine),
   /** Every line there is, also those that the search leaves out. An open line shows what came just before and after it. */
   allLines: Schema.optional(Schema.Array(LogLine)),
+  /** Names the log for a screen reader. Two on a page need two names. */
+  label: Schema.optional(Schema.String),
   /** The search that picked the lines. Its words are marked. */
   search: Schema.optional(Schema.String),
   /** The line that is open. */
@@ -594,6 +596,7 @@ export const LogStream = LogStreamDef.make({
   ],
   view: (h, model) => {
     const {
+      label = "Log lines",
       canClearSearch = false,
       loading = false,
       error,
@@ -611,7 +614,7 @@ export const LogStream = LogStreamDef.make({
         .class(streamClass.root, className)
         .attrs({
           "data-brick": "log-stream",
-          "aria-label": "Log lines",
+          "aria-label": label,
           tabindex: "-1",
         })
         .onMount(KeepFocus())
