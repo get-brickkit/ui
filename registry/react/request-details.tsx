@@ -1,11 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import {
-  detailsClass,
-  LEVEL_TEXT,
-  LINES_AT_ONCE,
-} from "../core/details-styles";
+import { detailsClass, LINES_AT_ONCE } from "../core/details-styles";
 import {
   formatDate,
   formatElapsed,
@@ -23,7 +19,7 @@ import {
   type ApiRequest,
   type RequestLogLine,
 } from "../core/requests";
-import { cx, panelHead, TONE_TEXT } from "../core/styles";
+import { cx, LEVEL_TEXT, panelHead, TONE_TEXT } from "../core/styles";
 import { Button } from "./button";
 import { Notice } from "./notice";
 import { CopyButton, TextBlock } from "./text-block";

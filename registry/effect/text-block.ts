@@ -35,6 +35,9 @@ const WriteText = Command.make(
     ),
 );
 
+/** So nothing moves when it says that it is done. */
+const copyWidth = (word: boolean | string) =>
+  typeof word === "string" ? "min-w-24" : word ? "min-w-12" : "";
 const COPY_WORD = { idle: "Copy", copied: "Copied", failed: "Failed" };
 
 export const CopyButton = Html.component({
@@ -42,8 +45,8 @@ export const CopyButton = Html.component({
   props: Schema.Struct({
     text: Schema.String,
     label: Schema.String,
-    /** Says "Copy" in place of the icon. */
-    word: Schema.optional(Schema.Boolean),
+    /** Says "Copy" in place of the icon, or these words. */
+    word: Schema.optional(Schema.Union([Schema.Boolean, Schema.String])),
   }),
   model: Schema.Struct({
     result: Schema.NullOr(Schema.Literals(["copied", "failed"])),
@@ -71,15 +74,22 @@ export const CopyButton = Html.component({
         ),
       ),
   ],
-  view: (h, { result }) =>
-    h.span.class("contents").children(
-      Button(h, { variant: "ghost", size: h.props.word ? "text" : "icon" })
-        .class(h.props.word ? "min-w-12" : "")
-        .attr("aria-label", h.props.label)
+  view: (h, { result }) => {
+    const { word = false } = h.props;
+    return h.span.class("contents").children(
+      Button(h, { variant: "ghost", size: word ? "text" : "icon" })
+        .class(copyWidth(word))
+        .attr(
+          "aria-label",
+          // Words of your own are its name.
+          typeof word === "string" ? undefined : h.props.label,
+        )
         .on("click", CopyButtonMessage.ClickedCopy())
         .children(
-          h.props.word
-            ? COPY_WORD[result ?? "idle"]
+          word
+            ? result === null && typeof word === "string"
+              ? word
+              : COPY_WORD[result ?? "idle"]
             : Icon(h, result === "copied" ? Check : Copy),
         ),
       h.span
@@ -92,7 +102,8 @@ export const CopyButton = Html.component({
               ? "Could not copy"
               : null,
         ),
-    ),
+    );
+  },
 });
 
 const TextBlockMessage = UiSchema.TaggedEnum({ ClickedMore: {} });

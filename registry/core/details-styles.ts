@@ -1,4 +1,3 @@
-import type { LogLevel } from "./requests";
 import { cx, FOCUS, panelClass, skeletonClass } from "./styles";
 
 /** Log lines before "Show more". */
@@ -28,11 +27,4 @@ export const detailsClass = {
   failed: "min-w-0 text-destructive [overflow-wrap:anywhere]",
   hint: "py-1 text-xs text-muted-foreground",
   loading: cx(skeletonClass, "h-3"),
-};
-
-export const LEVEL_TEXT: Record<LogLevel, string> = {
-  debug: "text-muted-foreground",
-  info: "text-muted-foreground",
-  warn: "text-brick-waiting",
-  error: "text-destructive",
 };

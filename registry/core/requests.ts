@@ -1,4 +1,4 @@
-import { formatCount, formatLatency } from "./format";
+import { formatCount, formatLatency, uniqueById } from "./format";
 import { percentile, roundTop } from "./series";
 import type { Tone } from "./tone";
 import type { ChosenWindow, TimeBucket, TimeWindow } from "./window";
@@ -40,16 +40,12 @@ export type RequestLogLine = {
 };
 
 /**
- * One request for each id, as it was the last time. A stream that connects
- * again sends some of them twice. Everything here that takes requests does this
- * by itself, so you only need it for a total of your own.
+ * One request for each id, as it was the last time. Everything here that takes
+ * requests does this by itself, so you only need it for a total of your own.
  */
-export function uniqueRequests(
+export const uniqueRequests = (
   requests: readonly ApiRequest[],
-): readonly ApiRequest[] {
-  const byId = new Map(requests.map((each) => [each.id, each]));
-  return byId.size === requests.length ? requests : [...byId.values()];
-}
+): readonly ApiRequest[] => uniqueById(requests);
 
 // Outcome
 

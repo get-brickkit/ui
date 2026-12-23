@@ -198,7 +198,7 @@ export function WindowPlot<Bucket extends TimeBucket>({
       <div
         className={plotClass.bars}
         data-dense={count > DENSE || undefined}
-        data-many={count > MANY || undefined}
+        data-many={(count > MANY && count <= DENSE) || undefined}
       >
         {buckets.map((bucket, index) => (
           <div

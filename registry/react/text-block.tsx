@@ -14,6 +14,9 @@ import { cx, textBlockClass } from "../core/styles";
 import { argumentRows } from "../core/arguments";
 import { Button } from "./button";
 
+/** So nothing moves when it says that it is done. */
+const copyWidth = (word: boolean | string) =>
+  typeof word === "string" ? "min-w-24" : word ? "min-w-12" : "";
 const COPY_WORD = { idle: "Copy", copied: "Copied", failed: "Failed" };
 
 export function CopyButton({
@@ -23,8 +26,8 @@ export function CopyButton({
 }: {
   text: string;
   label: string;
-  /** Says "Copy" in place of the icon. */
-  word?: boolean;
+  /** Says "Copy" in place of the icon, or these words. */
+  word?: boolean | string;
 }) {
   const [result, setResult] = useState<"copied" | "failed" | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -49,12 +52,17 @@ export function CopyButton({
       <Button
         variant="ghost"
         size={word ? "text" : "icon"}
-        className={word ? "min-w-12" : ""}
-        aria-label={label}
+        className={copyWidth(word)}
+        // Words of your own are its name.
+        aria-label={typeof word === "string" ? undefined : label}
         onClick={copy}
       >
         {word ? (
-          COPY_WORD[result ?? "idle"]
+          result === null && typeof word === "string" ? (
+            word
+          ) : (
+            COPY_WORD[result ?? "idle"]
+          )
         ) : result === "copied" ? (
           <Check aria-hidden="true" />
         ) : (

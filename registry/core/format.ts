@@ -110,6 +110,17 @@ export function keysOf(ids: readonly string[]): string[] {
   });
 }
 
+/**
+ * One item for each id, as it was the last time. A stream that connects again
+ * sends some of them twice.
+ */
+export function uniqueById<Item extends { readonly id: string }>(
+  items: readonly Item[],
+): readonly Item[] {
+  const byId = new Map(items.map((each) => [each.id, each]));
+  return byId.size === items.length ? items : [...byId.values()];
+}
+
 /** A message for anything thrown or passed to an error callback. */
 export function errorMessage(error: unknown): string {
   if (error instanceof Error && error.message) return error.message;

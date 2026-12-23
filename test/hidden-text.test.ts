@@ -12,7 +12,7 @@ import type { EffectExample } from "../examples/effect/define";
 
 const TURN = "\u202e";
 const FROM_OUTSIDE =
-  /^(error|message|name|title|label|route|handler|service|method|stack|summary|reason|decidedBy|traceId|description|text|note)$/;
+  /^(error|message|name|title|label|route|handler|service|method|stack|summary|reason|decidedBy|traceId|description|text|note|order|user|sku|trace)$/;
 
 function hostile(value: unknown, key = "", own = true): unknown {
   if (typeof value === "string") {

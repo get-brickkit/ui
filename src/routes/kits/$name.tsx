@@ -7,11 +7,13 @@ import { useVersions } from "@/lib/versions";
 import { Stage } from "@/kits/stage";
 import type { Screen } from "@/kits/screens";
 import api from "../../../examples/api-kit";
+import logs from "../../../examples/logs-kit";
 import requests from "../../../examples/requests-kit";
 
 /** At hand for the first render, which has to match the prerendered page. */
 const SCREENS: Record<string, Screen> = {
   "requests-kit": requests.View,
+  "logs-kit": logs.View,
   "api-kit": api.View,
 };
 

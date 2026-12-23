@@ -23,11 +23,14 @@ export type Tools = {
 };
 
 const screen = { screen: "" };
-const item = (name: string, state: string) => ({ item: name, state });
-const worst = (name: string, data: string) => ({ item: name, worst: data });
+export const item = (name: string, state: string) => ({ item: name, state });
+export const worst = (name: string, data: string) => ({
+  item: name,
+  worst: data,
+});
 
 /** Waits until the page has drawn what it was told. */
-const settle = (page: Page) =>
+export const settle = (page: Page) =>
   page.evaluate(
     () =>
       new Promise<void>((done) =>
@@ -40,7 +43,7 @@ const goTo = async (page: Page, seconds: number) => {
   await settle(page);
 };
 /** Draws one item again with some of its props changed. */
-const redraw = async (page: Page, props: Record<string, unknown>) => {
+export const redraw = async (page: Page, props: Record<string, unknown>) => {
   await page.evaluate(
     (changed) =>
       window.redraw({ ...(window.initialProps as object), ...changed }),
@@ -48,7 +51,7 @@ const redraw = async (page: Page, props: Record<string, unknown>) => {
   );
   await settle(page);
 };
-const away = (page: Page) => page.mouse.move(2, 2);
+export const away = (page: Page) => page.mouse.move(2, 2);
 
 const parts = (page: Page) => {
   const chart = page.locator("[data-brick=traffic-chart]");
@@ -88,15 +91,23 @@ const drag = async (page: Page, from: number, to: number) => {
 };
 const swipe = async (page: Page, dx: number, dy: number) => {
   const box = await plotOf(page);
+  const x = box.x + box.width * 0.4;
+  await swipeFrom(page, x, box.y + box.height * 0.6, dy, dx);
+};
+/** Moves a finger from a place, and lets it go. */
+export const swipeFrom = async (
+  page: Page,
+  x: number,
+  y: number,
+  dy: number,
+  dx = 0,
+) => {
   const touch = await page.context().newCDPSession(page);
-  const at = { x: box.x + box.width * 0.4, y: box.y + box.height * 0.6 };
   const send = (type: "touchStart" | "touchMove" | "touchEnd", share: number) =>
     touch.send("Input.dispatchTouchEvent", {
       type,
       touchPoints:
-        type === "touchEnd"
-          ? []
-          : [{ x: at.x + dx * share, y: at.y + dy * share }],
+        type === "touchEnd" ? [] : [{ x: x + dx * share, y: y + dy * share }],
     });
   await send("touchStart", 0);
   for (let index = 1; index <= 8; index++) await send("touchMove", index / 8);
@@ -917,5 +928,7 @@ export const SCENARIOS: Scenario[] = [
     item("metric-card", "rate"),
     item("filter-panel", "open"),
     item("response-viewer", "answer"),
+    item("log-volume", "live"),
+    item("log-volume", "gap"),
   ].map(solid),
 ];

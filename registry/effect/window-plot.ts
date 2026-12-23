@@ -149,7 +149,7 @@ export function windowPlot<M, Bucket extends TimeBucket, Ref>(
         .class(plotClass.bars)
         .attrs({
           "data-dense": count > DENSE ? "true" : undefined,
-          "data-many": count > MANY ? "true" : undefined,
+          "data-many": count > MANY && count <= DENSE ? "true" : undefined,
         })
         .children(
           buckets.map((bucket, index) =>

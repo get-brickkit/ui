@@ -1,11 +1,7 @@
 import { Schema } from "effect";
 import { UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
-import {
-  detailsClass,
-  LEVEL_TEXT,
-  LINES_AT_ONCE,
-} from "../core/details-styles";
+import { detailsClass, LINES_AT_ONCE } from "../core/details-styles";
 import {
   formatDate,
   formatElapsed,
@@ -21,7 +17,7 @@ import {
   requestReport,
   statusText,
 } from "../core/requests";
-import { panelHead, TONE_TEXT } from "../core/styles";
+import { LEVEL_TEXT, panelHead, TONE_TEXT } from "../core/styles";
 import { Button } from "./button";
 import { Notice } from "./notice";
 import { nowWhile } from "./now";

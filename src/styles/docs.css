@@ -409,6 +409,8 @@
     @apply mb-3 text-sm text-muted-foreground [&_a]:underline [&_a]:underline-offset-4 [&_code]:font-mono [&_code]:text-[0.9em] [&_code]:text-foreground;
   }
   .stage {
+    /* What a component keeps in view has to stay below the header. */
+    --brick-top: 3.5rem;
     @apply mb-3 min-h-64;
   }
 

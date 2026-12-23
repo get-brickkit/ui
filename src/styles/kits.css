@@ -66,6 +66,8 @@
     @apply mx-auto w-full max-w-[90rem] px-5 pt-20 pb-16 md:px-8 md:pt-[120px] md:pb-24;
   }
   .kit-stage {
+    /* The header, and the names above the screen. */
+    --brick-top: 7rem;
     @apply mx-auto w-full max-w-[90rem] px-5 md:px-8;
   }
   .kit-stage > nav {

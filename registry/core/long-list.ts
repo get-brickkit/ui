@@ -31,9 +31,11 @@ export function readList<Held extends { readonly list: readonly unknown[] }>(
   reading: Reading<Held>,
   latest: Held,
   isSame: (held: Held, latest: Held) => boolean,
+  /** Something else holds it still, like a row that is open. */
+  busy = false,
 ): Reading<Held> {
   const { view, pointer, keyboard } = reading;
-  if (!pointer && !keyboard && view.first === 0) {
+  if (!busy && !pointer && !keyboard && view.first === 0) {
     return reading.held === null ? reading : { ...reading, held: null };
   }
   const held =

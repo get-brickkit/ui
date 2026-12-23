@@ -8,6 +8,7 @@
 /** Groups in the order the sidebar and the gallery show them. */
 export const GROUPS = {
   requests: "Requests",
+  logs: "Logs",
   api: "API",
   basics: "Basics",
 } as const;
@@ -102,6 +103,28 @@ export const CATALOG: CatalogItem[] = [
     core: ["metric.ts"],
     react: ["metric-card.tsx"],
     effect: ["metric-card.ts"],
+  },
+  {
+    name: "log-volume",
+    type: "registry:component",
+    group: "logs",
+    title: "Log volume",
+    description:
+      "How many lines each level has, over time, where dragging across the bars chooses a window of time.",
+    core: ["log-volume-styles.ts"],
+    react: ["log-volume.tsx"],
+    effect: ["log-volume.ts"],
+  },
+  {
+    name: "log-stream",
+    type: "registry:component",
+    group: "logs",
+    title: "Log stream",
+    description:
+      "Log lines as they come in, which hold still while you read, fold what repeats and open in place.",
+    core: ["log-stream.ts", "log-stream-styles.ts"],
+    react: ["log-stream.tsx"],
+    effect: ["log-stream.ts"],
   },
   {
     name: "endpoint-list",
@@ -256,6 +279,17 @@ export const CATALOG: CatalogItem[] = [
     effect: ["requests-screen.ts"],
   },
   {
+    name: "logs-kit",
+    type: "registry:block",
+    kit: "logs",
+    title: "Logs",
+    description:
+      "Search what your services say while they say it, and see when it began.",
+    core: ["logs-example.ts", "log-feed.ts", "logs-screen-styles.ts"],
+    react: ["logs-screen.tsx"],
+    effect: ["logs-screen.ts"],
+  },
+  {
     name: "api-kit",
     type: "registry:block",
     kit: "api",
@@ -276,6 +310,16 @@ export const CATALOG: CatalogItem[] = [
     core: ["requests.ts", "spans.ts"],
     react: [],
     effect: ["request-schema.ts"],
+  },
+  {
+    name: "log-data",
+    type: "registry:lib",
+    title: "Log data",
+    description:
+      "The shape of a log line, with the functions that search, fold and count them.",
+    core: ["logs.ts"],
+    react: [],
+    effect: ["log-schema.ts"],
   },
   {
     name: "api-data",

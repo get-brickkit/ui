@@ -63,6 +63,14 @@ export const statusClass = (tone: Tone) =>
   );
 export const SPIN = "animate-spin motion-reduce:animate-none";
 
+/** The level of a log line, which is always there as a word too. */
+export const LEVEL_TEXT = {
+  debug: "text-muted-foreground",
+  info: "text-muted-foreground",
+  warn: TONE_TEXT.waiting,
+  error: TONE_TEXT.bad,
+} as const;
+
 // Fields
 
 const FIELD =
@@ -99,7 +107,7 @@ export const segmentedClass = {
   root: "inline-flex shrink-0 gap-0.5",
   item: cx(
     FOCUS,
-    "relative cursor-pointer rounded-sm px-2.25 py-1 text-xs leading-4 text-muted-foreground transition-colors before:absolute hover:text-foreground data-checked:bg-muted data-checked:text-foreground pointer-coarse:before:-inset-y-2.5 pointer-coarse:before:inset-x-0 motion-reduce:transition-none",
+    "relative cursor-pointer rounded-sm px-2.25 py-1 text-xs leading-4 whitespace-nowrap text-muted-foreground transition-colors before:absolute hover:text-foreground data-checked:bg-muted data-checked:text-foreground pointer-coarse:before:-inset-y-2.5 pointer-coarse:before:inset-x-0 motion-reduce:transition-none",
   ),
 };
 
