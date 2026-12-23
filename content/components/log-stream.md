@@ -15,7 +15,7 @@ Hold the line that is open yourself, with `openId` and `onOpenChange`. It opens 
 `onPick` runs with the name and the value of a field that somebody pressed. `searchFor` makes a search of them.
 ::end
 ::only effect
-Your Model holds the line that is open, as `openId`. Set `canOpen` to let somebody open one, which sends `RequestedOpen`. It opens in its place, with its fields and the lines just before and after it. Pass `allLines` for that, because the search may have left them out. The slot `actions` takes what else to do with it, such as a link to its trace.
+Your Model holds the line that is open, as `openId`. Set `canOpen` to let somebody open one, which sends `RequestedOpen`. It opens in its place, with its fields and the lines just before and after it. Pass `allLines` for that, because the search may have left them out. The slot `actions` takes what else to do with it, such as a link to its trace: `slots: { actions: [link] }`.
 
 Set `canPick` to let somebody press the value of a field, which sends `RequestedPick` with its name and value. `searchFor` makes a search of them.
 ::end

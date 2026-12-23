@@ -281,13 +281,16 @@ export const LogsScreen = Html.component({
                 className: BARE,
               },
               slots: {
-                actions: Segmented(h, {
-                  label: "Service",
-                  value: service,
-                  onValueChange: (next) =>
-                    LogsScreenMessage.PickedService({ service: next }),
-                  options: SERVICES,
-                }),
+                // A list, because TypeScript 6 gives up on the type of one element.
+                actions: [
+                  Segmented(h, {
+                    label: "Service",
+                    value: service,
+                    onValueChange: (next) =>
+                      LogsScreenMessage.PickedService({ service: next }),
+                    options: SERVICES,
+                  }),
+                ],
               },
               onEmit: {
                 RequestedHidden: (event) =>

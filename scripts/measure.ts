@@ -34,6 +34,9 @@ const page = await browser.newPage({ viewport: { width: 1200, height: 900 } });
 const CASES = [
   ["traffic-chart", "300 buckets"],
   ["request-log", "10000 requests"],
+  ["log-volume", "300 buckets"],
+  ["log-stream", "10000 lines"],
+  ["service-list", "200 services"],
   ["trace-waterfall", "2000 spans"],
   ["trace-waterfall", "10000 levels"],
   ["request-details", "2000 log lines"],

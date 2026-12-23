@@ -19,7 +19,7 @@ A kit is one screen made of items that are there already. It is an entry in the 
 
 1. Write the screen in `registry/react/<name>.tsx` and `registry/effect/<name>.ts`. It fits its own box with container queries, because the Kits page shows it smaller.
 2. Put the example data in one file in `registry/core/`, which people replace with their own.
-3. Write `examples/<kit>-kit.tsx`, `examples/effect/<kit>-kit.ts` and `content/kits/<kit>.md`, and add the screen to `src/routes/kits/$name.tsx`.
+3. Write `examples/<kit>-kit.tsx`, `examples/effect/<kit>-kit.ts` and `content/kits/<kit>.md`.
 
 ## Check it
 

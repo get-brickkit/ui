@@ -70,7 +70,7 @@ export const Example = Html.component({
   view: (h, { openId }) =>
     ServiceList(h, {
       props: { ${props.replace(open, "")}${/ error: /.test(props) ? ", canRetry: true" : ""}, openId, canOpen: true },
-      slots: { detail: h.p("More about it") },
+      slots: { detail: [h.p("More about it")] },
       onEmit: {
         RequestedOpen: ({ id }) => Message.OpenedService({ id }),
         // Yours to answer, when \`canRetry\` is set.

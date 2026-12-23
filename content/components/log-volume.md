@@ -20,7 +20,7 @@ A level that is off keeps its number, so you see what you leave out. A bucket wi
 `actions` takes more controls, which stand after the levels, such as a choice of services.
 ::end
 ::only effect
-The slot `actions` takes more controls, which stand after the levels, such as a choice of services: `LogVolume(h, { props, slots: { actions } })`.
+The slot `actions` takes more controls, which stand after the levels, such as a choice of services: `LogVolume(h, { props, slots: { actions: [control] } })`.
 ::end
 
 On a touch screen, a move to the side chooses a window, and a move up or down scrolls the page. A tap reads out one bucket.

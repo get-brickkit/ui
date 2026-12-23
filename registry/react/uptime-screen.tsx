@@ -20,7 +20,7 @@ export type UptimeScreenProps = {
 
 const never = () => () => {};
 /** The service that needs somebody, to have something to look at. */
-const firstOpen = () =>
+const firstOpen = (): string | null =>
   sortServices(uptimeFeed.first.services, uptimeFeed.first.now)[0]?.id ?? null;
 
 /** Whether every service answers, how it was for 90 days, and what went wrong. */

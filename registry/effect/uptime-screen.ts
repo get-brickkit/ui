@@ -128,21 +128,24 @@ export const UptimeScreen = Html.component({
             className: BARE,
           },
           slots: {
+            // A list, because TypeScript 6 gives up on the type of one element.
             detail: open
-              ? ResponseChart(h, {
-                  key: open.id,
-                  props: {
-                    label: `Response time of ${open.name}`,
-                    points: model.points[index]!,
-                    stepMs: uptimeFeed.stepMs,
-                    state,
-                    since: state === "unknown" ? open.checkedAt : open.since,
-                    everyMs: open.everyMs,
-                    className: ON_ROW,
-                  },
-                  onEmit: { RequestedRetry: () => undefined },
-                })
-              : null,
+              ? [
+                  ResponseChart(h, {
+                    key: open.id,
+                    props: {
+                      label: `Response time of ${open.name}`,
+                      points: model.points[index]!,
+                      stepMs: uptimeFeed.stepMs,
+                      state,
+                      since: state === "unknown" ? open.checkedAt : open.since,
+                      everyMs: open.everyMs,
+                      className: ON_ROW,
+                    },
+                    onEmit: { RequestedRetry: () => undefined },
+                  }),
+                ]
+              : [],
           },
           onEmit: {
             RequestedOpen: ({ id }) =>

@@ -23,7 +23,7 @@ const window = wholeWindow({ from, to }, bucketMs);
 The scale ends on a round number, so a new request does not move all the bars. A bucket with `missing` is hatched, because nothing recorded is not the same as no requests. [Build a requests screen](/docs/requests) connects the chart to the other components.
 
 ::only effect
-The slot `actions` takes more controls, which stand after the legend: `TrafficChart(h, { props, slots: { actions } })`.
+The slot `actions` takes more controls, which stand after the legend: `TrafficChart(h, { props, slots: { actions: [control] } })`.
 ::end
 
 On a touch screen, a move to the side chooses a window, and a move up or down scrolls the page. A tap reads out one bucket.

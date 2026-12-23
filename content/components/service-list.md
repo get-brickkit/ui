@@ -4,7 +4,7 @@ Pass the services in your own order. The ones that are down come first, then the
 Hold the service that is open yourself, with `openId` and `onOpenChange`. `detail` is what to show under it, such as its [response chart](/docs/components/response-chart).
 ::end
 ::only effect
-Your Model holds the service that is open, as `openId`. Set `canOpen` to let somebody open one, which sends `RequestedOpen`. The slot `detail` is what to show under it, such as its [response chart](/docs/components/response-chart).
+Your Model holds the service that is open, as `openId`. Set `canOpen` to let somebody open one, which sends `RequestedOpen`. The slot `detail` is what to show under it, such as its [response chart](/docs/components/response-chart): `slots: { detail: [chart] }`.
 ::end
 
 ## Days and uptime
