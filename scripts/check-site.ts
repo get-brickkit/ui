@@ -4,7 +4,7 @@
  *   bun run build && bun scripts/check-site.ts [--shots=<dir>]
  *
  * Every page: status, title, description, canonical, axe, console, width.
- * Home: the boxes, the theme and the questions. Docs: search, menu, copy,
+ * Home: the six request components on one stream, the boxes, the theme and the questions. Docs: search, menu, copy,
  * redirects.
  */
 import { mkdirSync, readFileSync } from "node:fs";
@@ -53,6 +53,8 @@ async function open(
     );
   }
   page.on("console", (message) => {
+    // Chromium without a GPU copies the canvas of the field, and warns about it.
+    if (message.text().includes("GPU stall due to ReadPixels")) return;
     if (message.type() === "error" || message.type() === "warning") {
       problems.push(`${page.url()} logged: ${message.text().slice(0, 400)}`);
     }
@@ -273,15 +275,241 @@ await step("every state of every preview can be chosen", async () => {
 
 // Home
 
-await step("home: sixteen numbered boxes, on a phone too", async () => {
+/** The home page with a clock that only moves when it is told to. */
+async function openHome(options: Parameters<typeof open>[0] = {}) {
+  const page = await open(options);
+  await page.clock.install();
+  await page.goto(base);
+  const chart = page.locator("[data-brick=traffic-chart]");
+  const log = page.locator("[data-brick=request-log]");
+  await chart
+    .getByText(/\d\d:\d\d:\d\d/)
+    .first()
+    .waitFor();
+  await page.clock.runFor(1000);
+  return {
+    page,
+    chart,
+    log,
+    rows: log.getByRole("option"),
+    plot: chart.getByRole("slider").first().locator(".."),
+    title: () => log.getByRole("heading").innerText(),
+    /** The bars as drawn, by their heights. */
+    bars: () =>
+      chart
+        .locator("i[style]")
+        .evaluateAll((all) =>
+          all.map((each) => (each as HTMLElement).style.height).join(),
+        ),
+    /** Drags over the bars, as shares of their width, and stays down. */
+    async drag(from: number, to: number) {
+      const box = (await chart
+        .getByRole("slider")
+        .first()
+        .locator("..")
+        .boundingBox())!;
+      await page.mouse.move(box.x + box.width * from, box.y + 40);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width * to, box.y + 60, { steps: 6 });
+    },
+  };
+}
+
+await step(
+  "home: full before any script runs, and the same after",
+  async () => {
+    const still = await browser.newPage({ javaScriptEnabled: false });
+    await still.goto(base);
+    const facts = async (page: typeof still) => ({
+      bars: await page.locator("[data-brick=traffic-chart] i[style]").count(),
+      rows: await page.getByRole("option").count(),
+      height: await page
+        .locator(".wall")
+        .evaluate((each) => each.getBoundingClientRect().height),
+    });
+    const before = await facts(still);
+    expect(before.bars > 48, `the first render has ${before.bars} bars`);
+    expect(before.rows > 10, `the first render has ${before.rows} rows`);
+    await still.close();
+    const { page } = await openHome({ viewport: { width: 1280, height: 720 } });
+    const after = await facts(page);
+    expect(
+      Math.abs(after.height - before.height) < 1,
+      `the wall goes from ${before.height}px to ${after.height}px`,
+    );
+    await page.clock.runFor(120_000);
+    const later = await facts(page);
+    expect(
+      Math.abs(later.height - after.height) < 1,
+      `the wall grew from ${after.height}px to ${later.height}px`,
+    );
+    await page.close();
+  },
+);
+
+await step(
+  "home: a window holds the chart still for as long as it is chosen",
+  async () => {
+    const { page, chart, log, bars, drag, title } = await openHome();
+    const readout = () => chart.getByText(/ to .*held/).innerText();
+    await drag(0.62, 0.8);
+    const drawn = await bars();
+    await page.clock.runFor(180_000);
+    expect((await bars()) === drawn, "the chart moved on while drawing");
+    await page.mouse.up();
+    await page.mouse.move(5, 5);
+    const [before, says, count] = [
+      await bars(),
+      await readout(),
+      await title(),
+    ];
+    for (let minutes = 0; minutes < 20; minutes += 5) {
+      await page.clock.runFor(300_000);
+    }
+    expect((await bars()) === before, "the chart moved on with a window");
+    expect((await readout()) === says, "the window moved on");
+    expect((await title()) === count, `${count} became ${await title()}`);
+    const inside = await chart.evaluate((each) => {
+      const window = each.querySelector(".border-primary")!;
+      const [a, b] = [window, window.parentElement!].map((box) =>
+        box.getBoundingClientRect(),
+      );
+      return a!.left >= b!.left && a!.right <= b!.right;
+    });
+    expect(inside, "the window left the chart");
+    await chart.getByRole("button", { name: "Back to live" }).click();
+    await page.mouse.move(5, 5);
+    await chart.getByText("now", { exact: true }).waitFor();
+    expect((await bars()) !== before, "back to live did not move on");
+    expect(/^Request log (\d+) of \1$/.test(await title()), await title());
+    await log.getByRole("option").first().waitFor();
+    await page.close();
+  },
+);
+
+await step("home: the edges of a window move with the keys", async () => {
+  const { page, chart } = await openHome();
+  const start = chart.getByRole("slider", { name: "Start of the window" });
+  await start.focus();
+  for (let index = 0; index < 5; index++) await page.keyboard.press("PageUp");
+  expect((await start.getAttribute("aria-valuenow")) === "30", "not at 30");
+  await chart.getByText("in this window").waitFor();
+  await page.keyboard.press("Escape");
+  await chart.getByText("in 12 minutes").waitFor();
+  await page.close();
+});
+
+await step(
+  "home: a filter changes every panel, and can be cleared",
+  async () => {
+    const { page, log, rows, title } = await openHome();
+    const filters = page.locator("[data-brick=filter-panel]");
+    const heat = () =>
+      page.locator("[data-shape=hero]").getAttribute("data-heat");
+    const calm = Number(await heat());
+    await filters.getByRole("checkbox", { name: /Server error/ }).click();
+    const failed = (await rows.allInnerTexts()).every((row) =>
+      /\n500\n/.test(row),
+    );
+    expect(failed, "a request that did not fail is in the list");
+    await page
+      .locator("[data-brick=metric-card]")
+      .first()
+      .getByText("100.0%", { exact: true })
+      .waitFor();
+    await page.clock.runFor(4000);
+    expect(Number(await heat()) > calm, "the field did not get rougher");
+    await filters.getByRole("searchbox").fill("nothing like this");
+    await log.getByText("No requests match").waitFor();
+    await log.getByRole("button", { name: /Clear/ }).first().click();
+    expect(/^Request log (\d+) of \1$/.test(await title()), await title());
+    await page.close();
+  },
+);
+
+await step("home: a row opens in the trace and the details", async () => {
+  const { page, rows } = await openHome();
+  const row = rows.nth(4);
+  const route = (await row.innerText()).split("\n")[3]!;
+  await row.click();
+  await page
+    .locator("[data-brick=trace-waterfall] h2")
+    .getByText(route)
+    .waitFor();
+  expect((await row.getAttribute("aria-selected")) === "true", "not selected");
+  await page.close();
+});
+
+await step("home: pause stops all of it, and play goes on", async () => {
+  const { page, title, bars } = await openHome();
+  await page.getByRole("button", { name: "Pause the traffic" }).click();
+  await page.mouse.move(5, 5);
+  const before = [await title(), await bars()].join();
+  await page.clock.runFor(60_000);
+  expect([await title(), await bars()].join() === before, "it went on");
+  await page.getByRole("button", { name: "Play the traffic" }).click();
+  await page.clock.runFor(2000);
+  expect([await title(), await bars()].join() !== before, "it did not go on");
+  await page.close();
+});
+
+await step("home: starts paused under reduced motion", async () => {
+  const { page, bars } = await openHome({ reducedMotion: "reduce" });
+  await page.getByRole("button", { name: "Play the traffic" }).waitFor();
+  const before = await bars();
+  await page.clock.runFor(60_000);
+  expect((await bars()) === before, "it moves");
+  await page.close();
+});
+
+await step("home: a finger chooses a window, and still scrolls", async () => {
+  const { page, chart, plot } = await openHome({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  await plot.evaluate((each) => each.scrollIntoView({ block: "center" }));
+  const box = (await plot.boundingBox())!;
+  const touch = await page.context().newCDPSession(page);
+  const swipe = async (dx: number, dy: number) => {
+    const at = { x: box.x + box.width * 0.4, y: box.y + box.height * 0.6 };
+    const send = (
+      type: "touchStart" | "touchMove" | "touchEnd",
+      share: number,
+    ) =>
+      touch.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints:
+          type === "touchEnd"
+            ? []
+            : [{ x: at.x + dx * share, y: at.y + dy * share }],
+      });
+    await send("touchStart", 0);
+    for (let index = 1; index <= 8; index++) await send("touchMove", index / 8);
+    await send("touchEnd", 1);
+  };
+  const top = () => page.evaluate(() => scrollY);
+  const before = await top();
+  await swipe(120, 6);
+  await chart.getByText("in this window").waitFor();
+  expect((await top()) === before, "choosing a window scrolled the page");
+  await chart.getByRole("button", { name: "Back to live" }).click();
+  await swipe(4, -160);
+  await page.waitForTimeout(300);
+  expect((await top()) > before + 60, "the page does not scroll on the chart");
+  await chart.getByText("in 12 minutes").waitFor();
+  await page.close();
+});
+
+await step("home: seven numbered boxes are left, on a phone too", async () => {
   for (const width of [320, 1440]) {
     const page = await open({ viewport: { width, height: 844 } });
     await page.goto(base);
     const numbers = await page
       .locator("[data-box]")
       .evaluateAll((all) => all.map((each) => each.textContent).join());
-    const all = Array.from({ length: 16 }, (_, index) => `Box ${index + 1}`);
-    expect(numbers === all.join(), `the boxes are ${numbers}`);
+    const left = Array.from({ length: 7 }, (_, index) => `Box ${index + 10}`);
+    expect(numbers === left.join(), `the boxes are ${numbers}`);
     const wide = await page.evaluate(
       () =>
         document.documentElement.scrollWidth -
