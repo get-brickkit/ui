@@ -140,9 +140,9 @@ describe("a draft", () => {
     expect(says(filled)).toEqual(["Add another"]);
     expect(says(addToDraft(operation, two, at("items")))).toEqual([
       "full",
-      "Remove items 1",
-      "Remove items 2",
-      "Remove items 3",
+      "Remove item 1 of items",
+      "Remove item 2 of items",
+      "Remove item 3 of items",
     ]);
   });
 });

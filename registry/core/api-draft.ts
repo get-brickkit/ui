@@ -715,7 +715,7 @@ function rowsOf(
               path: place.path,
               depth: depth + 1,
               says: `Remove item ${index + 1}`,
-              label: `Remove ${place.label}`,
+              label: `Remove item ${index + 1} of ${label}`,
             },
           ];
     }),
@@ -820,6 +820,22 @@ function handError(errors: ReadonlyMap<string, string>): string | null {
       typeof each === "number" ? each + 1 : each,
     );
     return words.length > 0 ? `${words.join(" ")}: ${message}` : message;
+  }
+  return null;
+}
+
+/** What the input of a row is called, after the name of the form. */
+export const inputId = (section: FormSection, index?: number): string =>
+  index === undefined ? section.id : `${section.id}-${index}`;
+
+/** The first input with something wrong in it, to go there. */
+export function firstWrong(sections: readonly FormSection[]): string | null {
+  for (const section of sections) {
+    if (section.json !== null && section.error) return inputId(section);
+    const index = section.rows.findIndex(
+      (row) => row.kind === "field" && row.error !== null,
+    );
+    if (index >= 0) return inputId(section, index);
   }
   return null;
 }

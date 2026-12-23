@@ -14,6 +14,7 @@ import type {
 import {
   DITHER_TOKENS,
   FRAMEWORKS,
+  NEEDS_DITHER_TOKENS,
   REGISTRIES,
   type CatalogItem,
   type Framework,
@@ -412,7 +413,7 @@ function coloursOf(items: readonly CatalogItem[]): CodeSample {
   const read = (file: string) =>
     readFileSync(join(CONTENT, "snippets", file), "utf8");
   const status = read("status-colours.css");
-  if (!items.some(({ name }) => name === "dither")) {
+  if (!items.some(({ name }) => NEEDS_DITHER_TOKENS.includes(name))) {
     return sample("index.css", status);
   }
   const textures = read("effect/textures.css");

@@ -14,7 +14,18 @@ import { cx, textBlockClass } from "../core/styles";
 import { argumentRows } from "../core/arguments";
 import { Button } from "./button";
 
-export function CopyButton({ text, label }: { text: string; label: string }) {
+const COPY_WORD = { idle: "Copy", copied: "Copied", failed: "Failed" };
+
+export function CopyButton({
+  text,
+  label,
+  word = false,
+}: {
+  text: string;
+  label: string;
+  /** Says "Copy" in place of the icon. */
+  word?: boolean;
+}) {
   const [result, setResult] = useState<"copied" | "failed" | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -35,8 +46,16 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
 
   return (
     <>
-      <Button variant="ghost" size="icon" aria-label={label} onClick={copy}>
-        {result === "copied" ? (
+      <Button
+        variant="ghost"
+        size={word ? "text" : "icon"}
+        className={word ? "min-w-12" : ""}
+        aria-label={label}
+        onClick={copy}
+      >
+        {word ? (
+          COPY_WORD[result ?? "idle"]
+        ) : result === "copied" ? (
           <Check aria-hidden="true" />
         ) : (
           <Copy aria-hidden="true" />

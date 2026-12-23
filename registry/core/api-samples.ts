@@ -6,6 +6,7 @@ import {
   headerParts,
   type RequestPart,
 } from "./api-request";
+import type { CodeKind } from "./api-styles";
 import { revealHidden, type JsonValue } from "./format";
 
 /*
@@ -22,7 +23,7 @@ export type SampleLanguage = (typeof LANGUAGES)[number][0];
 
 export type CodeToken = {
   text: string;
-  kind?: "keyword" | "string" | "name" | "number";
+  kind?: CodeKind;
   /** The field it comes from. */
   mark?: string;
 };
@@ -355,3 +356,17 @@ export function sampleTokens(
 /** The same as text, to copy. */
 export const sampleText = (tokens: readonly CodeToken[]): string =>
   tokens.map(({ text }) => text).join("");
+
+/** Tokens beside each other that come from the same field, together. */
+export function tokenRuns(
+  tokens: readonly CodeToken[],
+): Array<{ mark: string | null; tokens: CodeToken[] }> {
+  const runs: Array<{ mark: string | null; tokens: CodeToken[] }> = [];
+  for (const token of tokens) {
+    const mark = token.mark ?? null;
+    const last = runs.at(-1);
+    if (last && last.mark === mark) last.tokens.push(token);
+    else runs.push({ mark, tokens: [token] });
+  }
+  return runs;
+}

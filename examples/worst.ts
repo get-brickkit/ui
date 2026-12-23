@@ -19,6 +19,7 @@ import {
   type RunState,
   type ToolCall,
 } from "../registry/core/run-state";
+import { WORST_API } from "./worst-api";
 const T = 1_766_400_000_000;
 const UNBROKEN = "infrastructure_".repeat(27).slice(0, 400);
 const ARABIC = "إعادة نشر خدمة الدفع إلى الإصدار السابق";
@@ -243,6 +244,7 @@ const awkwardFilters = {
 const day = { from: T - 86_400_000, to: T };
 
 export const WORST: Record<string, Record<string, unknown>> = {
+  ...WORST_API,
   "traffic-chart": {
     "300 buckets": {
       buckets: bucketRequests(manyRequests(10_000), day, 288_000, [

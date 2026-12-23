@@ -15,7 +15,7 @@ export type DitherMask = {
 type Size = 4 | 8;
 
 /** The order in which the dots of a tile fill up, as an ordered dither has it. */
-function threshold(size: Size, x: number, y: number): number {
+export function threshold(size: Size, x: number, y: number): number {
   let rank = 0;
   for (let bit = 1; bit < size; bit *= 2) {
     const right = Math.floor(x / bit) % 2;

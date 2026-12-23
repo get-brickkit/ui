@@ -14,8 +14,8 @@ export type SchemaRow = {
   facts: string[];
   /** Null when there is nothing in it. */
   open: boolean | null;
-  /** It is one of several that the value above can be. */
-  alternative: boolean;
+  /** Set for one of several that the value above can be. */
+  alternative: "either" | "or" | null;
 };
 
 const LIMITS: ReadonlyArray<
@@ -54,29 +54,33 @@ export function schemaFacts(schema: ApiSchema): string[] {
   ].filter((fact) => fact !== null);
 }
 
+type Part = Pick<SchemaRow, "name" | "required" | "alternative"> & {
+  schema: ApiSchema;
+};
+
 /** What is inside: the fields, or the alternatives, of it or of its items. */
-function partsOf(schema: ApiSchema) {
+function partsOf(schema: ApiSchema): Part[] {
   // A list of lists of orders shows the fields of an order.
   let inner = schema;
   while (inner.type === "array" && inner.items) inner = inner.items;
   const { fields = [], others, alternatives = [] } = inner;
   return [
-    ...fields.map((field) => ({ ...field, alternative: false })),
+    ...fields.map((field) => ({ ...field, alternative: null })),
     ...(others && (others.type !== "any" || others.name)
       ? [
           {
             name: "any other name",
             required: false,
             schema: others,
-            alternative: false,
+            alternative: null,
           },
         ]
       : []),
-    ...alternatives.map((each) => ({
+    ...alternatives.map((each, index) => ({
       name: each.name ?? null,
       required: false,
       schema: each,
-      alternative: true,
+      alternative: index === 0 ? ("either" as const) : ("or" as const),
     })),
   ];
 }
@@ -94,12 +98,7 @@ export function schemaRows(
 ): SchemaRow[] {
   const rows: SchemaRow[] = [];
   const visit = (
-    {
-      name,
-      required,
-      schema: each,
-      alternative,
-    }: ReturnType<typeof partsOf>[number],
+    { name, required, schema: each, alternative }: Part,
     key: string,
     depth: number,
   ) => {
@@ -129,7 +128,7 @@ export function schemaRows(
   const parts = partsOf(schema);
   // An object is shown by its fields. A plain value is a row of its own.
   if (parts.length === 0) {
-    visit({ name: null, required: false, schema, alternative: false }, "0", 0);
+    visit({ name: null, required: false, schema, alternative: null }, "0", 0);
   }
   for (const [index, part] of parts.entries()) visit(part, String(index), 0);
   return rows;

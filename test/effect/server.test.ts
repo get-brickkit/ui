@@ -31,6 +31,8 @@ it.each(cases)("%s is drawn on a server", async (_, View, { props, shows }) => {
   const words = html
     .replaceAll(/<[^>]*>/g, "")
     .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&amp;", "&")
     .replaceAll(/\s+/g, " ");
   // The times wait for the reader's clock, so "held" does too.
   for (const each of shows.filter((text) => text !== "held")) {

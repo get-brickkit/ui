@@ -6,6 +6,7 @@ import {
   CATALOG,
   DITHER_TOKENS,
   FRAMEWORKS,
+  NEEDS_DITHER_TOKENS,
   PEERS,
   RANGES,
   REGISTRIES,
@@ -157,7 +158,7 @@ export function buildItem(
       content: contentOf(file, framework),
     })),
     ...(item.name === "brick-lib" ? { cssVars: STATUS_COLOURS } : {}),
-    ...(item.name === "dither" ? DITHER_TOKENS : {}),
+    ...(NEEDS_DITHER_TOKENS.includes(item.name) ? DITHER_TOKENS : {}),
   };
   registryItemSchema.parse(built);
   return built;

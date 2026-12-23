@@ -466,9 +466,8 @@ export function readEndpoints(document: unknown): ApiGroup[] {
   for (const [path, value] of Object.entries(ownObject(document, "paths"))) {
     const item = follow(document, value).value;
     if (!isObject(item)) continue;
-    for (const method of METHODS) {
-      const call = own(item, method);
-      if (!isObject(call)) continue;
+    for (const [method, call] of Object.entries(item)) {
+      if (!METHODS.includes(method) || !isObject(call)) continue;
       const endpoint = endpointOf(path, method, item, call);
       const title = text(list(own(call, "tags"))[0]);
       if (!title) loose.push(endpoint);
