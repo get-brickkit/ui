@@ -831,6 +831,7 @@ await step("effect: search, and a heading in the address", async () => {
   const page = await open();
   await page.goto(`${base}/docs/installation?framework=effect`);
   await page.getByText("exactOptionalPropertyTypes").waitFor();
+  await oneVersion(page);
   await page.keyboard.press("ControlOrMeta+k");
   await page
     .getByPlaceholder("Search the docs")
@@ -840,6 +841,7 @@ await step("effect: search, and a heading in the address", async () => {
   await page.goto(`${base}/docs/theming`);
   await page.goto(`${base}/docs/installation#${id}`);
   await page.getByText("exactOptionalPropertyTypes").waitFor();
+  await oneVersion(page);
   const top = async (heading: string) =>
     page
       .locator(`#${heading}`)
