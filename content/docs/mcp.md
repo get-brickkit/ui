@@ -28,11 +28,7 @@ Restart the client and ask it which items `@brick` has.
 
 ## What to ask for
 
-Say what the screen is for and where its data comes from. These work well because they name the item and the source of the events.
-
-- "Add `@brick/approval-card` and show it for every pending call of the run on this page."
-- "Add `@brick/agent-run-screen` to `/runs/$id`. The events come from `/api/runs/:id/events` as server-sent events."
-- "Add `@brick/eval-table` and fill it from `results.json`. The baseline is the last run on main."
+Say what the screen is for and where its data comes from. Name the component when you know it.
 
 ## Give it the docs
 

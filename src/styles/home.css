@@ -1,38 +1,49 @@
-/* The home page: a wall of panels between hairlines, and the closing line. */
+/* The home page: boxes between hairlines, which wait for their components. */
 
 @layer components {
   .wall {
-    --gutter: 1.5rem;
-    @apply grid grid-cols-12 tabular-nums;
+    @apply grid lg:grid-cols-12;
   }
   .wall > * {
-    --span: 4;
-    grid-column: span var(--span);
-    padding: 22px var(--gutter);
-    @apply min-w-0 border-r border-b border-border;
+    @apply min-w-0 border-b border-border lg:col-span-4 lg:border-r;
   }
   .wall > .hero {
-    --span: 5;
-    @apply flex flex-col pt-[34px] pb-7;
+    @apply flex flex-col px-5 pt-[34px] pb-7 sm:px-6 lg:col-span-5;
   }
-  .wall > [data-panel="metrics"] {
-    --span: 7;
-    @apply min-h-[540px];
+  .wall > [data-box="1"] {
+    @apply lg:col-span-7 lg:min-h-[540px];
   }
-  .wall > [data-panel="logs"] {
-    --span: 8;
+  .wall > [data-box="2"] {
+    @apply lg:col-span-8 lg:min-h-80;
   }
-  /* The last panel of a row touches the edge of the window. */
-  @media (width > 900px) {
-    .wall
-      > :is(
-        [data-panel="metrics"],
-        [data-panel="approval"],
-        [data-panel="trace"],
-        [data-panel="uptime"]
-      ) {
-      @apply border-r-0;
-    }
+  /* The last box of a row touches the edge of the window. */
+  .wall > :is([data-box="1"], [data-box="3"], [data-box="6"], [data-box="9"]) {
+    @apply lg:border-r-0;
+  }
+
+  .box {
+    @apply grid min-h-60 min-w-0 p-4;
+  }
+  .box > span {
+    @apply grid place-items-center border border-dashed border-muted-foreground/40 font-mono text-sm text-muted-foreground;
+  }
+  .section > .box {
+    @apply min-h-[30rem] border-t border-border;
+  }
+  .split > .box {
+    @apply border-t-0;
+  }
+  .boxes {
+    @apply grid border-t border-border lg:grid-cols-2;
+  }
+  .boxes > .box {
+    @apply min-h-96 border-border not-first:border-t;
+  }
+  .boxes > [data-box="10"] {
+    @apply lg:col-span-2 lg:min-h-[34rem];
+  }
+  .boxes > [data-box="12"] {
+    @apply lg:border-l;
   }
 
   .hero h1 {
@@ -55,289 +66,6 @@
   .start .go:hover::after {
     @apply translate-x-0.5;
   }
-  .command {
-    @apply flex min-h-[46px] w-full cursor-pointer items-center justify-between gap-3 rounded-[4px] border border-border px-4 py-2 text-left font-mono text-[13px] leading-5 transition-colors hover:border-muted-foreground;
-  }
-  .command > span {
-    @apply shrink-0 font-sans font-medium text-muted-foreground;
-  }
-
-  /* A panel */
-  .panel {
-    @apply flex min-w-0 flex-col gap-3 text-[13px] leading-normal transition-[background-color] duration-500 motion-reduce:transition-none;
-  }
-  .panel[data-marked][data-tone="bad"] {
-    background: var(--tint-bad);
-  }
-  .panel[data-marked][data-tone="waiting"] {
-    background: var(--tint-waiting);
-  }
-  .panel :is(header, footer) {
-    @apply flex items-center justify-between gap-3;
-  }
-  .panel h2 {
-    @apply font-medium;
-  }
-  .panel footer {
-    @apply mt-auto text-xs text-muted-foreground;
-  }
-  .panel .aside {
-    @apply text-muted-foreground;
-  }
-  .panel [data-tone="good"] {
-    @apply text-brick-good;
-  }
-  .panel [data-tone="waiting"] {
-    @apply text-brick-waiting;
-  }
-  .panel [data-tone="bad"] {
-    @apply text-destructive;
-  }
-  .panel header .state {
-    @apply font-medium;
-  }
-  .act {
-    @apply cursor-pointer bg-muted px-2.5 py-[5px] text-xs font-medium text-foreground transition-colors;
-  }
-  .act:not([aria-disabled="true"]):hover {
-    @apply bg-foreground text-background;
-  }
-  .act[aria-disabled="true"] {
-    @apply cursor-default opacity-45;
-  }
-
-  /* Checkout errors */
-  [data-panel="metrics"] {
-    --tone: var(--brick-good);
-  }
-  [data-panel="metrics"][data-tone="waiting"] {
-    --tone: var(--brick-waiting);
-  }
-  [data-panel="metrics"][data-tone="bad"] {
-    --tone: var(--destructive);
-  }
-  /* As tall as the title beside it, so the button adds no height. */
-  .panel .live {
-    @apply -my-1 flex items-center gap-4;
-  }
-  .live .act {
-    @apply w-14;
-  }
-  .figure {
-    font-size: clamp(90px, 12vw, 176px);
-    padding: 14px 0 6px;
-    @apply leading-[0.8] font-medium tracking-[-0.05em] whitespace-nowrap transition-colors duration-400 motion-reduce:transition-none;
-  }
-  [data-tone="bad"] > .figure {
-    @apply text-destructive;
-  }
-  .figure span {
-    @apply ml-0.5 text-[0.5em] text-muted-foreground;
-  }
-  [data-panel="metrics"] svg {
-    @apply block min-h-[170px] w-full flex-1;
-  }
-  [data-panel="metrics"] svg * {
-    vector-effect: non-scaling-stroke;
-  }
-  [data-panel="metrics"] .line {
-    fill: none;
-    stroke: var(--tone);
-    stroke-width: 2;
-  }
-  [data-panel="metrics"] .area {
-    fill: var(--tone);
-    opacity: 0.12;
-  }
-  [data-panel="metrics"] line {
-    stroke: var(--muted-foreground);
-    stroke-dasharray: 3 3;
-  }
-
-  /* Live logs */
-  .held {
-    @apply ml-auto text-xs text-muted-foreground max-sm:hidden;
-  }
-  .pick {
-    @apply flex gap-0.5;
-  }
-  .pick button {
-    @apply cursor-pointer px-[9px] py-[3px] text-xs text-muted-foreground transition-colors hover:text-foreground;
-  }
-  .pick button[aria-pressed="true"] {
-    @apply bg-muted text-foreground;
-  }
-  .lines {
-    /* Room for all nine, so a filter with fewer does not move the page. */
-    @apply flex min-h-[229px] flex-1 flex-col justify-end overflow-hidden font-mono text-xs leading-[1.2];
-  }
-  .lines li {
-    grid-template-columns: 62px 42px 68px minmax(0, 1fr);
-    @apply grid gap-2.5 py-[5.5px] text-muted-foreground;
-  }
-  .lines li:only-child:not([data-level]) {
-    @apply block;
-  }
-  .lines em {
-    @apply not-italic;
-  }
-  .lines p {
-    @apply truncate text-foreground;
-  }
-  .lines [data-level="error"] :is(em, p) {
-    @apply text-destructive;
-  }
-  .lines [data-level="warn"] em {
-    @apply text-brick-waiting;
-  }
-
-  /* Roll back checkout */
-  .panel .note {
-    @apply min-h-[3em] text-pretty text-muted-foreground;
-  }
-  .panel dl {
-    @apply grid gap-[7px] text-xs;
-  }
-  .panel dl div {
-    @apply grid grid-cols-[88px_1fr];
-  }
-  .panel dt {
-    @apply text-muted-foreground;
-  }
-  .panel dd {
-    @apply font-mono;
-  }
-  .panel .more {
-    @apply mt-1 self-start text-xs text-muted-foreground underline decoration-muted-foreground/50 underline-offset-4 transition-colors hover:text-foreground;
-  }
-  .answers {
-    @apply mt-auto grid grid-cols-2 gap-2 pt-2;
-  }
-  .answers button {
-    @apply h-[38px] cursor-pointer bg-muted font-medium transition-[background-color,opacity,scale] duration-150 active:scale-[0.98] motion-reduce:transition-none pointer-coarse:h-11;
-  }
-  .answers button:not([aria-disabled="true"]):hover {
-    @apply bg-foreground text-background;
-  }
-  .answers .yes {
-    @apply bg-signal text-primary-foreground;
-  }
-  .answers button[aria-disabled="true"] {
-    @apply cursor-default opacity-40 active:scale-100;
-  }
-  .answers .yes[aria-disabled="true"] {
-    @apply bg-foreground text-background;
-  }
-
-  /* Production */
-  .versions {
-    @apply flex items-center gap-2.5;
-  }
-  .versions code {
-    @apply font-mono;
-  }
-  .versions span[aria-hidden] {
-    @apply h-px flex-1 bg-border;
-  }
-  .instances {
-    @apply grid min-h-[86px] flex-1 grid-cols-6 gap-1.5;
-  }
-  .panel i {
-    @apply bg-muted transition-colors duration-300 motion-reduce:transition-none;
-  }
-  .instances [data-is="new"] {
-    background: var(--fill-waiting);
-  }
-  .panel :is([data-is="bad"], [data-is="failed"], [data-is="down"]) {
-    background: var(--fill-bad);
-  }
-
-  /* send-receipt */
-  .jobs {
-    @apply grid grid-cols-20 gap-1;
-  }
-  .jobs i {
-    @apply aspect-square;
-  }
-  .panel [data-is="running"] {
-    background: var(--data);
-  }
-  .panel [data-is="waiting"] {
-    background: color-mix(in srgb, var(--data) 32%, var(--muted));
-  }
-  .panel .key {
-    @apply justify-start gap-3.5;
-  }
-  .key span {
-    @apply flex items-center gap-1.5;
-  }
-  .key i {
-    @apply size-2;
-  }
-
-  /* POST /orders */
-  .spans {
-    @apply grid gap-[7px] text-xs text-muted-foreground;
-  }
-  .spans li {
-    @apply grid grid-cols-[88px_minmax(0,1fr)_60px] items-center;
-  }
-  .spans li > :last-child {
-    @apply text-right;
-  }
-  .spans i {
-    background: var(--data);
-    @apply block h-3.5 transition-[width,margin,background-color] duration-400;
-  }
-  .spans [data-failed] i {
-    background: var(--fill-bad);
-  }
-
-  /* Services */
-  .panel table {
-    @apply -mt-0.5 w-full border-collapse text-left;
-  }
-  .panel tbody :is(th, td) {
-    @apply py-1.5 font-normal;
-  }
-  .panel tbody tr + tr {
-    @apply border-t border-border;
-  }
-  .panel :is(th, td) {
-    @apply w-[36%];
-  }
-  .panel td:last-child {
-    @apply w-auto text-right text-muted-foreground;
-  }
-
-  /* Audit log */
-  .entries {
-    @apply grid gap-[9px];
-  }
-  .entries li {
-    @apply flex justify-between gap-3 text-muted-foreground;
-  }
-  .entries b {
-    @apply font-medium text-foreground;
-  }
-  .entries time {
-    @apply font-mono text-xs leading-[19.5px];
-  }
-
-  /* Uptime */
-  .checks {
-    @apply flex h-11 gap-0.5;
-  }
-  .checks i {
-    @apply flex-1;
-  }
-  .panel [data-is="ok"] {
-    background: var(--fill-good);
-  }
-  .panel [data-is="slow"] {
-    background: var(--fill-waiting);
-  }
-
   /* The sections under the wall. Each lies between two lines. */
   .section {
     @apply border-b border-border;
@@ -356,53 +84,7 @@
     @apply max-w-[32em] text-base text-pretty text-muted-foreground lg:col-span-5 lg:col-start-8 lg:pl-6;
   }
 
-  /* Components */
-  .exhibit {
-    @apply flex min-w-0 flex-col border-t border-border;
-  }
-  .caption {
-    @apply flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border px-4 text-[13px];
-  }
-  .caption a {
-    @apply font-medium underline decoration-transparent underline-offset-4 transition-colors hover:decoration-current;
-  }
-  /* The item keeps its own frame, one pixel out of sight. */
-  .flush {
-    @apply min-w-0 flex-1 overflow-clip;
-  }
-  .flush > div {
-    @apply -m-px;
-  }
-  .pair {
-    @apply grid lg:grid-cols-2;
-  }
-  .pair > * + * {
-    @apply lg:border-l;
-  }
-  .index {
-    @apply grid border-t border-border lg:grid-cols-12;
-  }
-  .index h3 {
-    @apply px-5 pt-6 text-[13px] font-medium text-muted-foreground sm:px-6 lg:col-span-4 lg:pt-[23px];
-  }
-  .index ul {
-    @apply lg:col-span-8 lg:border-l lg:border-border;
-  }
-  .index li + li {
-    @apply border-t border-border;
-  }
-  .index a {
-    @apply grid gap-x-6 gap-y-1 px-5 py-5 transition-colors hover:bg-muted sm:px-6 md:grid-cols-[13rem_minmax(0,1fr)];
-  }
-  .index b {
-    @apply text-lg leading-6 font-medium tracking-[-0.02em];
-  }
-  .index span {
-    @apply max-w-[60ch] text-sm leading-6 text-pretty text-muted-foreground;
-  }
-
-  /* Your theme */
-  .theme {
+  .split {
     @apply grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)];
   }
   /* A heading beside the thing it is about, with its controls at the foot. */
@@ -412,68 +94,6 @@
   .words > p {
     @apply mt-5 max-w-[30em] text-base text-pretty text-muted-foreground;
   }
-  .theme form {
-    @apply mt-auto flex flex-wrap gap-x-12 gap-y-8 pt-14;
-  }
-  .theme :is(legend, label[for]) {
-    @apply mb-3 block text-[13px] font-medium;
-  }
-  .theme fieldset {
-    @apply basis-full;
-  }
-  .swatches {
-    @apply flex flex-wrap gap-x-5;
-  }
-  .swatches label {
-    @apply flex cursor-pointer items-center gap-2 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground has-checked:text-foreground;
-  }
-  .swatches i {
-    @apply size-5 border border-border bg-clip-content p-0.5 transition-colors;
-  }
-  .swatches label:has(:checked) i {
-    @apply border-foreground;
-  }
-  .swatches label:has(:focus-visible) {
-    @apply outline-2 outline-offset-2 outline-ring;
-  }
-  .slider {
-    @apply flex w-64 max-w-full items-center gap-4;
-  }
-  .slider input {
-    @apply h-6 min-w-0 flex-1 cursor-pointer appearance-none bg-transparent;
-  }
-  .slider input::-webkit-slider-runnable-track {
-    @apply h-px bg-muted-foreground;
-  }
-  .slider input::-moz-range-track {
-    @apply h-px bg-muted-foreground;
-  }
-  .slider input::-webkit-slider-thumb {
-    @apply -mt-2 size-[17px] appearance-none bg-signal;
-  }
-  .slider input::-moz-range-thumb {
-    @apply size-[17px] rounded-none border-0 bg-signal;
-  }
-  .slider output {
-    @apply w-18 text-right font-mono text-xs text-muted-foreground tabular-nums;
-  }
-  .stage-stock {
-    @apply relative flex min-h-[32rem] items-center justify-center bg-background px-4 py-12 text-foreground transition-colors duration-200 motion-reduce:transition-none sm:px-10;
-  }
-  .stage-stock > div {
-    @apply w-full max-w-[27rem];
-  }
-  .stage-stock > .act {
-    @apply absolute right-4 bottom-4;
-  }
-  .theme .caption {
-    @apply border-t font-mono text-xs text-muted-foreground;
-  }
-  .theme pre {
-    @apply grid gap-6 overflow-x-auto px-4 py-5 font-mono text-[13px] leading-6 -outline-offset-2 sm:grid-cols-2;
-  }
-
-  /* The network */
   .statement {
     @apply px-5 pt-20 pb-12 sm:px-6 lg:pt-28 lg:pb-16;
   }
@@ -481,116 +101,6 @@
     font-size: clamp(36px, 6.6vw, 104px);
     @apply max-w-[12em] leading-[0.95] font-medium tracking-[-0.05em] text-balance;
   }
-  .statement + .caption {
-    @apply h-auto min-h-12 border-t py-2;
-  }
-  .events {
-    @apply grid grid-cols-4 border-b border-border tabular-nums sm:grid-cols-8 xl:grid-cols-16;
-  }
-  .events li {
-    /* Lines between the cells and none around the strip. */
-    @apply -mt-px -ml-px flex h-16 min-w-0 flex-col justify-between border-t border-l border-border px-2.5 py-2 text-muted-foreground transition-colors duration-200 motion-reduce:transition-none sm:h-24;
-  }
-  .events {
-    @apply overflow-clip;
-  }
-  .events b {
-    @apply font-mono text-lg leading-none font-normal;
-  }
-  .events span {
-    @apply truncate text-[11px] leading-none;
-  }
-  .events [data-is="applied"] {
-    background: var(--data);
-    @apply border-background text-background;
-  }
-  .events [data-is="held"] {
-    background: var(--fill-waiting);
-    @apply border-background text-[#1f1200];
-  }
-  .events [data-is="missing"] {
-    @apply text-destructive outline-1 -outline-offset-4 outline-destructive outline-dashed;
-  }
-  .arrival {
-    @apply grid lg:grid-cols-2;
-  }
-  .arrival > div {
-    @apply flex min-w-0 flex-col justify-between gap-8 px-5 py-8 sm:px-6;
-  }
-  .says {
-    font-size: clamp(22px, 2.2vw, 32px);
-    @apply min-h-[4.8em] max-w-[20em] leading-[1.2] font-medium tracking-[-0.03em] text-pretty tabular-nums sm:min-h-[3.6em];
-  }
-  .arrival .more {
-    @apply text-sm text-muted-foreground underline decoration-muted-foreground/50 underline-offset-4 transition-colors hover:text-foreground;
-  }
-  .arrival .arrives {
-    /* Room for the finished call, so nothing moves while it fills. */
-    @apply min-h-[36rem] justify-start max-lg:border-t max-lg:border-border lg:border-l lg:border-border;
-  }
-
-  /* The code is yours */
-  .yours {
-    @apply grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)];
-  }
-  .words > .install {
-    @apply mt-auto max-w-[440px] pt-14;
-  }
-  .files {
-    @apply grid min-w-0 md:grid-cols-[17rem_minmax(0,1fr)];
-  }
-  .tree {
-    @apply border-border py-3 font-mono text-xs max-md:max-h-64 max-md:overflow-y-auto max-md:border-b md:border-r;
-  }
-  .tree ul ul {
-    @apply pl-4;
-  }
-  .tree li > span {
-    @apply block px-4 py-1.5 text-muted-foreground;
-  }
-  .tree button {
-    @apply flex w-full cursor-pointer justify-between gap-3 px-4 py-1.5 text-left transition-colors -outline-offset-2 hover:bg-muted;
-  }
-  .tree button[aria-pressed="true"] {
-    @apply bg-muted text-signal-ink;
-  }
-  .tree button span {
-    @apply text-muted-foreground tabular-nums;
-  }
-  .files .code-block {
-    @apply rounded-none border-0;
-  }
-  .files .code-block pre {
-    @apply h-[26rem] overflow-auto lg:h-[40rem];
-  }
-
-  /* Your coding agent */
-  .steps {
-    @apply grid border-t border-border md:grid-cols-2 xl:grid-cols-4;
-  }
-  .steps > li {
-    /* Lines between the steps and none around them. */
-    @apply -mr-px -mb-px flex min-w-0 flex-col border-r border-b border-border;
-  }
-  .steps {
-    @apply overflow-clip;
-  }
-  .steps > li > h3 {
-    @apply px-5 font-medium sm:px-6;
-  }
-  .steps > li > div {
-    @apply min-w-0 flex-1 px-5 py-6 sm:px-6;
-  }
-  .request {
-    @apply text-2xl leading-[1.25] font-medium tracking-[-0.025em] text-pretty;
-  }
-  .steps li > div > pre {
-    @apply max-h-[34rem] overflow-auto font-mono text-xs leading-6 whitespace-pre-wrap text-muted-foreground [overflow-wrap:anywhere];
-  }
-  .steps pre b {
-    @apply font-normal text-foreground;
-  }
-
   /* Questions */
   .questions {
     @apply grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)];
@@ -648,115 +158,5 @@
   }
   .closing .start {
     @apply mt-12 max-w-[56rem] md:flex-row md:*:flex-1;
-  }
-
-  /* Two panels to a row, with the wide ones on their own. */
-  @media (width <= 900px) {
-    .wall > * {
-      --span: 6;
-    }
-    .wall
-      > :is(
-        .hero,
-        [data-panel="metrics"],
-        [data-panel="logs"],
-        [data-panel="uptime"]
-      ) {
-      --span: 12;
-      @apply border-r-0;
-    }
-    .wall
-      > :is([data-panel="deploy"], [data-panel="trace"], [data-panel="audit"]) {
-      @apply border-r-0;
-    }
-    .wall > [data-panel="metrics"] {
-      @apply min-h-[380px];
-    }
-  }
-  @media (width < 640px) {
-    .wall {
-      --gutter: 1.25rem;
-    }
-    .wall > * {
-      --span: 12;
-      @apply border-r-0;
-    }
-    /* The sections under the wall. Each lies between two lines. */
-    .section {
-      @apply border-b border-border;
-    }
-    .section h2 {
-      font-size: clamp(30px, 4.1vw, 60px);
-      @apply leading-none font-medium tracking-[-0.045em] text-balance;
-    }
-    .opening {
-      @apply grid items-end gap-x-6 gap-y-5 px-5 pt-20 pb-10 sm:px-6 lg:grid-cols-12 lg:pt-28 lg:pb-12;
-    }
-    .opening h2 {
-      @apply lg:col-span-7;
-    }
-    .opening > p {
-      @apply max-w-[32em] text-base text-pretty text-muted-foreground lg:col-span-5 lg:col-start-8 lg:pl-6;
-    }
-
-    /* Components */
-    .exhibit {
-      @apply flex min-w-0 flex-col border-t border-border;
-    }
-    .caption {
-      @apply flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border px-5 text-[13px] sm:px-6;
-    }
-    .caption a {
-      @apply font-medium underline decoration-transparent underline-offset-4 transition-colors hover:decoration-current;
-    }
-    /* The item keeps its own frame, one pixel out of sight. */
-    .flush {
-      @apply min-w-0 flex-1 overflow-clip;
-    }
-    .flush > div {
-      @apply -m-px;
-    }
-    .pair {
-      @apply grid lg:grid-cols-2;
-    }
-    .pair > * + * {
-      @apply lg:border-l;
-    }
-    .index {
-      @apply grid border-t border-border lg:grid-cols-12;
-    }
-    .index h3 {
-      @apply px-5 pt-6 text-[13px] font-medium text-muted-foreground sm:px-6 lg:col-span-4 lg:pt-[23px];
-    }
-    .index ul {
-      @apply lg:col-span-8 lg:border-l lg:border-border;
-    }
-    .index li + li {
-      @apply border-t border-border;
-    }
-    .index a {
-      @apply grid gap-x-6 gap-y-1 px-5 py-5 transition-colors hover:bg-muted sm:px-6 md:grid-cols-[13rem_minmax(0,1fr)];
-    }
-    .index b {
-      @apply text-lg leading-6 font-medium tracking-[-0.02em];
-    }
-    .index span {
-      @apply max-w-[60ch] text-sm leading-6 text-pretty text-muted-foreground;
-    }
-
-    .command {
-      @apply px-3 text-[11px];
-    }
-    .lines li {
-      @apply grid-cols-[auto_42px_minmax(0,1fr)];
-    }
-    .lines li > span {
-      @apply hidden;
-    }
-  }
-  @media (width < 360px) {
-    .panel time span {
-      @apply hidden;
-    }
   }
 }

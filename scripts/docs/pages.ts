@@ -1,13 +1,7 @@
 import { CATALOG, GROUPS, type CatalogItem, type Group } from "../catalog";
 
 /** Guides in the order of the sidebar. Each is content/docs/<name>.md. */
-export const GUIDES = [
-  "installation",
-  "event-stream",
-  "resilience",
-  "theming",
-  "mcp",
-];
+export const GUIDES = ["installation", "theming", "mcp"];
 
 export type PageSource = {
   path: string;
@@ -33,12 +27,17 @@ export const PAGES: PageSource[] = [
     group: "Guides",
     item: null,
   })),
-  {
-    path: COMPONENTS_PATH,
-    file: "docs/components.md",
-    group: "Components",
-    item: null,
-  },
+  // The gallery, once there is something in it.
+  ...(CATALOG.some((item) => item.group)
+    ? [
+        {
+          path: COMPONENTS_PATH,
+          file: "docs/components.md",
+          group: "Components",
+          item: null,
+        },
+      ]
+    : []),
   ...itemsByGroup.flatMap(({ title, items }) =>
     items.map((item) => ({
       path: `${COMPONENTS_PATH}/${item.name}`,

@@ -6,5 +6,5 @@ export const site = {
   repo: "https://github.com/get-brickkit/ui",
   title: "Brick UI: React components for the screens you open at 3am",
   description:
-    "React components for internal tools, installed with the shadcn CLI: approvals, run timelines, tool calls, eval tables and an MCP inspector. Open source, and the code is yours to change.",
+    "React components for observability, devops and internal tools, installed with the shadcn CLI. Open source, and the code is yours to change.",
 };

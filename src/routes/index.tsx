@@ -1,40 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CopyCommand } from "@/components/copy-command";
-import { near } from "@/home/near";
+import type { ReactNode } from "react";
+import { Box } from "@/home/box";
 import { Questions } from "@/home/questions";
-import { Wall } from "@/home/wall";
-import { commandLine, packageManager } from "@/lib/choice";
 import { seo } from "@/lib/seo";
 import { site } from "@/lib/site";
 
-const Components = near(
-  () => import("@/home/components").then((module) => module.Components),
-  "120rem",
-);
-const Theme = near(
-  () => import("@/home/theme").then((module) => module.Theme),
-  "56rem",
-);
-const Network = near(
-  () => import("@/home/network").then((module) => module.Network),
-  "60rem",
-);
-const Yours = near(
-  () => import("@/home/yours").then((module) => module.Yours),
-  "44rem",
-);
-const Agent = near(
-  () => import("@/home/agent").then((module) => module.Agent),
-  "52rem",
-);
-const SECTIONS = [Components, Theme, Network, Yours, Agent];
-
 export const Route = createFileRoute("/")({
-  loader: async () => {
-    if (import.meta.env.SSR) {
-      await Promise.all(SECTIONS.map((section) => section.preload()));
-    }
-  },
   head: () =>
     seo({ title: site.title, description: site.description, path: "/" }),
   component: Home,
@@ -43,39 +14,103 @@ export const Route = createFileRoute("/")({
 function Home() {
   return (
     <main id="content" className="flex-1">
-      <Wall>
-        <h1>React components for the screens you open at 3am</h1>
-        <p>
-          Approvals, run timelines, tool calls, evals and MCP. Open source,
-          installed with the shadcn CLI, and the code is yours to change.
-        </p>
-        <Start />
-      </Wall>
-      <Components />
-      <Theme />
-      <Network />
-      <Yours />
-      <Agent />
+      <div className="wall">
+        <div className="hero">
+          <h1>React components for the screens you open at 3am</h1>
+          <p>
+            For observability, devops and internal tools. Open source, installed
+            with the shadcn CLI, and the code is yours to change.
+          </p>
+          <Start />
+        </div>
+        {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((number) => (
+          <Box key={number} number={number} />
+        ))}
+      </div>
+
+      <section className="section" aria-labelledby="components">
+        <Opening id="components" title="The components" />
+        <div className="boxes">
+          <Box number={10} />
+          <Box number={11} />
+          <Box number={12} />
+        </div>
+      </section>
+
+      <section className="section split" aria-labelledby="theme">
+        <div className="words">
+          <h2 id="theme">It already looks like your app</h2>
+          <p>
+            A component brings no theme. It reads the shadcn variables in your
+            stylesheet, so change those and it follows.
+          </p>
+        </div>
+        <Box number={13} />
+      </section>
+
+      <section className="section" aria-labelledby="network">
+        <div className="statement">
+          <h2 id="network">It keeps working when the network does not</h2>
+        </div>
+        <Box number={14} />
+      </section>
+
+      <section className="section split" aria-labelledby="yours">
+        <div className="words">
+          <h2 id="yours">The code is yours</h2>
+          <p>
+            The command copies the files into your project. There is no Brick UI
+            package behind them, so you read and change them like the rest of
+            your app.
+          </p>
+        </div>
+        <Box number={15} />
+      </section>
+
+      <section className="section" aria-labelledby="agent">
+        <Opening id="agent" title="Or have your agent add it">
+          The shadcn MCP server reads this registry, so a coding agent can
+          search it and install from it. The{" "}
+          <Link to="/docs/$" params={{ _splat: "mcp" }} className="link">
+            guide
+          </Link>{" "}
+          has the setup.
+        </Opening>
+        <Box number={16} />
+      </section>
+
       <Questions />
       <section className="statement closing" aria-labelledby="closing">
-        <h2 id="closing">One command, and the approval card is in your app</h2>
+        <h2 id="closing">Copy it, change it, ship it</h2>
         <Start />
       </section>
     </main>
   );
 }
 
-/** The two ways in: look around, or take the first component. */
+function Opening({
+  id,
+  title,
+  children,
+}: {
+  id: string;
+  title: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="opening">
+      <h2 id={id}>{title}</h2>
+      {children ? <p>{children}</p> : null}
+    </div>
+  );
+}
+
 function Start() {
-  const manager = packageManager.use();
   return (
     <div className="start">
-      <Link to="/docs/$" params={{ _splat: "components" }} className="go">
-        Browse components
+      <Link to="/docs/$" params={{ _splat: "installation" }} className="go">
+        Read the docs
       </Link>
-      <CopyCommand
-        command={commandLine(manager, "shadcn", "add @brick/approval-card")}
-      />
     </div>
   );
 }

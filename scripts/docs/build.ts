@@ -110,13 +110,6 @@ async function expand(line: string): Promise<Part[]> {
         },
       ];
     }
-    case "demo":
-      return [
-        {
-          block: { type: "demo" },
-          markdown: `The page has an agent run whose connection you can break: ${url("/docs/resilience")}`,
-        },
-      ];
     case "install":
       return [
         {
@@ -408,14 +401,6 @@ export async function buildDocs(): Promise<{
     else nav.push({ title: source.group, pages: [links[index]!] });
   }
   generated.set("nav.json", JSON.stringify(nav));
-  generated.set(
-    "catalog.json",
-    JSON.stringify(
-      itemsByGroup
-        .filter(({ items }) => items.length > 0)
-        .map(({ title, items }) => ({ title, items: items.map(cardOf) })),
-    ),
-  );
   served.set("search.json", JSON.stringify(search));
 
   // The Manual tab loads this when it is opened.
@@ -427,25 +412,6 @@ export async function buildDocs(): Promise<{
     }
   }
   served.set("source.json", JSON.stringify(files));
-
-  // What one command adds to a project, for the tree on the home page.
-  const card = CATALOG.find((item) => item.name === "approval-card")!;
-  const added = withNeeds(card)
-    .flatMap((item) => buildItem(item).files)
-    .map((file) => file.target.replace("@components/", ""))
-    .toSorted();
-  for (const path of added) {
-    generated.set(`added/${path}.json`, JSON.stringify(files[path]));
-  }
-  generated.set(
-    "added.json",
-    JSON.stringify(
-      added.map((path) => ({
-        path,
-        lines: files[path]!.text.trimEnd().split("\n").length,
-      })),
-    ),
-  );
 
   served.set(
     "sitemap.xml",
@@ -463,7 +429,7 @@ ${["/", ...PAGES.map((page) => page.path)].map((path) => `  <url><loc>${url(path
     "llms.txt",
     `# Brick UI
 
-> Screens for teams that build internal tools, as a shadcn registry for React. They end in the right state after retries, partial streams, dropped connections and page refreshes.
+> React components for observability, devops and internal tools, as a shadcn registry.
 
 ${nav
   .map(

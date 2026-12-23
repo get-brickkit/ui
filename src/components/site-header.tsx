@@ -21,6 +21,8 @@ function LogoMark() {
   );
 }
 
+const hasComponents = nav.some((group) => group.title === "Components");
+
 export function SiteHeader() {
   const pathname = useLocation({ select: (location) => location.pathname });
   const inDocs = /^\/docs(\/|$)/.test(pathname);
@@ -38,13 +40,15 @@ export function SiteHeader() {
         </span>
       </Link>
       <nav aria-label="Main">
-        <Link
-          to="/docs/$"
-          params={{ _splat: "components" }}
-          data-current={inComponents || undefined}
-        >
-          Components
-        </Link>
+        {hasComponents ? (
+          <Link
+            to="/docs/$"
+            params={{ _splat: "components" }}
+            data-current={inComponents || undefined}
+          >
+            Components
+          </Link>
+        ) : null}
         <Link
           to="/docs/$"
           params={{ _splat: "installation" }}

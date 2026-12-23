@@ -16,8 +16,7 @@ const QUESTIONS: Array<[question: string, answer: ReactNode]> = [
     "Do I need shadcn?",
     <>
       You need its CLI and a <code>components.json</code>, which the CLI writes
-      for you. You do not need any of its components. If you prefer to copy the
-      files by hand, every component page has them under Manual.
+      for you. You do not need any of its components.
     </>,
   ],
   [
@@ -46,10 +45,7 @@ const QUESTIONS: Array<[question: string, answer: ReactNode]> = [
   [
     "Does it work with my backend?",
     <>
-      Yes. The components take plain props. To follow a live run, you give{" "}
-      <code>useAgentRun</code> one function that opens a stream of numbered
-      events. Server-sent events, a WebSocket and polling all work.{" "}
-      {doc("event-stream", "Event stream")} shows a server for it.
+      Yes. The components take plain props, so the data can come from anywhere.
     </>,
   ],
 ];

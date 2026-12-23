@@ -14,7 +14,7 @@ import { chromium, type Page } from "playwright";
 import type { ItemState } from "../examples/define";
 import { WORST } from "../examples/worst";
 import { CATALOG } from "./catalog";
-import { exampleOf } from "./docs/samples";
+import { exampleOf, hasExample } from "./docs/samples";
 import { ROOT } from "./registry";
 import { serveStatic } from "./static-server";
 
@@ -88,7 +88,7 @@ async function expectState(
 }
 
 const examples = await Promise.all(
-  CATALOG.filter((item) => item.group).map(
+  CATALOG.filter(hasExample).map(
     async ({ name }) => [name, (await exampleOf(name)).states] as const,
   ),
 );

@@ -19,7 +19,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CATALOG } from "./catalog";
-import { samplesOf } from "./docs/samples";
+import { hasExample, samplesOf } from "./docs/samples";
 import { buildRegistry, ROOT } from "./registry";
 
 const keep = process.argv.includes("--keep");
@@ -79,7 +79,7 @@ try {
   }
 
   let shown = 0;
-  for (const item of CATALOG.filter((each) => each.group)) {
+  for (const item of CATALOG.filter(hasExample)) {
     for (const [state, code] of await samplesOf(item.name)) {
       mkdirSync(join(app, "src/examples", item.name), { recursive: true });
       writeFileSync(join(app, "src/examples", item.name, `${state}.tsx`), code);

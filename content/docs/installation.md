@@ -19,17 +19,13 @@ Tell the CLI where the items are. This adds an entry to `registries` in `compone
 
 ::shadcn registry add @brick=https://ui.brickkit.dev/r/{name}.json
 
-## Add your first item
+## Add a component
 
-::shadcn add @brick/approval-card
+Put the name of the component after `@brick/`.
+
+::shadcn add @brick/name
 
 The files go to `brick/` in your components folder. Code that has nothing to do with React is in `brick/core/`.
-
-::code first-item.tsx approve-deploy.tsx
-
-Press Approve twice. The card sends one decision, and offers to send it again if the request fails.
-
-The card stays pending after you approve it. That is on purpose. It shows what the run says, and nothing here sends the event that settles it. [Connect your event stream](/docs/event-stream) to see it change.
 
 ## Add it to an existing project
 
@@ -43,6 +39,6 @@ If your project has a content security policy, read what [UI SDK needs from it](
 
 Your copy does not update by itself. Ask the CLI what changed since you copied it, and take the parts you want.
 
-::shadcn add @brick/approval-card --diff
+::shadcn add @brick/name --diff
 
 To take the new version as it is, run the command with `--overwrite`. That drops the changes you made to those files.

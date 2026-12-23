@@ -2,10 +2,16 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { format } from "oxfmt";
 import type { Example } from "../../examples/define";
+import type { CatalogItem } from "../catalog";
 import { ROOT } from "../registry";
 
+const fileOf = (item: string) => join(ROOT, "examples", `${item}.tsx`);
+
+/** True for a component, and false for a part that others are made of. */
+export const hasExample = ({ name }: CatalogItem) => existsSync(fileOf(name));
+
 export async function exampleOf(item: string): Promise<Example<unknown>> {
-  const file = join(ROOT, "examples", `${item}.tsx`);
+  const file = fileOf(item);
   if (!existsSync(file)) {
     throw new Error(`${item} has a page, so it needs examples/${item}.tsx.`);
   }

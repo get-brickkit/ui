@@ -1,6 +1,7 @@
 /*
  * Everything the registry serves. An item with a `group` also has a page, a
  * card in the gallery and a place in the sidebar, in the order of this file.
+ * No item has one yet: the site gets its components from the coming list.
  * Its npm packages and the items it needs are read from its imports.
  */
 
@@ -27,7 +28,6 @@ export const CATALOG: CatalogItem[] = [
   {
     name: "agent-run-screen",
     type: "registry:block",
-    group: "agents",
     title: "Agent run screen",
     description:
       "The whole screen for one run: its status and connection, pending approvals, the timeline, and the step you select.",
@@ -36,7 +36,6 @@ export const CATALOG: CatalogItem[] = [
   {
     name: "approval-card",
     type: "registry:component",
-    group: "agents",
     title: "Approval card",
     description:
       "A tool call that waits for a person: what it will do, its arguments, its risk, and how long is left to decide.",
@@ -45,7 +44,6 @@ export const CATALOG: CatalogItem[] = [
   {
     name: "tool-call",
     type: "registry:component",
-    group: "agents",
     title: "Tool call",
     description:
       "One tool call in full: arguments while they are still being written, every attempt with its error, the output and the time it took.",
@@ -54,7 +52,6 @@ export const CATALOG: CatalogItem[] = [
   {
     name: "run-timeline",
     type: "registry:component",
-    group: "agents",
     title: "Run timeline",
     description:
       "A run on one time axis, with nested tool calls, a bar for each retry, and approval time drawn apart from running time.",
@@ -63,7 +60,6 @@ export const CATALOG: CatalogItem[] = [
   {
     name: "eval-table",
     type: "registry:component",
-    group: "agents",
     title: "Eval table",
     description:
       "Eval cases by run or model, with pass rates that count finished cases only, and regressions against a baseline.",
@@ -72,7 +68,6 @@ export const CATALOG: CatalogItem[] = [
   {
     name: "mcp-inspector",
     type: "registry:component",
-    group: "agents",
     title: "MCP inspector",
     description:
       "MCP servers and their tools, with a form made from each tool's JSON Schema to call it and see what comes back.",
@@ -81,7 +76,6 @@ export const CATALOG: CatalogItem[] = [
   {
     name: "agent-run",
     type: "registry:lib",
-    group: "agents",
     title: "Agent run",
     description:
       "Follows one agent run over any transport, and ends in the same state after lost, repeated or reordered events and page refreshes.",
