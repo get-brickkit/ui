@@ -1,43 +1,55 @@
-import { useState } from "react";
+import { FileCode, SquareTerminal } from "lucide-react";
+import { useId, useState } from "react";
 import type { CodeSample } from "@/lib/docs-types";
 import { commandLine, packageManager, type PackageManager } from "@/lib/choice";
-import { Button } from "~registry/react/button";
 import { CopyButton } from "~registry/react/text-block";
+
+/** Lines a folded block still shows. Fewer are not worth folding. */
+const PEEK = 14;
 
 /** Highlighted code with its file name, line numbers and a copy button. */
 export function CodeBlock({
   sample,
-  folds = false,
+  fold,
 }: {
   sample: CodeSample;
-  /** Shows the first lines only, with a button for the rest. */
-  folds?: boolean;
+  /** `peek` starts with the first lines, and `closed` with the name alone. */
+  fold?: "peek" | "closed";
 }) {
+  const title = sample.title || "Example";
+  const lines = sample.text.split("\n").length;
+  const folds = fold === "closed" || (fold === "peek" && lines > PEEK);
   const [open, setOpen] = useState(!folds);
-  const long = sample.text.split("\n").length > 14;
+  const id = useId();
+  const toggle = (
+    <button
+      type="button"
+      className="expand"
+      aria-expanded={open}
+      aria-controls={id}
+      aria-label={`${open ? "Collapse" : "Expand"} ${title}`}
+      onClick={() => setOpen(!open)}
+    >
+      {open ? "Collapse" : "Expand"}
+    </button>
+  );
   return (
-    <figure className="code-block">
+    <figure className="code-block" data-fold={open ? undefined : fold}>
       <figcaption>
-        <span className="min-w-0 truncate">{sample.title || "Example"}</span>
-        <CopyButton
-          text={sample.text}
-          label={`Copy ${sample.title || "code"}`}
-        />
+        <FileCode aria-hidden="true" className="size-4 shrink-0" />
+        <span className="min-w-0 flex-1 truncate text-foreground">{title}</span>
+        {folds ? toggle : null}
+        <CopyButton text={sample.text} label={`Copy ${title}`} />
       </figcaption>
       <pre
+        id={id}
         tabIndex={0}
-        aria-label={sample.title || "Example"}
-        data-folded={folds && long && !open ? "" : undefined}
+        aria-label={title}
+        hidden={fold === "closed" && !open}
       >
         <code dangerouslySetInnerHTML={{ __html: sample.html }} />
       </pre>
-      {folds && long ? (
-        <div className="fold">
-          <Button aria-expanded={open} onClick={() => setOpen(!open)}>
-            {open ? "Hide code" : "View code"}
-          </Button>
-        </div>
-      ) : null}
+      {fold === "peek" && !open ? <div className="more">{toggle}</div> : null}
     </figure>
   );
 }
@@ -55,7 +67,12 @@ export function Command({
   return (
     <figure className="code-block">
       <figcaption>
-        <div role="group" aria-label="Package manager" className="flex gap-1">
+        <SquareTerminal aria-hidden="true" className="size-4 shrink-0" />
+        <div
+          role="group"
+          aria-label="Package manager"
+          className="mr-auto flex gap-1"
+        >
           {packageManager.options.map((each: PackageManager) => (
             <button
               key={each}

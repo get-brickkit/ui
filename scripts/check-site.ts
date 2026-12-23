@@ -257,6 +257,31 @@ await step("package manager, copy page, skip link", async () => {
   await page.close();
 });
 
+await step("manual: the file first, and the others open", async () => {
+  const page = await open();
+  await page.goto(`${base}/docs/components/request-log`);
+  await page.getByText("Manual", { exact: true }).click();
+  const code = (name: string) =>
+    page.locator("figure", { hasText: `components/brick/${name}` });
+  const main = code("request-log.tsx").first();
+  const height = async () => (await main.boundingBox())!.height;
+  await main.getByText("use client").waitFor();
+  const folded = await height();
+  await main
+    .getByRole("button", { name: /^Expand/ })
+    .first()
+    .click();
+  expect((await height()) > folded * 2, "the file did not expand");
+  await main.getByRole("button", { name: /^Collapse/ }).click();
+  expect((await height()) === folded, "the file did not collapse");
+  const other = code("core/requests.ts");
+  expect(!(await other.locator("pre").isVisible()), "a helper starts open");
+  await other.getByRole("button", { name: /^Expand/ }).click();
+  await other.locator("pre").waitFor();
+  await page.getByText("--brick-waiting").first().waitFor();
+  await page.close();
+});
+
 await step("every state of every preview can be chosen", async () => {
   const page = await open();
   for (const path of paths.filter((each) => /components\/./.test(each))) {

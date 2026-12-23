@@ -378,8 +378,9 @@ export async function buildDocs(): Promise<{
           built.some((item) => item.registryDependencies.includes(address)),
         ),
       );
+      // The item itself first, and then what it needs.
       manual.files.push(
-        ...built.flatMap((item) =>
+        ...[built.at(-1)!, ...built.slice(0, -1)].flatMap((item) =>
           item.files.map((file) => file.target.replace("@components/", "")),
         ),
       );
@@ -413,12 +414,22 @@ export async function buildDocs(): Promise<{
   generated.set("nav.json", JSON.stringify(nav));
   served.set("search.json", JSON.stringify(search));
 
+  generated.set(
+    "status-colours.json",
+    JSON.stringify(
+      sample(
+        "index.css",
+        readFileSync(join(CONTENT, "snippets/status-colours.css"), "utf8"),
+      ),
+    ),
+  );
+
   // The Manual tab loads this when it is opened.
   const files: Record<string, CodeSample> = {};
   for (const item of CATALOG) {
     for (const file of buildItem(item).files) {
       const path = file.target.replace("@components/", "");
-      files[path] = sample(path, file.content);
+      files[path] = sample(`components/${path}`, file.content);
     }
   }
   served.set("source.json", JSON.stringify(files));

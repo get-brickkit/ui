@@ -80,6 +80,8 @@
   --dither-color-green: var(--brick-good);
   /* Home page: plain data, status as an area, panels that need somebody. */
   --data: #2b2926;
+  --code-function: #2450b8;
+  --code-constant: #7a35b5;
   --fill-good: #2f9c62;
   --fill-waiting: #e29a1c;
   --fill-bad: #e2401f;
@@ -109,6 +111,8 @@
   --dither-color-blue: #7fb2ff;
   --dither-color-purple: #c79bff;
   --data: #d9d5cc;
+  --code-function: #8fb8ff;
+  --code-constant: #c9a6ff;
   --fill-good: var(--brick-good);
   --fill-waiting: var(--brick-waiting);
   --fill-bad: var(--destructive);

@@ -229,7 +229,7 @@
     @apply min-w-0 overflow-hidden rounded-lg border border-border bg-card;
   }
   .code-block figcaption {
-    @apply flex h-10 items-center justify-between gap-3 border-b border-border pr-1.5 pl-3.5 font-mono text-xs text-muted-foreground;
+    @apply flex h-11 items-center gap-2.5 border-b border-border pr-1.5 pl-3.5 font-mono text-[0.8125rem] text-muted-foreground;
   }
   .code-block pre {
     @apply overflow-x-auto py-3 font-mono text-[0.8125rem] leading-6 -outline-offset-2;
@@ -247,15 +247,50 @@
     content: counter(line);
     @apply mr-4 inline-block w-6 text-right text-muted-foreground/70 select-none;
   }
-  .code-block pre[data-folded] {
-    @apply max-h-48 overflow-hidden mask-b-from-20%;
+  .code-block[data-fold="closed"] figcaption {
+    @apply border-b-0;
   }
-  .code-block .fold {
-    @apply flex justify-center pb-3;
+  .code-block[data-fold="peek"] {
+    @apply relative;
   }
-  .code-block pre[data-folded] + .fold {
-    @apply relative -mt-12;
+  .code-block[data-fold="peek"] pre {
+    @apply max-h-88 overflow-hidden mask-b-from-40%;
   }
+  .code-block .more {
+    @apply absolute inset-x-0 bottom-0 flex justify-center pb-4;
+  }
+  .expand {
+    @apply relative shrink-0 cursor-pointer px-2.5 py-1 font-sans text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground;
+  }
+  .more .expand {
+    @apply border border-border bg-card px-3.5 py-1.5 font-medium text-foreground;
+  }
+  .code-block.loading {
+    @apply grid min-h-99 place-items-center text-sm text-muted-foreground;
+  }
+  /* Files one after another share the lines between them. */
+  .stack > * + * {
+    @apply -mt-px;
+  }
+  .stack .code-block {
+    @apply rounded-none;
+  }
+  .manual {
+    @apply mt-2 flex flex-col gap-10;
+  }
+  .manual > li {
+    @apply flex min-w-0 flex-col gap-4;
+  }
+  .manual p:not(.code-block) {
+    @apply font-medium;
+  }
+  .manual .code-block + p {
+    @apply mt-6;
+  }
+  .manual p a {
+    @apply underline underline-offset-4;
+  }
+
   .t-comment,
   .t-punctuation {
     @apply text-muted-foreground;
@@ -267,8 +302,11 @@
   .t-string-expression {
     @apply text-brick-good;
   }
+  .t-function {
+    color: var(--code-function);
+  }
   .t-constant {
-    @apply text-brick-waiting;
+    color: var(--code-constant);
   }
 
   /* Previews */
@@ -286,12 +324,6 @@
   }
   .stage {
     @apply mb-3 min-h-64;
-  }
-  .file > summary {
-    @apply cursor-pointer rounded-md px-1 py-1 font-mono text-xs [overflow-wrap:anywhere];
-  }
-  .file[open] > summary {
-    @apply mb-2;
   }
 
   /* Gallery */

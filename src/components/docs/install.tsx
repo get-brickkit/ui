@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import colours from "@/generated/status-colours.json";
 import type { CodeSample, DocPage } from "@/lib/docs-types";
 import { Button } from "~registry/react/button";
 import { Segmented } from "~registry/react/choice";
@@ -30,30 +31,29 @@ export function Install({ item, page }: { item: string; page: DocPage }) {
           </p>
         </>
       ) : (
-        <>
-          <p className="prose">
-            {npm.length > 0
-              ? "Install the packages, then copy the files into your components folder with the same paths."
-              : "Copy the files into your components folder with the same paths."}
-          </p>
-          {npm.length > 0 ? <Command tool="add" args={npm.join(" ")} /> : null}
+        <ol className="manual">
+          <li>
+            <p>Install the packages.</p>
+            <Command tool="add" args={npm.join(" ")} />
+          </li>
           {registries.map((address) => (
-            <div key={address} className="flex flex-col gap-4">
-              <p className="prose">
-                It draws a texture with{" "}
-                <a href="https://dithercn.dev">dithercn</a>, which its own
-                registry has.
+            <li key={address}>
+              <p>
+                Add <a href="https://dithercn.dev">dithercn</a>, which draws the
+                texture.
               </p>
               <Command tool="shadcn" args={`add ${address}`} />
-            </div>
+            </li>
           ))}
-          <Files files={files} />
-          <p className="prose">
-            Then add the two status colours from{" "}
-            <a href="/docs/theming#status-colours">Theming</a> to your
-            stylesheet.
-          </p>
-        </>
+          <li>
+            <p>Add these colours to your CSS file.</p>
+            <CodeBlock sample={colours} />
+          </li>
+          <li>
+            <p>Copy this file into your project.</p>
+            <Files files={files} />
+          </li>
+        </ol>
       )}
     </div>
   );
@@ -88,17 +88,30 @@ function Files({ files }: { files: string[] }) {
       </p>
     );
   }
+  if (!source) {
+    return (
+      <p className="code-block loading" role="status">
+        Loading the files
+      </p>
+    );
+  }
+  const [main, ...others] = files.map((file) => source[file]!);
   return (
-    <div className="flex flex-col gap-2">
-      {files.map((file) => {
-        const sample = source?.[file];
-        return (
-          <details key={file} className="file">
-            <summary>{file}</summary>
-            {sample ? <CodeBlock sample={sample} /> : <p>Loading</p>}
-          </details>
-        );
-      })}
-    </div>
+    <>
+      <CodeBlock sample={main!} fold="peek" />
+      {others.length > 0 ? (
+        <>
+          <p>
+            And the {others.length} it uses. Other Brick UI components share
+            them, so you may have some already.
+          </p>
+          <div className="stack">
+            {others.map((sample) => (
+              <CodeBlock key={sample.title} sample={sample} fold="closed" />
+            ))}
+          </div>
+        </>
+      ) : null}
+    </>
   );
 }

@@ -27,7 +27,7 @@ export function Preview({ item, page }: { item: string; page: DocPage }) {
       <div className="stage">
         <View key={id} {...state.props} />
       </div>
-      <CodeBlock key={id} sample={page.samples[id]!} folds />
+      <CodeBlock key={id} sample={page.samples[id]!} fold="peek" />
     </div>
   );
 }
