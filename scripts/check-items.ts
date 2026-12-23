@@ -266,7 +266,9 @@ for (const scenario of scenarios) {
       }
       twin = now;
     } catch (error) {
-      problems.push(`${where}: ${(error as Error).message.split("\n")[0]}`);
+      const lines = (error as Error).message.split("\n");
+      const what = lines.find((line) => line.includes("waiting for")) ?? "";
+      problems.push(`${where}: ${lines[0]} ${what.trim()}`);
     }
     await page.close();
   }

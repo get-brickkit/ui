@@ -1,6 +1,6 @@
 import type { Page } from "playwright";
 
-/** What is different in two screenshots, or null. `page` does the work. */
+/** What somebody can see is different in two screenshots, or null. `page` does the work. */
 export async function pictureDifference(
   page: Page,
   one: Buffer,
@@ -23,12 +23,15 @@ export async function pictureDifference(
       if (a!.width !== b!.width || a!.height !== b!.height) {
         return "in size";
       }
-      const [left, right] = [a!, b!].map(
-        ({ data }) => new Uint32Array(data.buffer),
-      );
-      const places = [...left!.keys()].filter(
-        (index) => left![index] !== right![index],
-      );
+      const [left, right] = [a!.data, b!.data];
+      const places: number[] = [];
+      for (let index = 0; index < left.length; index += 4) {
+        // Linux smooths the edge of a letter by up to 3 of 255 more or less.
+        const seen = [0, 1, 2].some(
+          (part) => Math.abs(left[index + part]! - right[index + part]!) > 4,
+        );
+        if (seen) places.push(index / 4);
+      }
       const [first] = places;
       if (first === undefined) return null;
       const [was, is] = [a!, b!].map(({ data }) =>
