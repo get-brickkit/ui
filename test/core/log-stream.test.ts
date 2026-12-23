@@ -27,12 +27,12 @@ const before = of([b, a]);
 const later = of([c, b, a]);
 
 it("holds still while a line is open, and counts what is new", () => {
-  const reading = readStream(STREAM_AT_REST, before, true);
+  const reading = readStream(STREAM_AT_REST, before, "a");
   expect(reading.held).toBe(before);
-  expect(readStream(reading, later, true)).toBe(reading);
+  expect(readStream(reading, later, "a")).toBe(reading);
   const { rows, fresh, open } = streamRows(later.list, before.list, "a", 40);
   expect([rows.length, fresh, open]).toEqual([2, 1, 1]);
-  expect(readStream(reading, later, false).held).toBeNull();
+  expect(readStream(reading, later, null).held).toBeNull();
 });
 
 it("starts with a few rows, and says how many lines are left", () => {
@@ -48,21 +48,19 @@ it("starts with a few rows, and says how many lines are left", () => {
 });
 
 it("starts again with a few rows for another search", () => {
-  const more = { ...readStream(STREAM_AT_REST, before, false), limit: 320 };
-  expect(readStream(more, later, false).limit).toBe(320);
-  expect(readStream(more, of([a], {}), false).limit).toBe(ROWS_AT_ONCE);
+  const more = { ...readStream(STREAM_AT_REST, before, null), limit: 320 };
+  expect(readStream(more, later, null).limit).toBe(320);
+  expect(readStream(more, of([a], {}), null).limit).toBe(ROWS_AT_ONCE);
 });
 
 it("knows which lines are new to somebody", () => {
-  const first = readStream(STREAM_AT_REST, before, false);
+  const first = readStream(STREAM_AT_REST, before, null);
   expect(first.seen).toBe(2);
   // Live, what comes is new.
-  expect(readStream(first, later, false).seen).toBe(2);
+  expect(readStream(first, later, null).seen).toBe(2);
   // A list that is held has been seen, and so has the result of a search.
-  expect(readStream(first, later, true).seen).toBe(3);
-  expect(readStream(first, of(later.list as LogLine[], {}), false).seen).toBe(
-    3,
-  );
+  expect(readStream(first, later, "a").seen).toBe(3);
+  expect(readStream(first, of(later.list as LogLine[], {}), null).seen).toBe(3);
 });
 
 it("keeps the row that is open and the one with the focus in the page", () => {
@@ -93,4 +91,19 @@ it("is the same object while the same rows are in view", () => {
   expect(measured(once, { ...box, top: 35 }, -1)).toBe(once);
   // On a phone the rows are taller.
   expect(measured(once, { ...box, row: 62 }, -1).view.count).toBe(7);
+});
+
+it("comes to rest when a line is open and another search finds nothing", () => {
+  const nothing = of([], "another search");
+  const reading = readStream(STREAM_AT_REST, before, "a");
+  const once = readStream(reading, nothing, "a");
+  expect(readStream(once, nothing, "a")).toBe(once);
+  expect(readStream(once, before, "a").held).toBe(before);
+});
+
+it("goes on when a filter leaves out the line that is open", () => {
+  const reading = readStream(STREAM_AT_REST, before, "a");
+  const without = readStream(reading, of([b], "filter"), "a");
+  expect(without.held).toBeNull();
+  expect(readStream(without, before, "a").held).toBe(before);
 });

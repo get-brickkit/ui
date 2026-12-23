@@ -112,6 +112,42 @@ export const UPTIME_SCENARIOS: Scenario[] = [
     },
   },
   {
+    name: "services keep their places while the keys go through them",
+    at: item("service-list", "trouble"),
+    async run({ page, expect }) {
+      const { services, names } = parts(page);
+      await services.first().focus();
+      await page.keyboard.press("Tab");
+      const before = await names();
+      await change(page, { images: { state: "down" } });
+      await page.keyboard.press("Tab");
+      await settle(page);
+      expect((await names()) === before, `they moved: ${await names()}`);
+      await services.first().evaluate(() => {
+        (document.activeElement as HTMLElement).blur();
+      });
+      await settle(page);
+      expect((await names()) !== before, "they never move");
+    },
+  },
+  {
+    name: "fewer days come in while one is read",
+    at: item("service-list", "trouble"),
+    async run({ page, expect }) {
+      const payments = parts(page).days("Payments");
+      await payments.focus();
+      await page.keyboard.press("PageDown");
+      const { days } = await page.evaluate(
+        () => (window.initialProps as Props).services[0]!,
+      );
+      await change(page, { payments: { days: (days as unknown[]).slice(-7) } });
+      expect(
+        (await payments.getAttribute("aria-valuenow")) === "7",
+        "it does not go to the last day",
+      );
+    },
+  },
+  {
     name: "a day is read out by the pointer, the keys and a screen reader",
     at: item("service-list", "trouble"),
     async run({ page, expect }) {

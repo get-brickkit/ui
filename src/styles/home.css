@@ -1,4 +1,4 @@
-/* The home page: boxes between hairlines, which wait for their components. */
+/* The home page: components between hairlines. */
 
 @layer components {
   .wall {
@@ -58,13 +58,16 @@
     @apply absolute inset-x-0 top-[40%] bottom-0;
   }
   .box {
-    @apply grid min-h-60 min-w-0 p-4;
+    @apply min-w-0;
   }
-  .box > span {
-    @apply grid place-items-center border border-dashed border-muted-foreground/40 font-mono text-sm text-muted-foreground;
+  .box > p {
+    @apply flex gap-6 border-t border-border px-5 py-4 text-sm text-muted-foreground sm:px-6;
+  }
+  .box > p > a {
+    @apply transition-colors hover:text-foreground;
   }
   .section > .box {
-    @apply min-h-[30rem] border-t border-border;
+    @apply border-t border-border;
   }
   .split > .box {
     @apply border-t-0;
@@ -73,13 +76,91 @@
     @apply grid border-t border-border lg:grid-cols-2;
   }
   .boxes > .box {
-    @apply min-h-96 border-border not-first:border-t;
+    @apply border-border not-first:border-t;
   }
-  .boxes > [data-box="10"] {
-    @apply lg:col-span-2 lg:min-h-[34rem];
+  .boxes > [data-box="uptime"] {
+    @apply lg:col-span-2;
   }
-  .boxes > [data-box="12"] {
+  [data-box="uptime"] > div {
+    @apply h-80 lg:h-[26rem];
+  }
+  .boxes > [data-box="code"] {
     @apply lg:border-l;
+  }
+  :is([data-box="logs"], [data-box="code"]) > div {
+    @apply h-[40.5rem] overflow-hidden lg:h-[37rem];
+  }
+  [data-box="theme"] {
+    @apply grid min-h-[34rem] items-center p-5 sm:p-10;
+  }
+  [data-box="theme"] > div {
+    @apply mx-auto w-full max-w-xl;
+  }
+  .theme {
+    @apply mt-auto flex flex-wrap items-center gap-x-6 gap-y-4 pt-12;
+  }
+  .theme pre {
+    @apply w-full font-mono text-[0.8125rem] leading-6 text-muted-foreground;
+  }
+  .swatches {
+    @apply flex gap-2;
+  }
+  .swatches label {
+    @apply size-7 cursor-pointer outline-offset-3 has-checked:outline-2 has-checked:outline-foreground has-focus-visible:outline-2 has-focus-visible:outline-ring;
+  }
+
+  .network {
+    @apply grid lg:grid-cols-[minmax(0,1fr)_minmax(0,3fr)];
+  }
+  .network > :first-child {
+    @apply flex flex-col items-start gap-8 border-border px-5 py-8 max-lg:border-b sm:px-6 lg:border-r;
+  }
+  .network dl {
+    @apply flex w-full gap-x-8 gap-y-6 lg:flex-col;
+  }
+  .network dl > div {
+    @apply flex flex-col-reverse;
+  }
+  .network dt {
+    @apply text-sm text-muted-foreground;
+  }
+  .network dd {
+    @apply text-4xl leading-tight font-medium tracking-[-0.04em] tabular-nums lg:text-5xl;
+  }
+  .network > [data-brick="log-stream"] {
+    @apply h-96 overflow-hidden lg:h-[27rem];
+  }
+  [data-box="network"] {
+    @apply min-h-[37.25rem] lg:min-h-[27rem];
+  }
+
+  .files {
+    @apply min-w-0;
+  }
+  .files .code-block {
+    @apply rounded-none border-0 not-first:border-t;
+  }
+  .files .code-block:last-child pre {
+    @apply h-[26rem] overflow-auto;
+  }
+  [data-box="files"] {
+    @apply min-h-[34.6rem];
+  }
+
+  .agent {
+    @apply grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)];
+  }
+  .agent > ol {
+    @apply flex flex-col gap-4 border-border px-5 py-8 text-[0.9375rem] text-muted-foreground max-lg:border-b sm:px-6 lg:border-r;
+  }
+  .agent .asked {
+    @apply mb-4 max-w-[18em] text-2xl leading-snug font-medium tracking-[-0.03em] text-balance text-foreground;
+  }
+  .agent code {
+    @apply font-mono text-[0.8125rem] text-foreground [overflow-wrap:anywhere];
+  }
+  [data-box="agent"] {
+    @apply min-h-[71.5rem] lg:min-h-[33.6rem];
   }
 
   .hero h1 {

@@ -22,6 +22,7 @@ import {
 import {
   fieldText,
   foldLines,
+  rowOnClose,
   headingOf,
   linesAround,
   newestFirst,
@@ -65,6 +66,8 @@ export type LogStreamProps = {
   lines: readonly LogLine[];
   /** Every line there is, also those that the search leaves out. An open line shows what came just before and after it. */
   allLines?: readonly LogLine[] | undefined;
+  /** Names the log for a screen reader. Two on a page need two names. */
+  label?: string | undefined;
   /** The search that picked the lines. Its words are marked. */
   search?: string | undefined;
   /** The line that is open. */
@@ -93,6 +96,7 @@ export type LogStreamProps = {
 export function LogStream({
   lines,
   allLines = lines,
+  label = "Log lines",
   search = "",
   openId = null,
   onOpenChange,
@@ -121,7 +125,7 @@ export function LogStream({
   const reading = readStream(
     was,
     { list: latest, all: allLines, resetKey },
-    openId !== null,
+    openId,
   );
   if (reading !== was) setReading(reading);
   const held = reading.held?.list ?? null;
@@ -170,9 +174,10 @@ export function LogStream({
     if (event.key === "Escape" && open >= 0) {
       event.preventDefault();
       onOpenChange?.(null);
+      const to = rowOnClose(rows, open);
       setFocused(rows[open]!.key);
       note({ keyboard: true });
-      return go({ focus: open });
+      return go({ focus: to });
     }
     const index = lineOf(event.target);
     if (index === null) return;
@@ -190,7 +195,7 @@ export function LogStream({
     if (event.target.matches(":focus-visible")) note({ keyboard: true });
   };
   const blur = (event: FocusEvent) => {
-    if (lineOf(event.target) === null) return;
+    if (event.currentTarget.contains(event.relatedTarget)) return;
     setFocused(null);
     note({ keyboard: false });
   };
@@ -258,7 +263,7 @@ export function LogStream({
       tabIndex={-1}
       className={cx(streamClass.root, className)}
       data-brick="log-stream"
-      aria-label="Log lines"
+      aria-label={label}
       // All of it, because the button for the new lines is over the list.
       onPointerEnter={(event) =>
         event.pointerType === "mouse" && note({ pointer: true })

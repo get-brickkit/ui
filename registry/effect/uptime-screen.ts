@@ -72,11 +72,13 @@ export const UptimeScreen = Html.component({
   }),
   message: UptimeScreenMessage,
 }).make({
-  init: () => {
+  init: ($) => {
     const { first } = uptimeFeed;
+    // Paused, nothing brings the newer ones, and another screen may have them.
+    const shown = $.props.paused ? uptimeFeed.get() : first;
     return {
-      ...fieldsOf(first),
-      isFirst: true,
+      ...fieldsOf(shown),
+      isFirst: shown === first,
       clock: null,
       // The service that needs somebody, to have something to look at.
       openId: sortServices(first.services, first.now)[0]?.id ?? null,

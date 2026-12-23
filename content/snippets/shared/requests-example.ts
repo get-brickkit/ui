@@ -9,6 +9,7 @@ export const requestFeed: RequestFeed = {
   get: () => snapshot,
   // Tells the screen when there is more.
   subscribe(listener) {
+    // It begins by sending what came last, so a pause leaves no gap.
     const source = new EventSource("/api/requests");
     source.onmessage = ({ data }) => {
       const request = JSON.parse(data) as ApiRequest;

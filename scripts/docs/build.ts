@@ -590,6 +590,12 @@ async function writePages(
     }
   }
   served.set(`source-${framework}.json`, JSON.stringify(files));
+  if (framework === "react") {
+    const card = Object.values(files).filter(({ title }) =>
+      /\/metric(-card)?\.tsx?$/.test(title),
+    );
+    generated.set("metric-card.json", JSON.stringify(card));
+  }
 }
 
 /** Everything the site needs, as files: for src/generated and for public. */

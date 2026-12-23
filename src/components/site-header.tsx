@@ -30,6 +30,7 @@ export function SiteHeader() {
             to="/docs/$"
             params={{ _splat: "components" }}
             data-current={inComponents || undefined}
+            className="max-sm:hidden"
           >
             Components
           </Link>
@@ -55,7 +56,7 @@ export function SiteHeader() {
         </a>
         <a href={site.sponsor} className="sponsor">
           <Heart aria-hidden="true" className="size-3.5" />
-          <span className="max-sm:sr-only">Sponsor</span>
+          Sponsor
         </a>
         <ThemeToggle />
       </div>

@@ -222,6 +222,22 @@ export const LOG_SCENARIOS: Scenario[] = [
     },
   },
   {
+    name: "lines whose levels are all hidden can be brought back",
+    at: item("logs-kit", "paused"),
+    async run({ page, expect }) {
+      const { level, rows, stream } = parts(page);
+      await rows.first().click();
+      await away(page);
+      for (const name of ["Error", "Warning", "Info"])
+        await level(name).click();
+      await settle(page);
+      expect((await rows.count()) === 0, "lines are left");
+      await stream.getByRole("button", { name: "Clear the search" }).click();
+      await settle(page);
+      expect((await rows.count()) > 0, "the lines did not come back");
+    },
+  },
+  {
     name: "a stream holds still under the pointer, and says what is new",
     at: item("log-stream", "live"),
     async run({ page, expect }) {
@@ -248,6 +264,26 @@ export const LOG_SCENARIOS: Scenario[] = [
       await settle(page);
       expect((await rows.count()) === 22, `${await rows.count()} rows`);
       expect((await flashed()) > 0, "a line that comes in has no colour");
+    },
+  },
+  {
+    name: "a stream holds still while the keys go through it",
+    at: item("log-stream", "live"),
+    async run({ page, expect }) {
+      const { rows, stream } = parts(page);
+      const second = await rows.nth(1).innerText();
+      await rows.first().focus();
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("ArrowUp");
+      await say(page, 5);
+      await settle(page);
+      await page.keyboard.press("ArrowDown");
+      await settle(page);
+      const at = await page.evaluate(
+        () => (document.activeElement as HTMLElement).innerText,
+      );
+      expect(at === second, `the focus is on ${at}`);
+      await stream.getByRole("button", { name: "5 new lines" }).waitFor();
     },
   },
   {

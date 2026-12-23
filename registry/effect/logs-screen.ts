@@ -128,6 +128,12 @@ const filtersOf = remember(
   ) => ({ hidden, search, service, window }),
 );
 
+const isNarrowed = (by: {
+  readonly search: string;
+  readonly service: string;
+  readonly window: Window | null;
+}) => by.search.trim() !== "" || by.window !== null || by.service !== ALL;
+
 const SERVICES = [
   [ALL, "All services"] as const,
   ...logFeed.services.map((name) => [name, name] as const),
@@ -151,8 +157,9 @@ export const LogsScreen = Html.component({
   }),
   message: LogsScreenMessage,
 }).make({
-  init: () => {
-    const { now, lines } = logFeed.first;
+  init: ($) => {
+    // Paused, nothing brings the newer ones, and another screen may have them.
+    const { now, lines } = $.props.paused ? logFeed.get() : logFeed.first;
     return {
       now,
       lines,
@@ -184,13 +191,17 @@ export const LogsScreen = Html.component({
     ChangedWindow: ($, { window }) => $.set({ ...$.model, window }),
     OpenedLine: ($, { id }) => $.evolve({ openId: id }),
     ClearedSearch: ($) =>
-      $.set({
-        ...$.model,
-        search: "",
-        service: ALL,
-        window: null,
-        openId: null,
-      }),
+      $.set(
+        isNarrowed($.model)
+          ? {
+              ...$.model,
+              search: "",
+              service: ALL,
+              window: null,
+              openId: null,
+            }
+          : { ...$.model, hidden: [] },
+      ),
   },
   subscriptions: ({ model, props }) => [
     !props.paused && !model.stopped && followFeed,
@@ -308,7 +319,7 @@ export const LogsScreen = Html.component({
                 resetKey: filtersOf(hidden, search, service, window),
                 loading: lines === logFeed.first.lines && lines.length === 0,
                 canClearSearch:
-                  search.trim() !== "" || window !== null || service !== ALL,
+                  isNarrowed(model) || (lines.length > 0 && hidden.length > 0),
                 className: BARE,
               },
               slots: {

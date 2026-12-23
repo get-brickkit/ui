@@ -9,6 +9,7 @@ export const logFeed: LogFeed = {
   get: () => snapshot,
   // Tells the screen when there is more.
   subscribe(listener) {
+    // It begins by sending what came last, so a pause leaves no gap.
     const source = new EventSource("/api/logs");
     source.onmessage = ({ data }) => {
       const line = JSON.parse(data) as LogLine;

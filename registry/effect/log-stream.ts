@@ -11,6 +11,7 @@ import {
 import {
   fieldText,
   foldLines,
+  rowOnClose,
   headingOf,
   linesAround,
   newestFirst,
@@ -56,6 +57,8 @@ export const LogStreamProps = Schema.Struct({
   lines: Schema.Array(LogLine),
   /** Every line there is, also those that the search leaves out. An open line shows what came just before and after it. */
   allLines: Schema.optional(Schema.Array(LogLine)),
+  /** Names the log for a screen reader. Two on a page need two names. */
+  label: Schema.optional(Schema.String),
   /** The search that picked the lines. Its words are marked. */
   search: Schema.optional(Schema.String),
   /** The line that is open. */
@@ -103,7 +106,7 @@ const LogStreamMessage = UiSchema.TaggedEnum({
   EnteredPointer: {},
   LeftPointer: {},
   FocusedRow: { index: Schema.Number, visible: Schema.Boolean },
-  BlurredRow: {},
+  LeftList: {},
   ClickedMore: {},
   /** A key that goes to another row. */
   PressedKey: { row: Schema.Number },
@@ -186,11 +189,7 @@ const focusedIn = ({ focusedKey }: Model, rows: readonly LogRow[]) =>
   focusedKey === null ? -1 : rows.findIndex(({ key }) => key === focusedKey);
 
 const settle = (model: Model, props: Props): Model => {
-  const reading = readStream(
-    model,
-    latestOf(props),
-    (props.openId ?? null) !== null,
-  );
+  const reading = readStream(model, latestOf(props), props.openId ?? null);
   return reading === model ? model : { ...model, ...reading };
 };
 
@@ -232,7 +231,6 @@ const rowButton = <M>(
     readonly keyed: (row: number) => M;
     readonly escaped: M;
     readonly focused: (index: number, visible: boolean) => M;
-    readonly blurred: M;
   },
 ) => {
   const { message, service } = shownLine(line);
@@ -258,7 +256,6 @@ const rowButton = <M>(
       { preventDefault: true },
     )
     .on("focus", ({ focusVisible }) => say.focused(index, focusVisible))
-    .on("blur", say.blurred)
     .children(
       h.span
         .key("time")
@@ -303,7 +300,6 @@ const SAY = {
   escaped: LogStreamMessage.PressedEscape(),
   focused: (index: number, visible: boolean) =>
     LogStreamMessage.FocusedRow({ index, visible }),
-  blurred: LogStreamMessage.BlurredRow(),
 };
 
 const opened = LogStreamDef.fragment((h, model: Model, row: LogRow) => {
@@ -468,6 +464,9 @@ const list = LogStreamDef.fragment((h, model: Model) => {
           : undefined,
       { preventDefault: true },
     )
+    .on("focusout", ({ within }) =>
+      within ? undefined : LogStreamMessage.LeftList(),
+    )
     .children(
       h.div
         .class(streamClass.all)
@@ -543,22 +542,23 @@ export const LogStream = LogStreamDef.make({
           focusedKey: rows[index]?.key ?? null,
           keyboard: visible || model.keyboard,
         }),
-      BlurredRow: () => next({ focusedKey: null, keyboard: false }),
+      LeftList: () => next({ focusedKey: null, keyboard: false }),
       PressedKey: ({ row }) =>
         next({
           focusedKey: rows[row]!.key,
           ...goal({ focus: row }),
         }),
-      PressedEscape: () =>
-        open < 0
-          ? model
-          : $.set(
-              next({
-                focusedKey: rows[open]!.key,
-                keyboard: true,
-                ...goal({ focus: open }),
-              }),
-            ).emit(LogStreamEvents.RequestedOpen({ id: null })),
+      PressedEscape: () => {
+        if (open < 0) return model;
+        const to = rowOnClose(rows, open);
+        return $.set(
+          next({
+            focusedKey: rows[open]!.key,
+            keyboard: true,
+            ...goal({ focus: to }),
+          }),
+        ).emit(LogStreamEvents.RequestedOpen({ id: null }));
+      },
       ClickedRow: ({ index }) =>
         index === open
           ? $.emit(LogStreamEvents.RequestedOpen({ id: null }))
@@ -598,6 +598,7 @@ export const LogStream = LogStreamDef.make({
   ],
   view: (h, model) => {
     const {
+      label = "Log lines",
       canClearSearch = false,
       loading = false,
       error,
@@ -615,7 +616,7 @@ export const LogStream = LogStreamDef.make({
         .class(streamClass.root, className)
         .attrs({
           "data-brick": "log-stream",
-          "aria-label": "Log lines",
+          "aria-label": label,
           tabindex: "-1",
         })
         .onMount(KeepFocus())
