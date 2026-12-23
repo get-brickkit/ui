@@ -6,7 +6,7 @@ const FormBox = lazy(() => import("./boxes/form"));
 
 const COLOURS = {
   Orange: ["#ff6b3d", "#190700"],
-  Blue: ["#2563eb", "#ffffff"],
+  Blue: ["#1d4ed8", "#ffffff"],
   Green: ["#22c55e", "#03150a"],
   Violet: ["#7c3aed", "#ffffff"],
 } as const;

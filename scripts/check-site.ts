@@ -1474,6 +1474,10 @@ const boxOf = (page: Awaited<ReturnType<typeof open>>, name: string) =>
 await step("home: the boxes fill up, and nothing moves for it", async () => {
   for (const width of [320, 390, 1440]) {
     const page = await open({ viewport: { width, height: 844 } });
+    // A Mac draws its key as a symbol, and the contrast is only for text.
+    await page.addInitScript(() =>
+      Object.defineProperty(navigator, "platform", { value: "Linux x86_64" }),
+    );
     await page.goto(base);
     const boxes = page.locator("[data-box]");
     const heights = () =>
