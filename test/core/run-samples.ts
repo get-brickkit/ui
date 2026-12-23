@@ -468,7 +468,7 @@ final class URLSession: Sendable {
       "body": request.httpBody.map { String(decoding: $0, as: UTF8.self) as Any } ?? NSNull(),
     ]
     print(String(decoding: try JSONSerialization.data(withJSONObject: sent), as: UTF8.self))
-    return (Data("{}".utf8), URLResponse())
+    return (Data("{}".utf8), URLResponse(url: request.url!, mimeType: nil, expectedContentLength: 0, textEncodingName: nil))
   }
 }
 
