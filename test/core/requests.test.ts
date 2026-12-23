@@ -1,0 +1,210 @@
+import { describe, expect, it } from "vitest";
+import {
+  bucketRequests,
+  bucketText,
+  clearFilters,
+  errorRate,
+  filterGroups,
+  filterRequests,
+  hasFilters,
+  historyOf,
+  lastBuckets,
+  medianDuration,
+  NO_FILTERS,
+  outcomeOf,
+  percentile,
+  scaleTop,
+  sortRequests,
+  toggleFilter,
+  windowIndexes,
+  windowOf,
+  type ApiRequest,
+  type TrafficBucket,
+} from "~registry/core/requests";
+
+const request = (id: string, over: Partial<ApiRequest> = {}): ApiRequest => ({
+  id,
+  startedAt: 1000,
+  durationMs: 20,
+  method: "GET",
+  route: "/api/orders",
+  status: 200,
+  service: "orders",
+  ...over,
+});
+const LIST = [
+  request("a"),
+  request("b", { method: "POST", status: 500, startedAt: 2000 }),
+  request("c", { service: "cart", status: 404, startedAt: 3000 }),
+  request("d", { service: "cart", status: null, durationMs: null }),
+];
+const ids = (list: readonly ApiRequest[]) => list.map(({ id }) => id).join("");
+const counts = (group: ReturnType<typeof filterGroups>[number]) =>
+  Object.fromEntries(group.options.map(({ value, count }) => [value, count]));
+
+describe("outcomes", () => {
+  it.each([
+    [{ status: 201 }, "ok"],
+    [{ status: 404 }, "client"],
+    [{ status: 503 }, "server"],
+    // It ended, and nobody got an answer.
+    [{ status: null }, "server"],
+    [{ status: 200, error: { message: "stream broke" } }, "server"],
+    // Unfinished is not failed.
+    [{ status: null, durationMs: null }, "running"],
+  ] as const)("%o is %s", (over, outcome) => {
+    expect(outcomeOf(request("x", over))).toBe(outcome);
+  });
+});
+
+describe("filters", () => {
+  it("joins values of one list with or, and the lists with and", () => {
+    const filters = {
+      ...NO_FILTERS,
+      outcome: ["ok", "server"],
+      service: ["orders"],
+    };
+    expect(ids(filterRequests(LIST, filters))).toBe("ab");
+    expect(ids(filterRequests(LIST, { ...filters, method: ["GET"] }))).toBe(
+      "a",
+    );
+  });
+
+  it("searches the method with the route, the service and the status", () => {
+    const search = (text: string) =>
+      ids(filterRequests(LIST, { ...NO_FILTERS, search: text }));
+    expect(search(" post /API ")).toBe("b");
+    expect(search("cart")).toBe("cd");
+    expect(search("500")).toBe("b");
+    expect(search(".*")).toBe("");
+  });
+
+  it("starts a window with its first moment and ends it before the last", () => {
+    const filters = { ...NO_FILTERS, window: { from: 1000, to: 3000 } };
+    expect(ids(filterRequests(LIST, filters))).toBe("abd");
+    expect(ids(filterRequests(LIST, filters, "window"))).toBe("abcd");
+  });
+
+  it("counts each group without its own choice", () => {
+    const [outcome, service, method] = filterGroups(LIST, {
+      ...NO_FILTERS,
+      outcome: ["server"],
+    });
+    expect(counts(outcome!)).toEqual({
+      ok: 1,
+      client: 1,
+      server: 1,
+      running: 1,
+    });
+    expect(counts(service!)).toEqual({ cart: 0, orders: 1 });
+    expect(counts(method!)).toEqual({ GET: 0, POST: 1 });
+  });
+
+  it("agrees with the list on what a choice gives", () => {
+    const filters = { ...NO_FILTERS, service: ["cart"], search: "api" };
+    for (const group of filterGroups(LIST, filters)) {
+      for (const { value, count } of group.options) {
+        const only = { ...filters, [group.id]: [value] };
+        expect(filterRequests(LIST, only)).toHaveLength(count);
+      }
+    }
+  });
+
+  it("keeps known and chosen options that no request has", () => {
+    const [, service] = filterGroups(
+      LIST,
+      { ...NO_FILTERS, service: ["gone"] },
+      { service: ["orders", "auth"] },
+    );
+    expect(service!.options.map(({ value }) => value)).toEqual([
+      "orders",
+      "auth",
+      "cart",
+      "gone",
+    ]);
+  });
+
+  it("clears everything but the window", () => {
+    const window = { from: 0, to: 1 };
+    const filters = toggleFilter({ ...NO_FILTERS, window }, "method", "GET");
+    expect(hasFilters(filters)).toBe(true);
+    expect(clearFilters(filters)).toEqual({ ...NO_FILTERS, window });
+    expect(toggleFilter(filters, "method", "GET").method).toEqual([]);
+  });
+});
+
+describe("order", () => {
+  it("puts the newest or the slowest first, and what still runs last", () => {
+    const list = [
+      ...LIST,
+      request("e", { durationMs: 900 }),
+      request("f", { durationMs: 20 }),
+    ];
+    expect(ids(sortRequests(list, "newest"))).toBe("cbfeda");
+    expect(ids(sortRequests(list, "slowest"))).toBe("ecbfad");
+  });
+});
+
+describe("buckets", () => {
+  it("puts now in the last bucket", () => {
+    expect(lastBuckets(1500, 1000, 3)).toEqual({ from: -1000, to: 2000 });
+    expect(lastBuckets(2000, 1000, 3)).toEqual({ from: 0, to: 3000 });
+  });
+
+  it("counts by outcome and knows a gap from a quiet time", () => {
+    const buckets = bucketRequests(LIST, { from: 0, to: 5000 }, 1000, [
+      { from: 3500, to: 4200 },
+    ]);
+    expect(buckets.map(bucketText)).toEqual([
+      "0 succeeded, 0 client, 0 server",
+      "1 succeeded, 0 client, 0 server, 1 running",
+      "0 succeeded, 0 client, 1 server",
+      "0 succeeded, 1 client, 0 server, some missing",
+      "No data",
+    ]);
+  });
+
+  it("keeps a scale until the bars pass it", () => {
+    const top = (ok: number) =>
+      scaleTop([{ ok, client: 0, server: 0, running: 0 } as TrafficBucket]);
+    expect([0, 8, 9, 11, 13, 41, 100, 101, 9999].map(top)).toEqual([
+      8, 8, 10, 12, 15, 50, 100, 120, 10_000,
+    ]);
+  });
+
+  it("turns a window into indexes and back", () => {
+    const buckets = bucketRequests([], { from: 0, to: 5000 }, 1000);
+    const window = { from: 1000, to: 3000 };
+    expect(windowIndexes(buckets, 1000, window)).toEqual([1, 3]);
+    expect(windowOf(buckets, 1000, 1, 3)).toEqual(window);
+    expect(windowIndexes(buckets, 1000, null)).toEqual([0, 5]);
+    expect(windowOf(buckets, 1000, 0, 5)).toBeNull();
+    // It has moved out of the chart.
+    expect(windowIndexes(buckets, 1000, { from: -9e3, to: -8e3 })).toEqual([
+      0, 0,
+    ]);
+  });
+});
+
+describe("totals", () => {
+  it("counts finished requests only, and says nothing about none", () => {
+    expect(errorRate(LIST)).toBeCloseTo(1 / 3);
+    expect(errorRate([LIST[3]!])).toBeNull();
+    expect(medianDuration([LIST[3]!])).toBeNull();
+  });
+
+  it("reads a percentile between two values", () => {
+    expect(percentile([10, 20], 0.5)).toBe(15);
+    expect(percentile([1, 2, 3, 4, 5], 0.95)).toBeCloseTo(4.8);
+    expect(percentile([7], 0.95)).toBe(7);
+  });
+
+  it("leaves a hole in the history where there was nothing", () => {
+    expect(historyOf(LIST, { from: 0, to: 4000 }, 4, errorRate)).toEqual([
+      null,
+      0,
+      1,
+      0,
+    ]);
+  });
+});

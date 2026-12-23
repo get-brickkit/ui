@@ -91,6 +91,14 @@ export const CATALOG: CatalogItem[] = [
 
   // Parts the items above are made of.
   {
+    name: "request-data",
+    type: "registry:lib",
+    title: "Request data",
+    description:
+      "The shape of a request, a span and a log line, with the functions that filter, count and nest them.",
+    files: ["core/requests.ts", "core/spans.ts"],
+  },
+  {
     name: "brick-lib",
     type: "registry:lib",
     title: "Shared helpers",
