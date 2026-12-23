@@ -68,7 +68,7 @@ for (const { item, worst, framework } of runs) {
     const fresh = (turn: number) =>
       Object.fromEntries(
         Object.entries(window.initialProps as object).map(([key, value]) => {
-          if (!Array.isArray(value)) return [key, value];
+          if (!Array.isArray(value) || !value[0]) return [key, value];
           const [first, ...rest] = value as object[];
           const more = "id" in first! ? { id: `new-${turn}` } : {};
           return [key, [{ ...first, ...more }, ...rest]];
