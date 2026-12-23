@@ -16,6 +16,10 @@
   .wall > [data-cell="log"] {
     @apply lg:col-span-9;
   }
+  /* The wheel and a finger move the page here, and never the list alone. */
+  .wall > [data-cell="log"] [role="listbox"] {
+    @apply overflow-hidden!;
+  }
   .wall > [data-cell="filters"] {
     @apply lg:col-span-3;
   }
