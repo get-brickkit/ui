@@ -251,6 +251,6 @@ export default defineExample<Props>({
       call: ["McpCall", "core/mcp"],
     },
     body: (props) =>
-      `return <McpInspector ${props} onCall={async () => ({ content: [] })} />`,
+      `return <McpInspector ${props} onCall={async () => ({ content: [] })} onConnect={() => {}} onAuthorize={() => {}} />`,
   },
 });

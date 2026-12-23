@@ -161,6 +161,7 @@ export default defineExample<Props>({
       run: ["RunState", "core/run-state"],
       connection: ["Connection", "core/run-controller"],
     },
-    body: (props) => `return <AgentRunScreen ${props} />`,
+    body: (props) =>
+      `return <AgentRunScreen ${props} onDecide={(callId, decision) => console.log(callId, decision)} onReconnect={() => {}} />`,
   },
 });
