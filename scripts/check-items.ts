@@ -17,7 +17,7 @@ import type { ItemState } from "../examples/define";
 import { WORST } from "../examples/worst";
 import { CATALOG, FRAMEWORKS } from "./catalog";
 import { exampleOf, hasExample } from "./docs/samples";
-import { differingPixels } from "./pictures";
+import { pictureDifference } from "./pictures";
 import { ROOT } from "./registry";
 import { SCENARIOS } from "./scenarios";
 import { serveStatic } from "./static-server";
@@ -134,8 +134,8 @@ for (const scheme of only ? [] : (["light", "dark"] as const)) {
       await Bun.write(join(shots, file), picture);
     }
     if (twin) {
-      const pixels = await differingPixels(page, twin, picture);
-      if (pixels > 0) problems.push(`${where} differs by ${pixels} pixels`);
+      const difference = await pictureDifference(page, twin, picture);
+      if (difference) problems.push(`${where} differs ${difference}`);
     }
     return picture;
   };
@@ -254,8 +254,12 @@ for (const scenario of scenarios) {
       if (twin) {
         if (twin.text !== now.text)
           problems.push(`${where} ends in other words`);
-        const pixels = await differingPixels(page, twin.picture, now.picture);
-        if (pixels > 0) problems.push(`${where} differs by ${pixels} pixels`);
+        const difference = await pictureDifference(
+          page,
+          twin.picture,
+          now.picture,
+        );
+        if (difference) problems.push(`${where} differs ${difference}`);
       }
       twin = now;
     } catch (error) {

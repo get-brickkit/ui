@@ -1,12 +1,12 @@
 import type { Page } from "playwright";
 
-/** How many pixels of two screenshots are not the same. `page` does the work. */
-export async function differingPixels(
+/** What is different in two screenshots, or null. `page` does the work. */
+export async function pictureDifference(
   page: Page,
   one: Buffer,
   other: Buffer,
-): Promise<number> {
-  if (one.equals(other)) return 0;
+): Promise<string | null> {
+  if (one.equals(other)) return null;
   return page.evaluate(
     async (files) => {
       const [a, b] = await Promise.all(
@@ -20,14 +20,21 @@ export async function differingPixels(
           return context.getImageData(0, 0, image.width, image.height);
         }),
       );
-      if (a!.width !== b!.width || a!.height !== b!.height) return Infinity;
+      if (a!.width !== b!.width || a!.height !== b!.height) {
+        return "in size";
+      }
       const [left, right] = [a!, b!].map(
         ({ data }) => new Uint32Array(data.buffer),
       );
-      return left!.reduce(
-        (count, pixel, index) => count + (pixel === right![index] ? 0 : 1),
-        0,
+      const places = [...left!.keys()].filter(
+        (index) => left![index] !== right![index],
       );
+      const [first] = places;
+      if (first === undefined) return null;
+      const [was, is] = [a!, b!].map(({ data }) =>
+        data.slice(first * 4, first * 4 + 3).join(),
+      );
+      return `by ${places.length} pixels, the first at ${first % a!.width},${Math.floor(first / a!.width)}: rgb(${was}) and rgb(${is})`;
     },
     [one, other].map((each) => each.toString("base64")),
   );

@@ -20,6 +20,8 @@ import {
   type ToolCall,
 } from "../registry/core/run-state";
 const T = 1_766_400_000_000;
+/** A year later, and not the clock: a minute that passes is not a difference. */
+const LATER = T + 366 * 86_400_000;
 const UNBROKEN = "infrastructure_".repeat(27).slice(0, 400);
 const ARABIC = "إعادة نشر خدمة الدفع إلى الإصدار السابق";
 const NAMES = [
@@ -277,11 +279,16 @@ export const WORST: Record<string, Record<string, unknown>> = {
     },
   },
   "request-log": {
-    "10000 requests": { requests: manyRequests(10_000), total: 10_000 },
+    "10000 requests": {
+      requests: manyRequests(10_000),
+      total: 10_000,
+      now: LATER,
+    },
     "awkward text": {
       requests: awkwardRequests,
       total: 1_234_567,
       error: UNBROKEN,
+      now: LATER,
     },
   },
   "filter-panel": {

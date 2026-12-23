@@ -231,6 +231,8 @@ export const SCENARIOS: Scenario[] = [
       await chart.getByText("in this window").waitFor();
       expect((await top()) === 0, "choosing a window scrolled the page");
       await chart.getByRole("button", { name: "Back to live" }).tap();
+      // Until the window is gone, its edge is under the finger.
+      await chart.getByText("in 12 minutes").waitFor();
       await swipe(page, 4, -160);
       // The page glides on for a moment.
       for (let last = -1; last !== (await top());) {
