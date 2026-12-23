@@ -1,8 +1,13 @@
+import { setDefaultAutoSelectFamilyAttemptTimeout } from "node:net";
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+
+// Prerendering fetches from localhost, and a busy computer needs longer to
+// answer than the 250 ms Node waits.
+setDefaultAutoSelectFamilyAttemptTimeout(10_000);
 
 export default defineConfig({
   server: { port: 5290, strictPort: true },
