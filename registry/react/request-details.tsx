@@ -192,7 +192,7 @@ export function RequestDetails({
       ) : null}
       {error ? (
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <p role="alert" className="text-destructive">
+          <p role="alert" className={detailsClass.failed}>
             Could not load the logs: {revealHidden(error)}
           </p>
           {retry}

@@ -29,9 +29,10 @@ export const waterfallClass = {
     "grid min-h-12 cursor-pointer grid-cols-[minmax(0,1fr)_auto] content-center items-center gap-x-3 gap-y-1.5 border-t border-border hover:bg-muted/50 data-selected:bg-muted @xl:min-h-8",
     COLUMNS,
   ),
+  /** A deep span stops moving in at half of the column, so its name still fits. */
   name: cx(
     FOCUS_INSIDE,
-    "flex min-w-0 items-center gap-1 font-mono text-xs ps-[calc((var(--waterfall-level)-1)*0.875rem)]",
+    "flex min-w-0 items-center gap-1 font-mono text-xs ps-[min((var(--waterfall-level)-1)*0.875rem,50%)]",
   ),
   indicator:
     "-ms-1 grid size-4 shrink-0 cursor-pointer place-items-center text-muted-foreground hover:text-foreground pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:-inset-3 [&_svg]:size-3 [&_svg]:transition-transform data-expanded:[&_svg]:rotate-90 motion-reduce:[&_svg]:transition-none",
@@ -52,7 +53,7 @@ export const waterfallClass = {
     "flex flex-col gap-3 border-t border-border bg-muted/40 px-3 py-3 text-xs",
   facts: "flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground",
   error: "border-l-2 border-destructive pl-3 text-[0.8125rem]",
-  errorName: "font-medium text-destructive",
+  errorName: "font-medium text-destructive [overflow-wrap:anywhere]",
   errorText: "[overflow-wrap:anywhere]",
   loading: cx(skeletonClass, "h-3"),
 };

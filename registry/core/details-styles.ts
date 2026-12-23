@@ -14,7 +14,7 @@ export const detailsClass = {
     "flex min-w-0 items-center gap-1 text-right font-mono text-xs tabular-nums [overflow-wrap:anywhere]",
   copy: "-my-1 -mr-1.5",
   error: "my-3.5 border-l-2 border-destructive pl-3 text-[0.8125rem]",
-  errorTitle: "font-medium text-destructive",
+  errorTitle: "font-medium text-destructive [overflow-wrap:anywhere]",
   errorText: "[overflow-wrap:anywhere]",
   stack: "mb-3.5 text-xs",
   stackTitle: cx(
@@ -25,6 +25,7 @@ export const detailsClass = {
   line: "grid grid-cols-[3.625rem_2.75rem_minmax(0,1fr)] gap-2 py-0.75 font-mono text-xs leading-4.5",
   time: "text-muted-foreground tabular-nums",
   message: "whitespace-pre-wrap [overflow-wrap:anywhere]",
+  failed: "min-w-0 text-destructive [overflow-wrap:anywhere]",
   hint: "py-1 text-xs text-muted-foreground",
   loading: cx(skeletonClass, "h-3"),
 };

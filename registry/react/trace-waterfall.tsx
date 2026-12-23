@@ -155,10 +155,8 @@ export function TraceWaterfall({
               <WaterfallColumnHeader className={waterfallClass.headName}>
                 Span
               </WaterfallColumnHeader>
-              <WaterfallColumnHeader
-                aria-label="Timeline"
-                className={waterfallClass.headTime}
-              >
+              <WaterfallColumnHeader className={waterfallClass.headTime}>
+                <span className="sr-only">Timeline</span>
                 <WaterfallAxis maxTicks={6} className={waterfallClass.axis}>
                   {({ ticks }: { ticks: WaterfallTickData[] }) =>
                     ticks.map((tick) => (
@@ -351,7 +349,9 @@ function Details({ node, onClose }: { node: SpanNode; onClose: () => void }) {
       {span.error?.stack ? (
         <TextBlock title="Stack" tone="error" text={span.error.stack} />
       ) : null}
-      <ArgumentList title="Attributes" value={span.attributes ?? {}} />
+      {Object.keys(span.attributes ?? {}).length > 0 ? (
+        <ArgumentList title="Attributes" value={span.attributes} />
+      ) : null}
     </div>
   );
 }

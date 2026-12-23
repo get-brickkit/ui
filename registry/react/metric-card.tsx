@@ -65,9 +65,7 @@ export function MetricCard({
     >
       <header className={panelHead.root}>
         <h2 className={panelHead.title}>{label}</h2>
-        {note ? (
-          <span className="text-xs text-muted-foreground">{note}</span>
-        ) : null}
+        {note ? <span className={metricClass.note}>{note}</span> : null}
       </header>
       {error ? (
         <div className="mt-auto flex flex-col items-start gap-2">

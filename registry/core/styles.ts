@@ -103,7 +103,8 @@ export const segmentedClass = {
 /** The first line of a panel: its name, and what belongs to the whole of it. */
 export const panelHead = {
   root: "flex min-h-7 flex-wrap items-center gap-x-3.5 gap-y-1",
-  title: "mr-auto min-w-0 text-[0.8125rem] leading-5 font-medium",
+  title:
+    "mr-auto min-w-0 text-[0.8125rem] leading-5 font-medium [overflow-wrap:anywhere]",
   note: "font-normal text-muted-foreground tabular-nums",
 };
 
