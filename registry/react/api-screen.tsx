@@ -11,11 +11,18 @@ import {
 import { apiDocument, sendRequest } from "../core/api-example";
 import { buildRequest } from "../core/api-request";
 import type { ApiResponse } from "../core/api-response";
+import {
+  inputTypes,
+  outputTypes,
+  type NamedSchema,
+  type TypeKind,
+} from "../core/api-types";
 import type { SampleLanguage } from "../core/api-samples";
 import { apiScreenClass, BARE } from "../core/api-screen-styles";
 import { errorMessage } from "../core/format";
 import { cx } from "../core/styles";
 import { CodeSamples } from "./code-samples";
+import { CopyType } from "./copy-type";
 import { EndpointList } from "./endpoint-list";
 import { RequestForm } from "./request-form";
 import { ResponseViewer } from "./response-viewer";
@@ -25,6 +32,8 @@ export type ApiScreenProps = {
   defaultLanguage?: SampleLanguage | undefined;
   /** The languages to choose from, in this order. Left out, it is all ten. */
   languages?: readonly SampleLanguage[] | undefined;
+  /** The kind of type that is copied, until somebody chooses another. */
+  defaultTypeKind?: TypeKind | undefined;
   /** Classes for the outer box, for its size or to take its frame away. */
   className?: string | undefined;
 };
@@ -43,6 +52,7 @@ const FIRST = groups[0]?.endpoints[0]?.id ?? null;
 export function ApiScreen({
   defaultLanguage,
   languages,
+  defaultTypeKind = "typescript",
   className,
 }: ApiScreenProps) {
   const [id, setId] = useState(FIRST);
@@ -50,6 +60,7 @@ export function ApiScreen({
   const [drafts, setDrafts] = useState<Record<string, RequestDraft>>({});
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
   const [marked, setMarked] = useState<string | null>(null);
+  const [typeKind, setTypeKind] = useState(defaultTypeKind);
 
   const operation = useMemo(
     () => (id === null ? null : readOperation(apiDocument, id)),
@@ -74,6 +85,10 @@ export function ApiScreen({
     );
   };
 
+  const copyType = (types: NamedSchema[]) => (
+    <CopyType schema={types} kind={typeKind} onKindChange={setTypeKind} />
+  );
+
   return (
     <div className={cx(apiScreenClass.root, className)}>
       <div className={apiScreenClass.grid}>
@@ -96,6 +111,7 @@ export function ApiScreen({
               sending={answer.pending}
               marked={marked}
               onMark={setMarked}
+              actions={copyType(inputTypes(operation))}
               className={BARE}
             />
           ) : null}
@@ -116,6 +132,7 @@ export function ApiScreen({
             {...answer}
             marked={marked}
             onMark={setMarked}
+            actions={operation && copyType(outputTypes(operation))}
             className={`${BARE} ${apiScreenClass.response}`}
           />
         </div>

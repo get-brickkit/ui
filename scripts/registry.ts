@@ -47,7 +47,8 @@ const contentOf = (file: string, framework: Framework) =>
   );
 
 const importsOf = (file: string, framework: Framework) =>
-  [...contentOf(file, framework).matchAll(/(?:from|import) "([^"]+)"/g)].map(
+  // The end of the line leaves out an import that is inside a text.
+  [...contentOf(file, framework).matchAll(/(?:from|import) "([^"]+)";$/gm)].map(
     (match) => match[1]!,
   );
 

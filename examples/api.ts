@@ -15,6 +15,7 @@ import {
 } from "../registry/core/api-draft";
 import { apiDocument } from "../registry/core/api-example";
 import type { ApiResponse } from "../registry/core/api-response";
+import type { NamedSchema } from "../registry/core/api-types";
 import type { ExampleCode } from "./define";
 
 /** The shop of the API explorer, for the examples of its parts. */
@@ -69,3 +70,10 @@ export const MAKES = {
       `readSchema(openapi, { $ref: "#/components/schemas/${name}" })`,
   },
 } satisfies ExampleCode["data"];
+
+export const TYPES = {
+  make: (schema: ApiSchema | NamedSchema[]) =>
+    "type" in schema
+      ? MAKES.schema.make(schema)
+      : `inputTypes(readOperation(openapi, "POST /orders/{id}/refund")!)`,
+};

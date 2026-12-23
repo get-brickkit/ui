@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { ApiOperation } from "../core/api";
 import {
   addToDraft,
@@ -43,6 +43,8 @@ export type RequestFormProps = {
   marked?: string | null | undefined;
   /** Runs when somebody points at a field, and with null when they leave it. */
   onMark?: ((field: string | null) => void) | undefined;
+  /** More controls, at the right of the method and the path. */
+  actions?: ReactNode;
   /** Classes for the outer box, for its size or to take its frame away. */
   className?: string | undefined;
 };
@@ -56,6 +58,7 @@ export function RequestForm({
   sending = false,
   marked = null,
   onMark,
+  actions,
   className,
 }: RequestFormProps) {
   const id = useId();
@@ -117,18 +120,21 @@ export function RequestForm({
             {revealHidden(operation.description)}
           </p>
         ) : null}
-        <p className={formClass.address}>
-          <span className={methodClass(operation.method)}>
-            {revealHidden(operation.method)}
-          </span>
-          <span className={formClass.path}>
-            {operation.path.split(/(\{[^{}]+\})/).map((piece, index) => (
-              <span key={index} className={index % 2 ? formClass.slot : ""}>
-                {revealHidden(piece)}
-              </span>
-            ))}
-          </span>
-        </p>
+        <div className={formClass.addressLine}>
+          <p className={formClass.address}>
+            <span className={methodClass(operation.method)}>
+              {revealHidden(operation.method)}
+            </span>
+            <span className={formClass.path}>
+              {operation.path.split(/(\{[^{}]+\})/).map((piece, index) => (
+                <span key={index} className={index % 2 ? formClass.slot : ""}>
+                  {revealHidden(piece)}
+                </span>
+              ))}
+            </span>
+          </p>
+          {actions}
+        </div>
       </header>
       {sections.map((section) => {
         const wrong =

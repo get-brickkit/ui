@@ -30,6 +30,7 @@ export function Select<T extends string>({
   options,
   placeholder,
   wide = false,
+  quiet = false,
   search,
   id,
   describedBy,
@@ -44,6 +45,8 @@ export function Select<T extends string>({
   placeholder?: string;
   /** As wide and tall as an input. */
   wide?: boolean;
+  /** Without a frame, for a line of text. */
+  quiet?: boolean;
   /** Puts a search with this name above the list. */
   search?: string;
   id?: string | undefined;
@@ -74,10 +77,14 @@ export function Select<T extends string>({
         aria-label={label}
         aria-describedby={describedBy}
         aria-invalid={invalid}
-        className={cx(
-          selectClass.trigger,
-          wide ? selectClass.wide : selectClass.narrow,
-        )}
+        className={
+          quiet
+            ? selectClass.quiet
+            : cx(
+                selectClass.trigger,
+                wide ? selectClass.wide : selectClass.narrow,
+              )
+        }
       >
         <SelectValue className={selectClass.value} />
         <ChevronDown aria-hidden="true" />

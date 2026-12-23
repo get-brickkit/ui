@@ -4,7 +4,7 @@ import "@ui-sdk/web/select";
 import { Schema } from "effect";
 import { Html } from "effect/ui/html";
 import { Check, ChevronDown } from "lucide";
-import { checkboxClass, segmentedClass, selectClass } from "../core/styles";
+import { checkboxClass, cx, segmentedClass, selectClass } from "../core/styles";
 import { Icon } from "./icon";
 
 const UiSelect = Html.customElement({
@@ -49,6 +49,8 @@ export const Select = <M, T extends string>(
     }>;
     /** Puts a search with this name above the list. */
     readonly search?: string;
+    /** Without a frame, for a line of text. */
+    readonly quiet?: boolean;
   },
 ) => {
   const { label, value, search } = options;
@@ -74,7 +76,11 @@ export const Select = <M, T extends string>(
     .children(
       UiSelectTrigger(h).children(
         h.button
-          .class(selectClass.trigger, selectClass.narrow)
+          .class(
+            options.quiet
+              ? selectClass.quiet
+              : cx(selectClass.trigger, selectClass.narrow),
+          )
           .attrs({ type: "button", "aria-label": label })
           .children(
             UiSelectValue(h).class(selectClass.value),

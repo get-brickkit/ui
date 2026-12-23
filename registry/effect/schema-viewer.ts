@@ -110,6 +110,8 @@ export const SchemaViewer = Html.component({
   model: Schema.Struct({ turned: Schema.Array(Schema.String) }),
   message: SchemaViewerMessage,
   events: SchemaViewerEvents,
+  /** More controls, at the right of the title. */
+  slots: ["actions"],
 }).make({
   init: () => ({ turned: [] }),
   update: {
@@ -148,6 +150,7 @@ export const SchemaViewer = Html.component({
               .class(panelHead.title)
               .attr("tabindex", "-1")
               .children(heading),
+            h.slots.actions,
           ),
         error
           ? Notice(h, {

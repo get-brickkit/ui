@@ -197,6 +197,17 @@ export const CATALOG: CatalogItem[] = [
     effect: ["schema-viewer.ts"],
   },
   {
+    name: "copy-type",
+    type: "registry:component",
+    group: "api",
+    title: "Copy type",
+    description:
+      "Copies the type of a value, for TypeScript, Zod, Effect Schema or TypeBox.",
+    core: ["api-types.ts", "copy-type-styles.ts"],
+    react: ["copy-type.tsx"],
+    effect: ["copy-type.ts"],
+  },
+  {
     name: "status-banner",
     type: "registry:component",
     group: "uptime",

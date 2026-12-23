@@ -29,6 +29,15 @@ const parts = (page: Page) => {
   };
 };
 
+const types = (page: Page, name: string) => ({
+  copy: page.getByRole("button", { name: `Copy type ${name}`, exact: true }),
+  kind: page.getByRole("combobox", {
+    name: `Kind of type for ${name}`,
+    exact: true,
+  }),
+  copied: () => page.evaluate(() => navigator.clipboard.readText()),
+});
+
 export const API_SCENARIOS: Scenario[] = [
   {
     name: "an endpoint is found and opened with the keys alone",
@@ -324,6 +333,95 @@ export const API_SCENARIOS: Scenario[] = [
       await card.press("Enter");
       await page.getByRole("button", { name: /^items/ }).press("Enter");
       expect((await page.getByText("For one").count()) === 0, "items is open");
+      await away(page);
+    },
+  },
+  {
+    name: "a type is copied with one step, for the kind that is chosen",
+    at: item("copy-type", "one"),
+    async run({ page, expect }) {
+      const { copied, kind, copy } = types(page, "Order");
+      await page
+        .context()
+        .grantPermissions(["clipboard-read", "clipboard-write"]);
+      const place = async () => JSON.stringify(await copy.boundingBox());
+      const before = await place();
+      await copy.click();
+      expect(
+        (await copied()).startsWith("export type Order = {"),
+        `it copied ${await copied()}`,
+      );
+      expect((await place()) === before, "the button moved");
+      // Choosing another kind copies it as well.
+      await kind.focus();
+      await page.keyboard.press("Enter");
+      await page.getByRole("option", { name: "Zod" }).waitFor();
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("Enter");
+      await page.waitForFunction(async () =>
+        (await navigator.clipboard.readText()).includes(
+          "z.infer<typeof Order>",
+        ),
+      );
+      expect((await kind.innerText()) === "Zod", "it does not say Zod");
+      expect((await place()) === before, "the button moved with the kind");
+      await kind.click();
+      await page.getByRole("option", { name: "TypeBox" }).click();
+      await page.waitForFunction(async () =>
+        (await navigator.clipboard.readText()).includes("Static<typeof Order>"),
+      );
+      await page.evaluate(() => navigator.clipboard.writeText(""));
+      await copy.press("Enter");
+      await page.waitForFunction(async () =>
+        (await navigator.clipboard.readText()).includes("Static<typeof Order>"),
+      );
+      await page.getByRole("option").first().waitFor({ state: "detached" });
+      await page
+        .getByRole("status")
+        .getByText("Copied", { exact: true })
+        .waitFor({ state: "detached", timeout: 5000 });
+      await away(page);
+    },
+  },
+  {
+    name: "the kind of type is the same for what goes in and what comes out",
+    at: item("api-kit", "ready"),
+    async run({ page, expect }) {
+      const { list, answer } = parts(page);
+      const input = types(page, "NewOrder");
+      const output = types(page, "Order");
+      await page
+        .context()
+        .grantPermissions(["clipboard-read", "clipboard-write"]);
+      await output.kind.click();
+      await page.getByRole("option", { name: "Effect Schema" }).click();
+      await page.waitForFunction(async () =>
+        (await navigator.clipboard.readText()).includes("const Order = Schema"),
+      );
+      expect(
+        (await input.kind.innerText()) === "Effect Schema",
+        "the input has another kind",
+      );
+      await input.copy.click();
+      await page.waitForFunction(async () =>
+        (await navigator.clipboard.readText()).includes(
+          "const NewOrder = Schema",
+        ),
+      );
+      // It answers with nothing when all is well.
+      await list
+        .getByRole("button", { name: "DELETE /orders/{id}", exact: true })
+        .click();
+      const params = types(page, "CancelOrderParams");
+      expect(
+        (await params.kind.innerText()) === "Effect Schema",
+        "another endpoint has another kind",
+      );
+      expect(
+        (await answer.locator("[data-brick=copy-type]").count()) === 0,
+        "there is a button for an answer without a body",
+      );
+      await page.getByRole("option").first().waitFor({ state: "detached" });
       await away(page);
     },
   },

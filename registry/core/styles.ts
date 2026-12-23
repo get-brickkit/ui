@@ -98,6 +98,11 @@ export const selectClass = {
   narrow:
     "relative h-7 max-w-44 text-xs before:absolute pointer-coarse:before:-inset-y-2.5 pointer-coarse:before:inset-x-0",
   wide: "h-9",
+  /** Without a frame, for a line of text. */
+  quiet: cx(
+    FOCUS,
+    "relative inline-flex h-5 cursor-pointer items-center gap-1 rounded-sm px-1 text-xs whitespace-nowrap text-muted-foreground transition-colors before:absolute hover:text-foreground pointer-coarse:before:-inset-y-2.5 pointer-coarse:before:inset-x-0 motion-reduce:transition-none [&_svg]:size-3 [&_svg]:shrink-0",
+  ),
   value: "min-w-0 truncate",
   content:
     "z-50 max-h-(--available-height) min-w-(--anchor-width) max-w-[calc(100vw-2rem)] rounded-md border border-border bg-popover text-popover-foreground shadow-md",

@@ -15,7 +15,8 @@ export const formClass = {
     "text-[2.125rem] leading-[1.05] font-medium tracking-[-0.04em] text-balance [overflow-wrap:anywhere]",
   about:
     "mt-2.5 max-w-[34em] text-[0.9375rem] text-pretty text-muted-foreground [overflow-wrap:anywhere]",
-  address: "mt-4.5 flex gap-2.5 font-mono text-[0.8125rem]",
+  addressLine: "mt-4.5 flex flex-wrap items-center gap-x-4 gap-y-2",
+  address: "mr-auto flex min-w-0 gap-2.5 font-mono text-[0.8125rem]",
   path: "min-w-0 [overflow-wrap:anywhere]",
   slot: "text-destructive",
   section: "border-b border-border px-4 py-5 @lg:px-7",

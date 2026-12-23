@@ -17,28 +17,52 @@ import { Icon } from "./icon";
 
 const CopyButtonMessage = UiSchema.TaggedEnum({
   ClickedCopy: {},
-  SucceededWriteText: {},
-  FailedWriteText: {},
+  SettledCopy: { result: Schema.Literals(["copied", "failed"]) },
   PassedMoment: {},
 });
+
+export const CopyResult = Schema.Literals(["copied", "failed"]);
+/** Copies a text, and says whether it could. */
+export const copyText = (text: string) =>
+  // The clipboard is missing on pages served over plain http, which fails too.
+  Effect.tryPromise(() => navigator.clipboard.writeText(text)).pipe(
+    Effect.match({
+      onSuccess: (): typeof CopyResult.Type => "copied",
+      onFailure: (): typeof CopyResult.Type => "failed",
+    }),
+  );
+/** How long it says so. */
+export const COPIED_FOR = "1.5 seconds";
+/** The same for a screen reader. */
+export const copySays = <M>(
+  h: Html.H<M>,
+  result: typeof CopyResult.Type | null,
+) =>
+  h.span
+    .key("says")
+    .class("sr-only")
+    .attr("role", "status")
+    .children(
+      result === "copied"
+        ? "Copied"
+        : result === "failed"
+          ? "Could not copy"
+          : null,
+    );
 
 const WriteText = Command.make(
   "WriteText",
   { args: { text: Schema.String } },
   ({ text }) =>
-    // The clipboard is missing on pages served over plain http, which fails too.
-    Effect.tryPromise(() => navigator.clipboard.writeText(text)).pipe(
-      Effect.match({
-        onSuccess: () => CopyButtonMessage.SucceededWriteText(),
-        onFailure: () => CopyButtonMessage.FailedWriteText(),
-      }),
+    Effect.map(copyText(text), (result) =>
+      CopyButtonMessage.SettledCopy({ result }),
     ),
 );
 
 /** So nothing moves when it says that it is done. */
 const copyWidth = (word: boolean | string) =>
   typeof word === "string" ? "min-w-24" : word ? "min-w-12" : "";
-const COPY_WORD = { idle: "Copy", copied: "Copied", failed: "Failed" };
+export const COPY_WORD = { idle: "Copy", copied: "Copied", failed: "Failed" };
 
 export const CopyButton = Html.component({
   name: "CopyButton",
@@ -49,7 +73,7 @@ export const CopyButton = Html.component({
     word: Schema.optional(Schema.Union([Schema.Boolean, Schema.String])),
   }),
   model: Schema.Struct({
-    result: Schema.NullOr(Schema.Literals(["copied", "failed"])),
+    result: Schema.NullOr(CopyResult),
     copies: Schema.Number,
   }),
   message: CopyButtonMessage,
@@ -57,20 +81,15 @@ export const CopyButton = Html.component({
   init: () => ({ result: null, copies: 0 }),
   update: {
     ClickedCopy: ($) => $.run(WriteText.make({ text: $.props.text })),
-    SucceededWriteText: ($) =>
-      $.evolve({ result: "copied", copies: (count) => count + 1 }),
-    FailedWriteText: ($) =>
-      $.evolve({ result: "failed", copies: (count) => count + 1 }),
+    SettledCopy: ($, { result }) =>
+      $.evolve({ result, copies: (count) => count + 1 }),
     PassedMoment: ($) => $.evolve({ result: null }),
   },
   subscriptions: ({ model }) => [
     model.result !== null &&
       Subscription.make("moment", [model.copies], () =>
         Stream.fromEffect(
-          Effect.as(
-            Effect.sleep("1.5 seconds"),
-            CopyButtonMessage.PassedMoment(),
-          ),
+          Effect.as(Effect.sleep(COPIED_FOR), CopyButtonMessage.PassedMoment()),
         ),
       ),
   ],
@@ -92,16 +111,7 @@ export const CopyButton = Html.component({
               : COPY_WORD[result ?? "idle"]
             : Icon(h, result === "copied" ? Check : Copy),
         ),
-      h.span
-        .class("sr-only")
-        .attr("role", "status")
-        .children(
-          result === "copied"
-            ? "Copied"
-            : result === "failed"
-              ? "Could not copy"
-              : null,
-        ),
+      copySays(h, result),
     );
   },
 });

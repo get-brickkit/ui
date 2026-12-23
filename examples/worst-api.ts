@@ -126,4 +126,7 @@ export const WORST_API: Record<string, Record<string, unknown>> = {
   "schema-viewer": {
     "long names": { schema: operation.body!.schema },
   },
+  "copy-type": {
+    "long names": { schema: operation.body!.schema, name: `${LONG}${EVIL}` },
+  },
 };

@@ -75,6 +75,8 @@ const ResponseViewerDef = Html.component({
   }),
   message: ResponseViewerMessage,
   events: ResponseViewerEvents,
+  /** More controls, at the right of the title. */
+  slots: ["actions"],
 });
 const Title = Html.ref("ResponseViewerTitle", "h2");
 const BodyBox = Html.ref("ResponseViewerBody", "div");
@@ -333,6 +335,7 @@ export const ResponseViewer = ResponseViewerDef.make({
                 props: { text: shown.body, label: "Copy the body", word: true },
               })
             : null,
+          h.slots.actions,
         ),
         h.span
           .class("sr-only")

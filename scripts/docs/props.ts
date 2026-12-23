@@ -123,6 +123,10 @@ function typeOf(node: Node, source: string): string {
       return (first!.elements as Node[])
         .map((each) => source.slice(each.start, each.end))
         .join(" | ");
+    case "Union":
+      return (first!.elements as Node[])
+        .map((each) => typeOf(each, source))
+        .join(" | ");
     default:
       throw new Error(`The props table cannot read ${text}.`);
   }

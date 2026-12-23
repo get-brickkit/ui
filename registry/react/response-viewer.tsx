@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ditherMaskStyle, thresholdAt } from "@/lib/dither";
 import {
   bodyRows,
@@ -37,6 +37,8 @@ export type ResponseViewerProps = {
   marked?: string | null | undefined;
   /** Runs when somebody points at a field, and with null when they leave it. */
   onMark?: ((field: string | null) => void) | undefined;
+  /** More controls, at the right of the title. */
+  actions?: ReactNode;
   /** Classes for the outer box, for its size or to take its frame away. */
   className?: string | undefined;
 };
@@ -51,6 +53,7 @@ export function ResponseViewer({
   onRetry,
   marked = null,
   onMark,
+  actions,
   className,
 }: ResponseViewerProps) {
   const title = useRef<HTMLHeadingElement>(null);
@@ -78,6 +81,7 @@ export function ResponseViewer({
         {shown?.body ? (
           <CopyButton word text={shown.body} label="Copy the body" />
         ) : null}
+        {actions}
       </header>
       <span role="status" className="sr-only">
         {summary}

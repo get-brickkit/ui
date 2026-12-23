@@ -90,6 +90,8 @@ const RequestFormDef = Html.component({
   }),
   message: RequestFormMessage,
   events: RequestFormEvents,
+  /** More controls, at the right of the method and the path. */
+  slots: ["actions"],
 });
 
 const control = RequestFormDef.fragment(
@@ -421,25 +423,28 @@ export const RequestForm = RequestFormDef.make({
                 .class(formClass.about)
                 .children(revealHidden(operation.description))
             : null,
-          h.p
+          h.div
             .key("address")
-            .class(formClass.address)
+            .class(formClass.addressLine)
             .children(
-              h.span
-                .key("method")
-                .class(methodClass(operation.method))
-                .children(revealHidden(operation.method)),
-              h.span
-                .key("path")
-                .class(formClass.path)
-                .children(
-                  operation.path.split(/(\{[^{}]+\})/).map((piece, index) =>
-                    h.span
-                      .key(String(index))
-                      .class(index % 2 ? formClass.slot : "")
-                      .children(revealHidden(piece)),
+              h.p.class(formClass.address).children(
+                h.span
+                  .key("method")
+                  .class(methodClass(operation.method))
+                  .children(revealHidden(operation.method)),
+                h.span
+                  .key("path")
+                  .class(formClass.path)
+                  .children(
+                    operation.path.split(/(\{[^{}]+\})/).map((piece, index) =>
+                      h.span
+                        .key(String(index))
+                        .class(index % 2 ? formClass.slot : "")
+                        .children(revealHidden(piece)),
+                    ),
                   ),
-                ),
+              ),
+              h.slots.actions,
             ),
         ),
         sections.map((section) => sectionOf(h, id, section, problem)),

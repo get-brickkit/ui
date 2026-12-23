@@ -17,23 +17,15 @@ import { Button } from "./button";
 /** So nothing moves when it says that it is done. */
 const copyWidth = (word: boolean | string) =>
   typeof word === "string" ? "min-w-24" : word ? "min-w-12" : "";
-const COPY_WORD = { idle: "Copy", copied: "Copied", failed: "Failed" };
+export const COPY_WORD = { idle: "Copy", copied: "Copied", failed: "Failed" };
 
-export function CopyButton({
-  text,
-  label,
-  word = false,
-}: {
-  text: string;
-  label: string;
-  /** Says "Copy" in place of the icon, or these words. */
-  word?: boolean | string;
-}) {
+/** Copies a text, and says for a moment whether it could. */
+export function useCopy() {
   const [result, setResult] = useState<"copied" | "failed" | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  const copy = () => {
+  const copy = (text: string) => {
     const done = (next: "copied" | "failed") => {
       setResult(next);
       clearTimeout(timer.current);
@@ -46,6 +38,26 @@ export function CopyButton({
       () => done("failed"),
     );
   };
+  const says = (
+    <span role="status" className="sr-only">
+      {result === "copied" ? "Copied" : null}
+      {result === "failed" ? "Could not copy" : null}
+    </span>
+  );
+  return { result, copy, says };
+}
+
+export function CopyButton({
+  text,
+  label,
+  word = false,
+}: {
+  text: string;
+  label: string;
+  /** Says "Copy" in place of the icon, or these words. */
+  word?: boolean | string;
+}) {
+  const { result, copy, says } = useCopy();
 
   return (
     <>
@@ -55,7 +67,7 @@ export function CopyButton({
         className={copyWidth(word)}
         // Words of your own are its name.
         aria-label={typeof word === "string" ? undefined : label}
-        onClick={copy}
+        onClick={() => copy(text)}
       >
         {word ? (
           result === null && typeof word === "string" ? (
@@ -69,10 +81,7 @@ export function CopyButton({
           <Copy aria-hidden="true" />
         )}
       </Button>
-      <span role="status" className="sr-only">
-        {result === "copied" ? "Copied" : null}
-        {result === "failed" ? "Could not copy" : null}
-      </span>
+      {says}
     </>
   );
 }

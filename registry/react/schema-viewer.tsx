@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import type { ApiSchema } from "../core/api";
 import { revealHidden } from "../core/format";
 import { schemaRows, type SchemaRow } from "../core/schema-rows";
@@ -21,6 +21,8 @@ export type SchemaViewerProps = {
   error?: string | null | undefined;
   /** Adds a button to load it again. */
   onRetry?: (() => void) | undefined;
+  /** More controls, at the right of the title. */
+  actions?: ReactNode;
   /** Classes for the outer box, for its size or to take its frame away. */
   className?: string | undefined;
 };
@@ -32,6 +34,7 @@ export function SchemaViewer({
   loading = false,
   error,
   onRetry,
+  actions,
   className,
 }: SchemaViewerProps) {
   const [turned, setTurned] = useState<string[]>([]);
@@ -52,6 +55,7 @@ export function SchemaViewer({
         <h2 ref={top} tabIndex={-1} className={panelHead.title}>
           {heading}
         </h2>
+        {actions}
       </header>
       {error ? (
         <Notice
