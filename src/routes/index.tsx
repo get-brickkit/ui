@@ -1,12 +1,20 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useRef, useState, type ReactNode } from "react";
+import { lazy, useRef, useState, type ReactNode } from "react";
 import { Box } from "@/home/box";
 import { Field } from "@/home/field";
 import { Questions } from "@/home/questions";
+import { Theme } from "@/home/theme";
 import { useRunning } from "@/home/use-running";
 import { Wall } from "@/home/wall";
 import { seo } from "@/lib/seo";
 import { site } from "@/lib/site";
+
+const UptimeBox = lazy(() => import("@/home/boxes/uptime"));
+const LogsBox = lazy(() => import("@/home/boxes/logs"));
+const CodeBox = lazy(() => import("@/home/boxes/code"));
+const NetworkBox = lazy(() => import("@/home/boxes/network"));
+const FilesBox = lazy(() => import("@/home/boxes/files"));
+const AgentBox = lazy(() => import("@/home/boxes/agent"));
 
 export const Route = createFileRoute("/")({
   head: () =>
@@ -46,28 +54,30 @@ function Home() {
           the same.
         </Opening>
         <div className="boxes">
-          <Box number={10} />
-          <Box number={11} />
-          <Box number={12} />
+          <Box name="uptime" items={{ "status-banner": "Status banner" }}>
+            <UptimeBox />
+          </Box>
+          <Box
+            name="logs"
+            items={{ "log-volume": "Log volume", "log-stream": "Log stream" }}
+          >
+            <LogsBox />
+          </Box>
+          <Box name="code" items={{ "code-samples": "Code samples" }}>
+            <CodeBox />
+          </Box>
         </div>
       </section>
 
-      <section className="section split" aria-labelledby="theme">
-        <div className="words">
-          <h2 id="theme">It already looks like your app</h2>
-          <p>
-            A component brings no theme. It reads the shadcn variables in your
-            stylesheet, so change those and it follows.
-          </p>
-        </div>
-        <Box number={13} />
-      </section>
+      <Theme />
 
       <section className="section" aria-labelledby="network">
         <div className="statement">
           <h2 id="network">It keeps working when the network does not</h2>
         </div>
-        <Box number={14} />
+        <Box name="network">
+          <NetworkBox />
+        </Box>
       </section>
 
       <section className="section split" aria-labelledby="yours">
@@ -79,7 +89,9 @@ function Home() {
             your app.
           </p>
         </div>
-        <Box number={15} />
+        <Box name="files">
+          <FilesBox />
+        </Box>
       </section>
 
       <section className="section" aria-labelledby="agent">
@@ -91,7 +103,9 @@ function Home() {
           </Link>{" "}
           has the setup.
         </Opening>
-        <Box number={16} />
+        <Box name="agent">
+          <AgentBox />
+        </Box>
       </section>
 
       <Questions />

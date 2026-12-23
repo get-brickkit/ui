@@ -1468,23 +1468,85 @@ await step("home: the page scrolls over the log", async () => {
   await page.close();
 });
 
-await step("home: seven numbered boxes are left, on a phone too", async () => {
-  for (const width of [320, 1440]) {
+const boxOf = (page: Awaited<ReturnType<typeof open>>, name: string) =>
+  page.locator(`[data-box=${name}]`);
+
+await step("home: the boxes fill up, and nothing moves for it", async () => {
+  for (const width of [320, 390, 1440]) {
     const page = await open({ viewport: { width, height: 844 } });
     await page.goto(base);
-    const numbers = await page
-      .locator("[data-box]")
-      .evaluateAll((all) => all.map((each) => each.textContent).join());
-    const left = Array.from({ length: 7 }, (_, index) => `Box ${index + 10}`);
-    expect(numbers === left.join(), `the boxes are ${numbers}`);
+    const boxes = page.locator("[data-box]");
+    const heights = () =>
+      boxes.evaluateAll((all) =>
+        all.map((each) => Math.round(each.getBoundingClientRect().height)),
+      );
+    const empty = await heights();
+    for (const each of await boxes.all()) {
+      await each.scrollIntoViewIfNeeded();
+      await each.locator("[data-brick], .files").first().waitFor();
+    }
+    const full = await heights();
+    full.forEach((height, index) =>
+      expect(
+        Math.abs(height - empty[index]!) <= 8,
+        `box ${index} grows from ${empty[index]} to ${height}px at ${width}px`,
+      ),
+    );
     const wide = await page.evaluate(
       () =>
         document.documentElement.scrollWidth -
         document.documentElement.clientWidth,
     );
     expect(wide <= 0, `the home page is ${wide}px too wide at ${width}px`);
+    problems.push(
+      ...(await runAxe(page)).map((each) => `home, ${width}: ${each}`),
+    );
     await page.close();
   }
+});
+
+await step(
+  "home: a lost connection leaves no gap and no line twice",
+  async () => {
+    const page = await open();
+    await page.goto(base);
+    const box = boxOf(page, "network");
+    await box.scrollIntoViewIfNeeded();
+    await box.getByRole("button", { name: "Drop the connection" }).click();
+    await box.getByText("Not up to date: the connection is gone.").waitFor();
+    const numbers = async () =>
+      (await box.locator("dd").allInnerTexts()).map(Number);
+    await page.waitForFunction(() => {
+      const [sent, , shown] = [
+        ...document.querySelectorAll("[data-box=network] dd"),
+      ].map((each) => Number(each.textContent));
+      return sent! > shown! + 2;
+    });
+    await box.getByRole("button", { name: "Connect again" }).click();
+    await box.getByText("Not up to date").waitFor({ state: "detached" });
+    const [sent, twice, shown] = await numbers();
+    expect(sent === shown && twice === 3, `${sent}, ${twice} and ${shown}`);
+    await page.close();
+  },
+);
+
+await step("home: a component takes the colour and the corners", async () => {
+  const page = await open();
+  await page.goto(base);
+  await boxOf(page, "theme").scrollIntoViewIfNeeded();
+  const send = boxOf(page, "theme").getByRole("button", { name: /Send/ });
+  const look = () =>
+    send.evaluate((each) => {
+      const { backgroundColor, borderRadius } = getComputedStyle(each);
+      return `${backgroundColor} ${borderRadius}`;
+    });
+  const before = await look();
+  await page.getByRole("radio", { name: "Violet" }).check({ force: true });
+  await page.getByRole("radio", { name: "Square" }).click();
+  await page.waitForTimeout(400);
+  const after = await look();
+  expect(after === "rgb(124, 58, 237) 0px", `${before} became ${after}`);
+  await page.close();
 });
 
 await step("home: the theme is chosen, and stays", async () => {
