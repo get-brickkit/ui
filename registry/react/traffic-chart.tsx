@@ -104,6 +104,8 @@ export function TrafficChart({
   if (pressed && (loading || error)) setPressed(null);
   const buckets = pressed ?? latest;
   const drag = useRef<WindowDrag | null>(null);
+  // Bars that went away took the press with them, and nobody said it ended.
+  const held = () => (pressed ? drag.current : null);
 
   const traffic = readTraffic(buckets, bucketMs, window);
   const { count, axisMs, first, start, end, outside } = traffic;
@@ -131,28 +133,27 @@ export function TrafficChart({
   const move = (event: PointerEvent) => {
     if (count === 0) return;
     const at = placeOf(event);
-    if (event.pointerType === "mouse" || drag.current) {
-      setActive(bucketAt(at, count));
-    }
-    if (!drag.current) return;
-    const moved = moveDrag(drag.current, at);
+    const hold = held();
+    if (event.pointerType === "mouse" || hold) setActive(bucketAt(at, count));
+    if (!hold) return;
+    const moved = moveDrag(hold, at);
     drag.current = moved.drag;
     if (moved.chosen) choose(moved.chosen);
   };
   const release = (event: PointerEvent) => {
-    const held = drag.current;
+    const hold = held();
     drag.current = null;
     setPressed(null);
     if (event.pointerType === "mouse" || count === 0) return;
-    setActive(tapped(held, bucketAt(placeOf(event), count), active));
+    setActive(tapped(hold, bucketAt(placeOf(event), count), active));
   };
   const cancel = () => {
     // The finger went on to scroll the page.
-    const held = drag.current;
+    const hold = held();
     drag.current = null;
     setPressed(null);
     setActive(null);
-    if (held?.moved) onWindowChange?.(held.before);
+    if (hold?.moved) onWindowChange?.(hold.before);
   };
 
   const steer = (edge: WindowEdge) => (event: KeyboardEvent) => {
@@ -270,7 +271,7 @@ export function TrafficChart({
         onPointerUp={release}
         onPointerCancel={cancel}
         onPointerLeave={(event) =>
-          event.pointerType === "mouse" && !drag.current && setActive(null)
+          event.pointerType === "mouse" && !held() && setActive(null)
         }
       >
         <div
