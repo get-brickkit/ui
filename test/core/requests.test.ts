@@ -16,7 +16,9 @@ import {
   percentile,
   scaleTop,
   sortRequests,
+  spanText,
   toggleFilter,
+  uniqueRequests,
   windowIndexes,
   windowOf,
   type ApiRequest,
@@ -55,6 +57,30 @@ describe("outcomes", () => {
     [{ status: null, durationMs: null }, "running"],
   ] as const)("%o is %s", (over, outcome) => {
     expect(outcomeOf(request("x", over))).toBe(outcome);
+  });
+});
+
+describe("a request that came twice", () => {
+  const was = request("d", { status: null, durationMs: null });
+  const twice = [was, ...LIST.slice(0, 3), request("d", { status: 500 })];
+
+  it("counts once, as it was the last time", () => {
+    const running = { ...NO_FILTERS, outcome: ["running"] };
+    expect(uniqueRequests(LIST)).toBe(LIST);
+    expect(filterRequests(twice, NO_FILTERS)).toHaveLength(4);
+    expect(filterRequests(twice, running)).toEqual([]);
+    expect(sortRequests(twice, "newest")).toHaveLength(4);
+    expect(counts(filterGroups(twice, NO_FILTERS)[0]!)).toEqual({
+      ok: 1,
+      client: 1,
+      server: 2,
+      running: 0,
+    });
+    const range = { from: 0, to: 5000 };
+    const [bucket] = bucketRequests(twice, range, 5000);
+    expect(bucket).toMatchObject({ ok: 1, client: 1, server: 2, running: 0 });
+    expect(errorRate(twice)).toBe(0.5);
+    expect(historyOf(twice, range, 1, (list) => list.length)).toEqual([4]);
   });
 });
 
@@ -122,6 +148,16 @@ describe("filters", () => {
       "auth",
       "cart",
       "gone",
+    ]);
+  });
+
+  it("always lists every outcome, so the panel does not jump", () => {
+    const [outcome] = filterGroups([LIST[0]!], NO_FILTERS);
+    expect(outcome!.options.map(({ label }) => label)).toEqual([
+      "Succeeded",
+      "Client error",
+      "Server error",
+      "Running",
     ]);
   });
 
@@ -208,6 +244,16 @@ describe("buckets", () => {
       0, 0,
     ]);
   });
+});
+
+it.each([
+  [1000, "1 second"],
+  [30_000, "30 seconds"],
+  [90_000, "1.5 minutes"],
+  [7_200_000, "2 hours"],
+  [250, "250ms"],
+])("%d ms is %s", (ms, text) => {
+  expect(spanText(ms)).toBe(text);
 });
 
 describe("totals", () => {

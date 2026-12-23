@@ -9,6 +9,8 @@ type Props = {
   total?: number;
   /** For the state that has filters which leave nothing. */
   filtered?: boolean;
+  /** For a check: nobody can choose a request. */
+  fixed?: boolean;
   now?: number;
   loading?: boolean;
   error?: string;
@@ -16,7 +18,7 @@ type Props = {
 
 const nothing = () => {};
 
-function View({ filtered, ...props }: Props) {
+function View({ filtered, fixed, ...props }: Props) {
   const [sort, setSort] = useState<RequestSort>("newest");
   const [selected, setSelected] = useState<string | null>("req_6");
   return (
@@ -24,8 +26,8 @@ function View({ filtered, ...props }: Props) {
       {...props}
       sort={sort}
       onSortChange={setSort}
-      selectedId={selected}
-      onSelect={setSelected}
+      selectedId={fixed ? null : selected}
+      onSelect={fixed ? undefined : setSelected}
       onClearFilters={filtered ? nothing : undefined}
       onRetry={props.error ? nothing : undefined}
       className="h-90"
@@ -117,6 +119,6 @@ import { RequestLog } from "@/components/brick/request-log";`,
     data: { requests: ["ApiRequest[]", "core/requests"] },
     body: (props) => `const [sort, setSort] = useState<RequestSort>("newest");
 const [selected, setSelected] = useState<string | null>(null);
-return <RequestLog ${props.replace(" filtered", " onClearFilters={() => {}}")} sort={sort} onSortChange={setSort} selectedId={selected} onSelect={setSelected} />`,
+return <RequestLog ${props.replace(" filtered", " onClearFilters={() => {}}")}${/ error=/.test(props) ? " onRetry={() => {}}" : ""} sort={sort} onSortChange={setSort} selectedId={selected} onSelect={setSelected} />`,
   },
 });

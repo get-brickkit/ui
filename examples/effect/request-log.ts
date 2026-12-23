@@ -17,6 +17,8 @@ const View = Html.component({
     total: Schema.optional(Schema.Number),
     /** For the state that has filters which leave nothing. */
     filtered: Schema.optional(Schema.Boolean),
+    /** For a check: nobody can choose a request. */
+    fixed: Schema.optional(Schema.Boolean),
     now: Schema.optional(Schema.Number),
     loading: Schema.optional(Schema.Boolean),
     error: Schema.optional(Schema.String),
@@ -33,11 +35,13 @@ const View = Html.component({
     ChoseRequest: ($, { id }) => $.evolve({ selectedId: id }),
   },
   view: (h, model) => {
-    const { filtered, ...props } = h.props;
+    const { filtered, fixed = false, ...props } = h.props;
     return RequestLog(h, {
       props: {
         ...props,
         ...model,
+        selectedId: fixed ? null : model.selectedId,
+        canSelect: !fixed,
         canClearFilters: filtered,
         canRetry: props.error !== undefined,
         className: "h-90",
@@ -81,7 +85,7 @@ export const Example = Html.component({
   },
   view: (h, model) =>
     RequestLog(h, {
-      props: { ${props.replace("filtered: true", "canClearFilters: true")}, ...model },
+      props: { ${props.replace("filtered: true", "canClearFilters: true")}${/ error: /.test(props) ? ", canRetry: true" : ""}, canSelect: true, ...model },
       onEmit: {
         RequestedSort: ({ sort }) => Message.PickedSort({ sort }),
         RequestedSelection: ({ id }) => Message.ChoseRequest({ id }),

@@ -398,6 +398,86 @@ export const SCENARIOS: Scenario[] = [
     },
   },
   {
+    name: "a list that was empty for a while starts again at its top",
+    at: screen,
+    async run({ page, expect }) {
+      const { filters, log, list, rows, title } = parts(page);
+      const search = filters.getByRole("searchbox");
+      await search.focus();
+      await rows.nth(3).hover();
+      await list.evaluate((each) => (each.scrollTop = 3400));
+      await settle(page);
+      await page.keyboard.type("request 3008 failed");
+      await log.getByText("No requests match these filters").waitFor();
+      await away(page);
+      // The one that matches comes eight seconds later.
+      await goTo(page, 8);
+      expect((await rows.count()) === 1, `${await rows.count()} rows`);
+      expect(!(await title()).includes("new"), await title());
+      await log.getByRole("button", { name: "Clear filters" }).click();
+      await away(page);
+      await goTo(page, 9);
+      expect(!(await title()).includes("new"), `then ${await title()}`);
+    },
+  },
+  {
+    name: "a held row does not say Running once it has left the list",
+    at: item("request-log", "live"),
+    clock: true,
+    async run({ page, expect }) {
+      const { rows } = parts(page);
+      await rows.nth(1).hover();
+      const first = () => rows.first().innerText();
+      expect((await first()).includes("Running"), await first());
+      await page.evaluate(() => {
+        const props = window.initialProps as { requests: object[] };
+        window.redraw({ ...props, requests: props.requests.slice(1) });
+      });
+      await page.clock.runFor(1000);
+      const says = await first();
+      expect(/No longer in this list/.test(says), says);
+      expect(!/Running|\d+s$/.test(says), `it goes on: ${says}`);
+      expect((await rows.count()) === 6, "the rows moved");
+    },
+  },
+  {
+    name: "a list without a choice to make scrolls with the keys",
+    at: worst("request-log", "10000 requests"),
+    async run({ page, expect }) {
+      const { rows, list } = parts(page);
+      await redraw(page, { fixed: true });
+      await list.focus();
+      const top = () => list.evaluate((each) => each.scrollTop);
+      await page.keyboard.press("PageDown");
+      await page.waitForTimeout(300);
+      expect((await top()) > 100, `Page Down scrolls to ${await top()}`);
+      await page.keyboard.press("End");
+      await page.waitForTimeout(300);
+      expect((await top()) > 300_000, `End scrolls to ${await top()}`);
+      expect((await selectedId(rows)) === null, "it chose a request");
+      await page.keyboard.press("Home");
+      await page.waitForTimeout(300);
+    },
+  },
+  {
+    name: "the focus goes to the list when the number of new requests goes",
+    at: screen,
+    async run({ page, expect }) {
+      const { list, log, rows } = parts(page);
+      await list.evaluate((each) => (each.scrollTop = 3400));
+      await settle(page);
+      await goTo(page, 5);
+      await log.getByRole("button", { name: "Show 5 new" }).focus();
+      await page.keyboard.press("Enter");
+      await settle(page);
+      expect(
+        await list.evaluate((each) => each === document.activeElement),
+        "the focus is not on the list",
+      );
+      expect((await rows.first().getAttribute("aria-posinset")) === "1", "top");
+    },
+  },
+  {
     name: "a request that finishes does so in its place",
     at: item("request-log", "live"),
     async run({ page, expect }) {
@@ -464,7 +544,7 @@ export const SCENARIOS: Scenario[] = [
     },
   },
   {
-    name: "the same request twice does not break the list",
+    name: "the same request twice is one row, as it was the last time",
     at: item("request-log", "live"),
     async run({ page, expect }) {
       const { rows } = parts(page);
@@ -472,13 +552,19 @@ export const SCENARIOS: Scenario[] = [
         const props = window.initialProps as { requests: object[] };
         window.redraw({
           ...props,
-          requests: [...props.requests, props.requests[1]],
+          requests: [...props.requests, { ...props.requests[1], status: 418 }],
         });
       });
       await settle(page);
-      expect((await rows.count()) === 7, `${await rows.count()} rows`);
-      const ids = await rows.evaluateAll((all) => all.map(({ id }) => id));
-      expect(new Set(ids).size === 7, "two rows have one id");
+      expect((await rows.count()) === 6, `${await rows.count()} rows`);
+      expect(/418/.test(await rows.nth(1).innerText()), "not the last version");
+      await rows.first().click();
+      for (const to of ["2", "3"]) {
+        await page.keyboard.press("ArrowDown");
+        await settle(page);
+        expect((await selectedId(rows)) === to, `the keys stick before ${to}`);
+      }
+      await away(page);
     },
   },
   {

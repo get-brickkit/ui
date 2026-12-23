@@ -1,6 +1,6 @@
 import { Effect, Queue, Schema, Stream } from "effect";
-import { Mount, UiSchema, UiStruct } from "effect/ui";
-import { Html } from "effect/ui/html";
+import { Component, Mount, UiSchema, UiStruct } from "effect/ui";
+import { Html, HtmlCommand } from "effect/ui/html";
 import { LoaderCircle } from "lucide";
 import {
   formatClock,
@@ -8,16 +8,16 @@ import {
   formatDate,
   formatElapsed,
   formatLatency,
-  keysOf,
   revealHidden,
 } from "../core/format";
 import {
   DATED,
   drawnRows,
-  FIRST_VIEW,
-  holdList,
+  LEFT_TEXT,
   listRows,
   logScale,
+  NOT_READING,
+  readList,
   rowForKey,
   rowId,
   scrollToRow,
@@ -50,6 +50,8 @@ export const RequestLogProps = Schema.Struct({
   sort: RequestSort,
   /** The request that is chosen. */
   selectedId: Schema.optional(Schema.NullOr(Schema.String)),
+  /** Lets somebody choose a request, which sends `RequestedSelection`. Without it the list only scrolls. */
+  canSelect: Schema.optional(Schema.Boolean),
   /** Pass your filters here. When they change, a list that holds still shows the new result at once. */
   resetKey: Schema.optional(Schema.Unknown),
   /** Adds a button to take the filters away, which sends `RequestedClear`. Leave it out when there are none. */
@@ -156,12 +158,13 @@ const latestOf = (props: Props) => ({
   resetKey: props.resetKey,
 });
 
-/** Somebody reads here, so a new row must not push the others away. */
+/** Holds on to the list while somebody reads it. */
 function settle(model: Model, props: Props): Model {
-  const holding = model.pointer || model.keyboard || model.view.first > 0;
-  const held = holdList(model.held, holding, latestOf(props));
-  return held === model.held ? model : { ...model, held };
+  const reading = readList(model, latestOf(props));
+  return reading === model ? model : { ...model, ...reading };
 }
+
+const List = Html.ref("RequestLogList", "div");
 
 const RequestLogDef = Html.component({
   name: "RequestLog",
@@ -185,10 +188,12 @@ const row = <M>(
   bar: number | null,
   slow: boolean,
   took: string,
+  /** It ran when it left the list. */
+  left: boolean,
   clicked: (id: string) => M,
 ) => {
-  const outcome = outcomeOf(request);
-  const status = statusText(request);
+  const outcome = left ? null : outcomeOf(request);
+  const status = left ? LEFT_TEXT : statusText(request);
   return h.div
     .key(id)
     .id(id)
@@ -199,14 +204,17 @@ const row = <M>(
       "aria-selected": `${selected}`,
       "aria-posinset": String(place),
       "aria-setsize": String(of),
-      "data-outcome": outcome,
+      "data-outcome": outcome ?? undefined,
     })
     .on("click", () => clicked(request.id))
     .children(
       h.span.class(logClass.time).children(time),
       h.span.class(logClass.method).children(revealHidden(request.method)),
       h.span
-        .class(logClass.status, TONE_TEXT[OUTCOME_TONE[outcome]])
+        .class(
+          logClass.status,
+          TONE_TEXT[outcome ? OUTCOME_TONE[outcome] : "muted"],
+        )
         .children(
           request.durationMs !== null && request.status !== null
             ? status
@@ -245,15 +253,15 @@ const row = <M>(
 const clickedRow = (id: string) => RequestLogMessage.ClickedRow({ id });
 
 const list = RequestLogDef.fragment(
-  (h, model: Model, rows: readonly Request[]) => {
-    const { selectedId = null, slowMs = 600 } = h.props;
+  (h, model: Model, rows: readonly Request[], left: ReadonlySet<string>) => {
+    const { selectedId = null, canSelect = false, slowMs = 600 } = h.props;
     const now = h.props.now ?? model.now;
     const { longest, dated } = scaleOf(rows);
     const id = h.id("list");
     const [start, end] = drawnRows(model.view, rows.length);
     const drawn = rows.slice(start, end);
-    const keys = keysOf(drawn.map((each) => each.id));
     return h.div
+      .ref(List)
       .class(logClass.list)
       .style(dated ? DATED : {})
       .attrs({
@@ -271,8 +279,9 @@ const list = RequestLogDef.fragment(
       )
       .on(
         "keydown",
-        ({ key, meta, alt }) => {
-          if (meta || alt) return undefined;
+        ({ key, meta, alt, ctrl }) => {
+          // Without a choice to make, the keys scroll the list as they always do.
+          if (!canSelect || meta || alt || ctrl) return undefined;
           const at = rows.findIndex((each) => each.id === selectedId);
           const to = rowForKey(key, at, rows.length, model.view);
           return to === null
@@ -300,11 +309,12 @@ const list = RequestLogDef.fragment(
               .attr("role", "presentation")
               .style({ transform: `translateY(${start * ROW_HEIGHT}px)` })
               .children(
-                drawn.map((request, index) =>
-                  h.lazy(
+                drawn.map((request, index) => {
+                  const gone = left.has(request.id);
+                  return h.lazy(
                     row,
                     request,
-                    rowId(id, keys[index]!),
+                    rowId(id, request.id),
                     model.now === null
                       ? ""
                       : dated
@@ -319,12 +329,13 @@ const list = RequestLogDef.fragment(
                     (request.durationMs ?? 0) >= slowMs,
                     request.durationMs !== null
                       ? formatLatency(request.durationMs)
-                      : now === null
+                      : now === null || gone
                         ? ""
                         : formatElapsed(now - request.startedAt),
+                    gone,
                     clickedRow,
-                  ),
-                ),
+                  );
+                }),
               ),
           ),
       );
@@ -353,10 +364,7 @@ const placeholder = <M>(h: Html.H<M>) =>
 export const RequestLog = RequestLogDef.make({
   init: () => ({
     now: null,
-    view: FIRST_VIEW,
-    pointer: false,
-    keyboard: false,
-    held: null,
+    ...NOT_READING,
     goTo: { row: 0, id: 0 },
   }),
   onPropsChange: (props, before) =>
@@ -384,9 +392,16 @@ export const RequestLog = RequestLogDef.make({
           RequestLogEvents.RequestedSelection({ id }),
         ),
       ClickedNew: () =>
-        $.set({ ...model, held: latestOf(props), goTo: goTo(0) }),
+        $.set({ ...model, held: latestOf(props), goTo: goTo(0) }).run(
+          // The button goes away, and the focus would go with it.
+          HtmlCommand.focus(List, () => Component.noop, {
+            preventScroll: true,
+          }),
+        ),
       ClickedRow: ({ id }) =>
-        $.emit(RequestLogEvents.RequestedSelection({ id })),
+        props.canSelect
+          ? $.emit(RequestLogEvents.RequestedSelection({ id }))
+          : model,
       PickedSort: ({ sort }) =>
         $.emit(RequestLogEvents.RequestedSort({ sort })),
       ClickedClear: () => $.emit(RequestLogEvents.RequestedClear()),
@@ -411,7 +426,7 @@ export const RequestLog = RequestLogDef.make({
       canRetry = false,
       className,
     } = h.props;
-    const { rows, fresh } = rowsOf(
+    const { rows, fresh, left } = rowsOf(
       sorted(requests, sort),
       model.held?.list ?? null,
     );
@@ -430,7 +445,9 @@ export const RequestLog = RequestLogDef.make({
             error
               ? h.span
                   .class(logClass.failed)
-                  .children(empty ? "" : `Not up to date: ${error}`)
+                  .children(
+                    empty ? "" : `Not up to date: ${revealHidden(error)}`,
+                  )
               : loading
                 ? null
                 : h.span
@@ -488,7 +505,7 @@ export const RequestLog = RequestLogDef.make({
                         text: "Call your API, and the request shows up here.",
                       }),
             )
-          : list(h, model, rows),
+          : list(h, model, rows, left),
       );
   },
 });

@@ -17,21 +17,21 @@ import {
   formatDate,
   formatElapsed,
   formatLatency,
-  keysOf,
   revealHidden,
 } from "../core/format";
 import {
   DATED,
   drawnRows,
-  FIRST_VIEW,
-  holdList,
+  LEFT_TEXT,
   listRows,
   logScale,
+  NOT_READING,
+  readList,
   rowForKey,
   rowId,
   scrollToRow,
   viewOf,
-  type HeldList,
+  type Reading,
 } from "../core/request-log";
 import { logClass, ROW_HEIGHT } from "../core/request-log-styles";
 import {
@@ -60,7 +60,7 @@ export type RequestLogProps = {
   onSortChange: (sort: RequestSort) => void;
   /** The request that is chosen. */
   selectedId?: string | null | undefined;
-  /** Runs when somebody chooses a request, with a press or with the arrow keys. */
+  /** Runs when somebody chooses a request, with a press or with the arrow keys. Without it the list only scrolls. */
   onSelect?: ((id: string) => void) | undefined;
   /** Pass your filters here. When they change, a list that holds still shows the new result at once. */
   resetKey?: unknown;
@@ -100,21 +100,19 @@ export function RequestLog({
   const id = useId();
   const list = useRef<HTMLDivElement>(null);
   const inBrowser = useInBrowser();
-  const [view, setView] = useState(FIRST_VIEW);
-  const [pointer, setPointer] = useState(false);
-  const [keyboard, setKeyboard] = useState(false);
-  const [held, setHeld] = useState<HeldList | null>(null);
+  const [was, setReading] = useState(NOT_READING);
+  const note = (change: Partial<Reading>) =>
+    setReading((now) => ({ ...now, ...change }));
 
   const latest = useMemo(() => sortRequests(requests, sort), [requests, sort]);
 
-  // Somebody reads here, so a new row must not push the others away.
-  const holding = pointer || keyboard || view.first > 0;
-  const next = holdList(held, holding, { list: latest, sort, resetKey });
-  if (next !== held) setHeld(next);
-  const heldList = next?.list ?? null;
-  const { rows, fresh } = useMemo(
-    () => listRows(latest, heldList),
-    [latest, heldList],
+  const reading = readList(was, { list: latest, sort, resetKey });
+  if (reading !== was) setReading(reading);
+  const { view } = reading;
+  const held = reading.held?.list ?? null;
+  const { rows, fresh, left } = useMemo(
+    () => listRows(latest, held),
+    [latest, held],
   );
   const { longest, dated } = useMemo(() => logScale(rows), [rows]);
 
@@ -123,9 +121,11 @@ export function RequestLog({
     const box = list.current;
     if (!box) return;
     const measure = () =>
-      setView((was) =>
-        viewOf({ top: box.scrollTop, height: box.clientHeight }, was),
-      );
+      setReading((now) => {
+        const place = { top: box.scrollTop, height: box.clientHeight };
+        const next = viewOf(place, now.view);
+        return next === now.view ? now : { ...now, view: next };
+      });
     const observer = new ResizeObserver(measure);
     observer.observe(box);
     box.addEventListener("scroll", measure, { passive: true });
@@ -136,17 +136,21 @@ export function RequestLog({
   }, [empty]);
 
   const showNew = () => {
-    setHeld({ list: latest, sort, resetKey });
+    note({ held: { list: latest, sort, resetKey } });
     list.current?.scrollTo({ top: 0 });
+    // The button goes away, and the focus would go with it.
+    list.current?.focus({ preventScroll: true });
   };
 
   const step = (event: KeyboardEvent) => {
+    // Without a choice to make, the keys scroll the list as they always do.
+    if (!onSelect || event.metaKey || event.altKey || event.ctrlKey) return;
     const at = rows.findIndex((each) => each.id === selectedId);
     const index = rowForKey(event.key, at, rows.length, view);
-    if (index === null || event.metaKey || event.altKey) return;
+    if (index === null) return;
     event.preventDefault();
-    setKeyboard(true);
-    onSelect?.(rows[index]!.id);
+    note({ keyboard: true });
+    onSelect(rows[index]!.id);
     const box = list.current!;
     box.scrollTop = scrollToRow(index, {
       top: box.scrollTop,
@@ -156,7 +160,6 @@ export function RequestLog({
 
   const [start, end] = drawnRows(view, rows.length);
   const drawn = rows.slice(start, end);
-  const keys = keysOf(drawn.map((each) => each.id));
   const selectedDrawn = drawn.some((each) => each.id === selectedId);
 
   return (
@@ -170,7 +173,7 @@ export function RequestLog({
           {"Request log "}
           {error ? (
             <span className={logClass.failed}>
-              {rows.length > 0 ? `Not up to date: ${error}` : ""}
+              {rows.length > 0 ? `Not up to date: ${revealHidden(error)}` : ""}
             </span>
           ) : loading ? null : (
             <span className={panelHead.note}>
@@ -251,13 +254,14 @@ export function RequestLog({
           className={logClass.list}
           onKeyDown={step}
           onFocus={(event) =>
-            event.currentTarget.matches(":focus-visible") && setKeyboard(true)
+            event.currentTarget.matches(":focus-visible") &&
+            note({ keyboard: true })
           }
-          onBlur={() => setKeyboard(false)}
+          onBlur={() => note({ keyboard: false })}
           onPointerEnter={(event) =>
-            event.pointerType === "mouse" && setPointer(true)
+            event.pointerType === "mouse" && note({ pointer: true })
           }
-          onPointerLeave={() => setPointer(false)}
+          onPointerLeave={() => note({ pointer: false })}
         >
           <div role="presentation" style={{ height: rows.length * ROW_HEIGHT }}>
             <div
@@ -267,9 +271,10 @@ export function RequestLog({
               {drawn.map((request, index) => (
                 <Row
                   now={now}
-                  key={keys[index]}
-                  id={rowId(id, keys[index]!)}
+                  key={request.id}
+                  id={rowId(id, request.id)}
                   request={request}
+                  left={left.has(request.id)}
                   time={
                     !inBrowser
                       ? ""
@@ -300,6 +305,7 @@ export function RequestLog({
 const Row = memo(function Row({
   id,
   request,
+  left,
   time,
   place,
   of,
@@ -311,6 +317,8 @@ const Row = memo(function Row({
 }: {
   id: string;
   request: ApiRequest;
+  /** It ran when it left the list. */
+  left: boolean;
   time: string;
   place: number;
   of: number;
@@ -321,8 +329,8 @@ const Row = memo(function Row({
   now: number | undefined;
   onSelect: ((id: string) => void) | undefined;
 }) {
-  const outcome = outcomeOf(request);
-  const status = statusText(request);
+  const outcome = left ? null : outcomeOf(request);
+  const status = left ? LEFT_TEXT : statusText(request);
   return (
     <div
       role="option"
@@ -332,12 +340,17 @@ const Row = memo(function Row({
       aria-setsize={of}
       className={logClass.row}
       style={{ height: ROW_HEIGHT }}
-      data-outcome={outcome}
+      data-outcome={outcome ?? undefined}
       onClick={() => onSelect?.(request.id)}
     >
       <span className={logClass.time}>{time}</span>
       <span className={logClass.method}>{revealHidden(request.method)}</span>
-      <span className={cx(logClass.status, TONE_TEXT[OUTCOME_TONE[outcome]])}>
+      <span
+        className={cx(
+          logClass.status,
+          TONE_TEXT[outcome ? OUTCOME_TONE[outcome] : "muted"],
+        )}
+      >
         {request.durationMs !== null && request.status !== null ? (
           status
         ) : (
@@ -372,7 +385,7 @@ const Row = memo(function Row({
           />
         )}
         <span className={logClass.duration}>
-          {request.durationMs === null ? (
+          {left ? null : request.durationMs === null ? (
             <Elapsed since={request.startedAt} fixedNow={now} />
           ) : (
             formatLatency(request.durationMs)

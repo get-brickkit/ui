@@ -8,27 +8,60 @@ export type HeldList = {
   readonly resetKey: unknown;
 };
 
+/** How far down the list somebody is, and how many rows they see. */
+export type LogView = { readonly first: number; readonly count: number };
+/** The server does not know the height, so it draws enough for a tall list. */
+export const FIRST_VIEW: LogView = { first: 0, count: 30 };
+
+/** Whether somebody reads the list, and what it holds on to for them. */
+export type Reading = {
+  readonly view: LogView;
+  readonly pointer: boolean;
+  readonly keyboard: boolean;
+  readonly held: HeldList | null;
+};
+export const NOT_READING: Reading = {
+  view: FIRST_VIEW,
+  pointer: false,
+  keyboard: false,
+  held: null,
+};
+
 /**
- * The list to hold on to while somebody reads, so a new row does not push the
- * others away. Another order or other filters take the latest list again.
+ * Holds on to a list while somebody reads it, so a new row does not push the
+ * others away. Another order or other filters take the latest list again. It
+ * is the same object when nothing changed.
  */
-export function holdList(
-  held: HeldList | null,
-  holding: boolean,
-  next: HeldList,
-): HeldList | null {
-  if (!holding) return null;
-  return held?.sort === next.sort && Object.is(held.resetKey, next.resetKey)
-    ? held
-    : next;
+export function readList(reading: Reading, latest: HeldList): Reading {
+  const { view, pointer, keyboard } = reading;
+  if (!pointer && !keyboard && view.first === 0) {
+    return reading.held === null ? reading : { ...reading, held: null };
+  }
+  const held =
+    reading.held?.sort === latest.sort &&
+    Object.is(reading.held.resetKey, latest.resetKey)
+      ? reading.held
+      : latest;
+  // A list without rows is not in the page, so nobody is in it, and nothing
+  // says that the pointer, the focus or the scroll place are gone.
+  if (held.list.length === 0) return NOT_READING;
+  return held === reading.held ? reading : { ...reading, held };
 }
+
+/** What a row says that ran when it left the list, and may have ended since. */
+export const LEFT_TEXT = "No longer in this list";
 
 /** The rows to show, and how many requests are new since the list is held. */
 export function listRows(
   latest: readonly ApiRequest[],
   held: readonly ApiRequest[] | null,
-): { rows: readonly ApiRequest[]; fresh: number } {
-  if (!held) return { rows: latest, fresh: 0 };
+): {
+  rows: readonly ApiRequest[];
+  fresh: number;
+  /** Rows that ran when they left the list. Nobody knows if they still do. */
+  left: ReadonlySet<string>;
+} {
+  if (!held) return { rows: latest, fresh: 0, left: new Set() };
   const known = new Set(held.map((each) => each.id));
   const now = new Map(latest.map((each) => [each.id, each]));
   return {
@@ -37,6 +70,11 @@ export function listRows(
     fresh: latest.reduce(
       (count, each) => count + (known.has(each.id) ? 0 : 1),
       0,
+    ),
+    left: new Set(
+      held
+        .filter((each) => each.durationMs === null && !now.has(each.id))
+        .map((each) => each.id),
     ),
   };
 }
@@ -64,10 +102,6 @@ export function logScale(rows: readonly ApiRequest[]): {
   return { longest, dated: last - first > DAY };
 }
 
-/** How far down the list somebody is, and how many rows they see. */
-export type LogView = { readonly first: number; readonly count: number };
-/** The server does not know the height, so it draws enough for a tall list. */
-export const FIRST_VIEW: LogView = { first: 0, count: 30 };
 /** The same object when nothing changed, so nothing is drawn again. */
 export function viewOf(
   box: { top: number; height: number },

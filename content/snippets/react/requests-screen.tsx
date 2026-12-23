@@ -9,6 +9,7 @@ import {
   hasFilters,
   historyOf,
   NO_FILTERS,
+  uniqueRequests,
   type ApiRequest,
   type RequestLogLine,
   type RequestSort,
@@ -48,6 +49,7 @@ export function RequestsScreen({
     const shown = filterRequests(requests, filters);
     return {
       shown,
+      total: uniqueRequests(requests).length,
       // The chart shows all of the time, also outside of the window.
       buckets: bucketRequests(
         filterRequests(requests, filters, "window"),
@@ -59,7 +61,7 @@ export function RequestsScreen({
       history: historyOf(shown, range, 24, errorRate),
     };
   }, [now, requests, filters]);
-  const selected = requests.find(({ id }) => id === selectedId) ?? null;
+  const selected = requests.findLast(({ id }) => id === selectedId) ?? null;
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
@@ -79,7 +81,7 @@ export function RequestsScreen({
       />
       <RequestLog
         requests={view.shown}
-        total={requests.length}
+        total={view.total}
         sort={sort}
         onSortChange={setSort}
         selectedId={selectedId}

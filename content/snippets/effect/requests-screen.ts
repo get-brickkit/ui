@@ -11,6 +11,7 @@ import {
   hasFilters,
   historyOf,
   NO_FILTERS,
+  uniqueRequests,
 } from "@/components/brick/core/requests";
 import { FilterPanel } from "@/components/brick/filter-panel";
 import { MetricCard } from "@/components/brick/metric-card";
@@ -76,7 +77,7 @@ export const RequestsScreen = Html.component({
     // It moves on with `now`, and holds still while a window is chosen.
     const range = chartRange(now, BUCKET, 48, filters.window);
     const shown = filterRequests(requests, filters);
-    const selected = requests.find(({ id }) => id === selectedId) ?? null;
+    const selected = requests.findLast(({ id }) => id === selectedId) ?? null;
     const loading = selected !== null && trace === null;
 
     return h.div
@@ -113,9 +114,10 @@ export const RequestsScreen = Html.component({
         RequestLog(h, {
           props: {
             requests: shown,
-            total: requests.length,
+            total: uniqueRequests(requests).length,
             sort,
             selectedId,
+            canSelect: true,
             resetKey: filters,
             canClearFilters: hasFilters(filters),
           },

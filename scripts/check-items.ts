@@ -2,7 +2,7 @@
  * Runs every state of every item, and the worst data, in a real browser, in
  * React and in Effect:
  *
- *   bun scripts/check-items.ts [--no-build] [--shots=<dir>] [--only=scenarios]
+ *   bun scripts/check-items.ts [--no-build] [--shots=<dir>] [--only=scenarios] [--name=<part of a scenario's name>]
  *
  * Each state has to say what its example says it does, pass axe, log nothing,
  * and fit a window 320 px wide. Then it does what people do, from
@@ -203,7 +203,9 @@ for (const scheme of only ? [] : (["light", "dark"] as const)) {
   await page.close();
 }
 
-for (const scenario of SCENARIOS) {
+const named = flags.find((flag) => flag.startsWith("--name="))?.slice(7) ?? "";
+const scenarios = SCENARIOS.filter(({ name }) => name.includes(named));
+for (const scenario of scenarios) {
   const { name, at, phone = false, clock = false, run } = scenario;
   let twin: { picture: Buffer; text: string } | undefined;
   for (const framework of FRAMEWORKS) {
@@ -266,7 +268,7 @@ for (const scenario of SCENARIOS) {
 await browser.close();
 await server.stop(true);
 console.log(
-  `${checked} states and ${SCENARIOS.length} scenarios checked in a browser, in React and Effect`,
+  `${checked} states and ${scenarios.length} scenarios checked in a browser, in React and Effect`,
 );
 if (problems.length > 0) {
   console.error(`${problems.length} problems\n${problems.join("\n")}`);

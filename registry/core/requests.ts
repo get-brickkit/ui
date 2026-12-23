@@ -46,6 +46,18 @@ export type ChosenWindow = TimeWindow & {
   within?: TimeWindow;
 };
 
+/**
+ * One request for each id, as it was the last time. A stream that connects
+ * again sends some of them twice. Everything here that takes requests does this
+ * by itself, so you only need it for a total of your own.
+ */
+export function uniqueRequests(
+  requests: readonly ApiRequest[],
+): readonly ApiRequest[] {
+  const byId = new Map(requests.map((each) => [each.id, each]));
+  return byId.size === requests.length ? requests : [...byId.values()];
+}
+
 // Outcome
 
 export type Outcome = "ok" | "client" | "server" | "running";
@@ -163,7 +175,7 @@ export function filterRequests(
 ): ApiRequest[] {
   const needle = filters.search.trim().toLowerCase();
   const window = without === "window" ? null : filters.window;
-  return requests.filter(
+  return uniqueRequests(requests).filter(
     (request) =>
       inWindow(request, window) &&
       FACETS.every((facet) => chosen(request, filters, facet)) &&
@@ -178,7 +190,8 @@ export type FilterGroup = {
   options: readonly FilterOption[];
 };
 
-const FINISHED: readonly Outcome[] = ["ok", "client", "server"];
+/** All of them, so the panel does not jump when one more request runs. */
+const OUTCOMES = Object.keys(OUTCOME_LABEL);
 
 /**
  * The options of a filter panel with their counts. A count ignores its own
@@ -194,7 +207,7 @@ export function filterGroups(
 ): FilterGroup[] {
   const needle = filters.search.trim().toLowerCase();
   const counts = FACETS.map(() => new Map<string, number>());
-  for (const request of requests) {
+  for (const request of uniqueRequests(requests)) {
     const matches = FACETS.map((facet) => chosen(request, filters, facet));
     const rest = inWindow(request, filters.window) && found(request, needle);
     for (const [index, facet] of FACETS.entries()) {
@@ -208,7 +221,7 @@ export function filterGroups(
   }
   return FACETS.map((facet, index) => {
     const count = counts[index]!;
-    const first = known[facet] ?? (facet === "outcome" ? FINISHED : []);
+    const first = known[facet] ?? (facet === "outcome" ? OUTCOMES : []);
     // A chosen value stays, or nobody could take the choice back.
     const others = [...new Set([...count.keys(), ...filters[facet]])]
       .filter((value) => !first.includes(value))
@@ -258,7 +271,7 @@ export function sortRequests(
   requests: readonly ApiRequest[],
   sort: RequestSort,
 ): ApiRequest[] {
-  return requests.toSorted(
+  return uniqueRequests(requests).toSorted(
     sort === "newest"
       ? newest
       : (a, b) => (b.durationMs ?? -1) - (a.durationMs ?? -1) || newest(a, b),
@@ -325,7 +338,7 @@ export function bucketRequests(
       missing: gaps.some((gap) => gap.from < at + bucketMs && gap.to > at),
     };
   });
-  for (const request of requests) {
+  for (const request of uniqueRequests(requests)) {
     if (!inWindow(request, range)) continue;
     const index = Math.floor((request.startedAt - range.from) / bucketMs);
     buckets[index]![outcomeOf(request)]++;
@@ -398,13 +411,14 @@ export function spanText(ms: number): string {
     [86_400_000, "day"],
     [3_600_000, "hour"],
     [60_000, "minute"],
+    [1000, "second"],
   ] as const) {
     if (ms >= size) {
       const count = Math.round((ms / size) * 10) / 10;
       return `${formatCount(count)} ${unit}${count === 1 ? "" : "s"}`;
     }
   }
-  return `${Math.round(ms / 1000)} seconds`;
+  return formatLatency(ms);
 }
 
 // Totals. All of them are null when no request has finished.
@@ -425,7 +439,7 @@ export function percentile(
 export function errorRate(requests: readonly ApiRequest[]): number | null {
   let finished = 0;
   let failed = 0;
-  for (const request of requests) {
+  for (const request of uniqueRequests(requests)) {
     const outcome = outcomeOf(request);
     if (outcome !== "running") finished++;
     if (outcome === "server") failed++;
@@ -437,7 +451,7 @@ const durationAt =
   (fraction: number) =>
   (requests: readonly ApiRequest[]): number | null =>
     percentile(
-      requests
+      uniqueRequests(requests)
         .flatMap(({ durationMs }) => (durationMs === null ? [] : [durationMs]))
         .sort((a, b) => a - b),
       fraction,
@@ -455,7 +469,7 @@ export function historyOf(
 ): Array<number | null> {
   const size = (range.to - range.from) / points;
   const steps = Array.from({ length: points }, (): ApiRequest[] => []);
-  for (const request of requests) {
+  for (const request of uniqueRequests(requests)) {
     if (!inWindow(request, range)) continue;
     const index = Math.floor((request.startedAt - range.from) / size);
     steps[Math.min(points - 1, index)]!.push(request);

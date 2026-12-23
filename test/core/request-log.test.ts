@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   drawnRows,
   FIRST_VIEW,
-  holdList,
   listRows,
   logScale,
+  NOT_READING,
+  readList,
   rowForKey,
   scrollToRow,
   viewOf,
@@ -36,28 +37,48 @@ describe("holding still", () => {
   });
   const before = next([request("b"), request("a", { durationMs: null })]);
   const later = next([request("c"), request("b"), request("a")]);
+  const pointed = { ...NOT_READING, pointer: true };
 
   it("keeps the list while somebody reads, and lets go after", () => {
-    const held = holdList(null, true, before);
-    expect(held).toBe(before);
-    expect(holdList(held, true, later)).toBe(before);
-    expect(holdList(held, false, later)).toBeNull();
+    const reading = readList(pointed, before);
+    expect(reading.held).toBe(before);
+    expect(readList(reading, later)).toBe(reading);
+    expect(readList({ ...reading, pointer: false }, later).held).toBeNull();
+    const scrolled = { ...NOT_READING, view: { first: 1, count: 9 } };
+    expect(readList(scrolled, before).held).toBe(before);
+    expect(readList(NOT_READING, before)).toBe(NOT_READING);
   });
 
   it("takes the latest list for another order or other filters", () => {
+    const reading = readList(pointed, before);
     const sorted = next(later.list as ApiRequest[], { sort: "slowest" });
-    expect(holdList(before, true, sorted)).toBe(sorted);
+    expect(readList(reading, sorted).held).toBe(sorted);
     const filtered = next([request("b")], { resetKey: {} });
-    expect(holdList(before, true, filtered)).toBe(filtered);
+    expect(readList(reading, filtered).held).toBe(filtered);
+  });
+
+  it("forgets the reader with the last row, which leaves the page", () => {
+    const deep = {
+      ...readList(pointed, before),
+      view: { first: 40, count: 9 },
+    };
+    const nothing = next([], { resetKey: {} });
+    expect(readList(deep, nothing)).toBe(NOT_READING);
   });
 
   it("counts what is new, and finishes a request in its place", () => {
-    const { rows, fresh } = listRows(later.list, before.list);
+    const { rows, fresh, left } = listRows(later.list, before.list);
     expect(ids(rows)).toBe("ba");
     expect(rows[1]!.durationMs).toBe(10);
     expect(fresh).toBe(1);
-    // One that is gone from the latest list stays until the list moves on.
-    expect(ids(listRows([request("d")], before.list).rows)).toBe("ba");
+    expect(left.size).toBe(0);
+  });
+
+  it("does not say that a request runs once it has left the list", () => {
+    const { rows, left } = listRows([request("d")], before.list);
+    // The rows stay, so nothing jumps. The finished one is still true.
+    expect(ids(rows)).toBe("ba");
+    expect([...left]).toEqual(["a"]);
   });
 });
 
