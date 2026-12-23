@@ -63,6 +63,8 @@ const inShell = (text: string, quote: "'" | '"') =>
     .map((char) => {
       const isHidden =
         char !== "\0" && char !== "\n" && revealHidden(char) !== char;
+      // Bash looks for an old command at a "!", unless it is in single quotes.
+      if (char === "!" && quote === '"') return `"'!'"`;
       if (!isHidden) return quote === "'" ? inSingle(char) : inDouble(char);
       const bytes = Array.from(
         new TextEncoder().encode(char),
@@ -245,16 +247,24 @@ export function sampleTokens(
   const { method, body, secrets } = operation;
   const address = addressParts(operation, request, server);
   const headers: Array<[string, RequestPart[]]> = [];
+  const cookies: RequestPart[] = [];
   for (const { in: place, name, prefix, words } of secrets) {
     const secret = { text: "", secret: words };
+    if (place === "cookie" && cookies.length > 0) cookies.push({ text: "; " });
     if (place === "query") {
       const glue = address.some(({ text }) => text.includes("?")) ? "&" : "?";
       address.push({ text: `${glue}${name}=` }, secret);
     } else if (place === "header") {
       headers.push([name, [{ text: prefix }, secret]]);
-    } else headers.push(["Cookie", [{ text: `${name}=` }, secret]]);
+    } else cookies.push({ text: `${name}=` }, secret);
   }
-  headers.push(...headerParts(operation, request));
+  for (const [name, parts] of headerParts(operation, request)) {
+    // There can be one such header only.
+    if (name === "Cookie") {
+      cookies.push(...(cookies.length > 0 ? [{ text: "; " }] : []), ...parts);
+    } else headers.push([name, parts]);
+  }
+  if (cookies.length > 0) headers.push(["Cookie", cookies]);
   const string = (parts: RequestPart[]) => textOf(parts, language);
   const has = body !== null && request.body !== undefined;
   const json = has && body.format === "json";

@@ -155,8 +155,11 @@ export const RequestsScreen = Html.component({
   }),
   message: RequestsScreenMessage,
 }).make({
-  init: () => {
-    const { now, requests } = requestFeed.first;
+  init: ($) => {
+    // Paused, nothing brings the newer ones, and another screen may have them.
+    const { now, requests } = $.props.paused
+      ? requestFeed.get()
+      : requestFeed.first;
     return {
       now,
       requests,

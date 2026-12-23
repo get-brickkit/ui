@@ -98,6 +98,9 @@ export function onShortcut(
     const dialog =
       target instanceof Element && target.closest("dialog, [role=dialog]");
     if (dialog && !dialog.contains(element)) return;
+    // And so does another form.
+    const form = target instanceof Element && target.closest("form");
+    if (shortcut === "send" && form && !form.contains(element)) return;
     event.preventDefault();
     if (!event.repeat) run();
   };

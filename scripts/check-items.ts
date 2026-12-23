@@ -228,7 +228,8 @@ for (const scenario of scenarios) {
           }
         : { viewport: { width: 1280, height: 1500 } }),
     });
-    page.setDefaultTimeout(5000);
+    // GitHub draws in software, where one change of the whole screen takes seconds.
+    page.setDefaultTimeout(20_000);
     page.on("console", (message) => {
       if (message.type() === "error" || message.type() === "warning") {
         problems.push(`${where} logged: ${message.text().slice(0, 300)}`);

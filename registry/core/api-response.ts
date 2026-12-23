@@ -55,7 +55,7 @@ const KINDS: Record<string, string> = {
   5: "Server error",
 };
 export const statusWords = (status: number): string =>
-  STATUS[status] ?? KINDS[String(status)[0]!] ?? "Unknown status";
+  STATUS[status] ?? KINDS[Math.floor(status / 100)] ?? "Unknown status";
 export const statusTone = (status: number): Tone =>
   status >= 500 || status < 100
     ? "bad"

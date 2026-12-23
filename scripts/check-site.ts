@@ -1431,6 +1431,20 @@ await step("home: a finger chooses a window, and still scrolls", async () => {
   await page.close();
 });
 
+await step("home: the page scrolls over the log", async () => {
+  const { page } = await openHome();
+  const list = page.getByRole("listbox", { name: "Requests" });
+  await list.hover();
+  const before = await page.evaluate(() => scrollY);
+  await page.mouse.wheel(0, 300);
+  await page.waitForFunction((from) => scrollY >= from + 300, before);
+  expect(
+    (await list.evaluate((each) => each.scrollTop)) === 0,
+    "the log scrolls by itself",
+  );
+  await page.close();
+});
+
 await step("home: seven numbered boxes are left, on a phone too", async () => {
   for (const width of [320, 1440]) {
     const page = await open({ viewport: { width, height: 844 } });

@@ -335,12 +335,15 @@ function schemaFrom(
     const real = either.filter((each) => !isNull(each));
     const nullable =
       real.length < either.length ? ({ nullable: true } as const) : {};
-    if (real.length === 1) {
-      return { ...read(real[0]), ...base, ...nullable };
-    }
     // What stands beside the alternatives holds for each of them.
     const { oneOf: _one, anyOf: _any, title: _title, ...shared } = schema;
     const open = every.length > 0 && own(shared, "properties") !== undefined;
+    if (real.length === 1) {
+      const { ref: from } = follow(reader.document, real[0]);
+      const alone = read(open ? { allOf: [shared, real[0]] } : real[0]);
+      const called = open && from !== null ? { name: lastOf(from) } : {};
+      return { ...alone, ...called, ...base, ...nullable };
+    }
     return {
       ...base,
       ...nullable,
