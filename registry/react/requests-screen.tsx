@@ -54,11 +54,15 @@ export function RequestsScreen({
   paused = false,
   className,
 }: RequestsScreenProps) {
-  const { now, requests } = useSyncExternalStore(
+  const live = useSyncExternalStore(
     paused ? never : requestFeed.subscribe,
     requestFeed.get,
     () => requestFeed.first,
   );
+  // Another screen can move the feed on while this one holds still.
+  const [held, setHeld] = useState(paused ? live : null);
+  if (paused !== (held !== null)) setHeld(paused ? live : null);
+  const { now, requests } = held ?? live;
   const [filters, setFilters] = useState(NO_FILTERS);
   const [sort, setSort] = useState<RequestSort>("newest");
   const [chosen, setChosen] = useState<ApiRequest | null>(firstChoice);

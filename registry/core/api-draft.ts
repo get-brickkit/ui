@@ -128,7 +128,7 @@ function draftOf(schema: ApiSchema, value: JsonValue): DraftValue | undefined {
         const given = own<JsonValue>(value, field.name);
         const draft =
           given === undefined
-            ? blank(field.schema, false)
+            ? blank(field.schema, field.required)
             : draftOf(field.schema, given);
         if (draft === undefined) return undefined;
         entries.push([field.name, draft]);
@@ -318,6 +318,7 @@ function read(
   value: DraftValue,
   path: DraftPath,
   errors: Errors,
+  required = false,
 ): JsonValue | undefined {
   const fail = (message: string) => void errors.set(pathKey(path), message);
   if (value === null || value === undefined) return undefined;
@@ -325,10 +326,12 @@ function read(
     case "switch":
       return value === true;
     case "list": {
-      if (!Array.isArray(value) || value.length === 0) return undefined;
+      if (!Array.isArray(value)) return undefined;
+      // Without items it is left out, unless it has to be there.
+      if (value.length === 0) return required ? [] : undefined;
       return value.flatMap((each: DraftValue, index) => {
         const at = [...path, index];
-        const item = read(schema.items!, each, at, errors);
+        const item = read(schema.items!, each, at, errors, true);
         if (item !== undefined) return [item];
         if (!errors.has(pathKey(at))) errors.set(pathKey(at), REQUIRED);
         return [];
@@ -343,6 +346,7 @@ function read(
             own<DraftValue>(value, field.name) ?? null,
             [...path, field.name],
             errors,
+            field.required,
           );
           return inner === undefined ? [] : [[field.name, inner]];
         }),

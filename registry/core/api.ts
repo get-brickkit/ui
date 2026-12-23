@@ -495,7 +495,8 @@ function serverOf(...places: Obj[]): string {
         (whole, name: string) =>
           text(own(ownObject(variables, name), "default")) ?? whole,
       );
-      if (address) return cleanServer(address);
+      const usable = address ? cleanServer(address) : "";
+      if (usable) return usable;
     }
   }
   return "";

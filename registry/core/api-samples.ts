@@ -57,6 +57,20 @@ function quoted(text: string, language: SampleLanguage): string {
 const inSingle = (text: string) =>
   text.replaceAll("\0", "").replaceAll("'", `'\\''`);
 const inDouble = (text: string) => text.replaceAll(/[\\"$`]/g, "\\$&");
+/** For the inside of either. What nobody can see is written as its bytes. */
+const inShell = (text: string, quote: "'" | '"') =>
+  [...text]
+    .map((char) => {
+      const isHidden =
+        char !== "\0" && char !== "\n" && revealHidden(char) !== char;
+      if (!isHidden) return quote === "'" ? inSingle(char) : inDouble(char);
+      const bytes = Array.from(
+        new TextEncoder().encode(char),
+        (byte) => `\\x${byte.toString(16).padStart(2, "0")}`,
+      );
+      return `${quote}$'${bytes.join("")}'${quote}`;
+    })
+    .join("");
 
 /** `client secret` as a variable: `CLIENT_SECRET`, `clientSecret` or `client_secret`. */
 export function secretName(words: string, language: SampleLanguage): string {
@@ -82,8 +96,12 @@ export function secretName(words: string, language: SampleLanguage): string {
     .join("");
 }
 
-const PLACEHOLDER: Record<SampleLanguage, (name: string) => string> = {
-  curl: (name) => `$${name}`,
+const PLACEHOLDER: Record<
+  SampleLanguage,
+  (name: string, after: string) => string
+> = {
+  // A shell takes the letters after a name for more of the name.
+  curl: (name, after) => (/^\w/.test(after) ? `\${${name}}` : `$${name}`),
   typescript: (name) => `\${${name}}`,
   python: (name) => `{${name}}`,
 };
@@ -97,7 +115,7 @@ function textOf(parts: RequestPart[], language: SampleLanguage): CodeToken[] {
     !hides &&
     parts.some(({ text }) => /[\\"$`!\n]/.test(text));
   const inside = (text: string) => {
-    if (language === "curl") return single ? inSingle(text) : inDouble(text);
+    if (language === "curl") return inShell(text, single ? "'" : '"');
     const inner = quoted(text, language).slice(1, -1);
     if (!hides) return inner;
     return language === "typescript"
@@ -115,11 +133,14 @@ function textOf(parts: RequestPart[], language: SampleLanguage): CodeToken[] {
     { text: open, kind: "string" },
     ...parts
       .filter(({ text, secret }) => text !== "" || secret !== undefined)
-      .map(({ text, secret, mark }): CodeToken => ({
+      .map(({ text, secret, mark }, index, all): CodeToken => ({
         text:
           secret === undefined
             ? inside(text)
-            : PLACEHOLDER[language](secretName(secret, language)),
+            : PLACEHOLDER[language](
+                secretName(secret, language),
+                all[index + 1]?.text ?? "",
+              ),
         kind: "string",
         ...(mark === undefined ? {} : { mark }),
       })),

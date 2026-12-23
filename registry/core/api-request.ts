@@ -140,12 +140,16 @@ export function addressParts(
   return parts;
 }
 
+/** `fetch` refuses a header with a character above U+00FF. */
+const inLatin = (text: string) =>
+  // eslint-disable-next-line no-control-regex
+  text.replaceAll(/[^\u0000-\u00ff]+/gu, encodePart);
 const cleanHeader = (text: string) =>
   // eslint-disable-next-line no-control-regex
-  text.replaceAll(/[\u0000-\u001f\u007f]+/g, " ").trim();
+  inLatin(text.replaceAll(/[\u0000-\u001f\u007f]+/g, " ").trim());
 const cleanCookie = (text: string) =>
   // eslint-disable-next-line no-control-regex
-  text.replaceAll(/[\u0000-\u0020\u007f",;\\]/g, encodePart);
+  inLatin(text.replaceAll(/[\u0000-\u0020\u007f",;\\]/g, encodePart));
 
 /** Each header with its value in pieces, and without the token. */
 export function headerParts(
