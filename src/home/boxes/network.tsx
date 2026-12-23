@@ -7,16 +7,17 @@ import { begin, drop, hear, reconnect } from "../connection";
 
 export default function NetworkBox() {
   const root = useRef<HTMLDivElement>(null);
-  const { running } = useRunning(root);
+  // Also under reduced motion, or its button would do nothing.
+  const { seen } = useRunning(root);
   const [state, setState] = useState(() => begin(Date.now()));
   useEffect(() => {
-    if (!running) return;
+    if (!seen) return;
     const timer = setInterval(
       () => setState((was) => hear(was, Date.now())),
       400,
     );
     return () => clearInterval(timer);
-  }, [running]);
+  }, [seen]);
   const { connected } = state;
   const again = () => setState(reconnect);
   return (

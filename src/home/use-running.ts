@@ -26,5 +26,5 @@ export function useRunning(area: RefObject<HTMLElement | null>) {
     };
   }, [area]);
 
-  return { running: playing && seen, playing, setPlaying };
+  return { running: playing && seen, seen, playing, setPlaying };
 }
