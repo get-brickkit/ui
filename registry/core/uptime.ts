@@ -1,13 +1,17 @@
 import {
+  formatClock,
   formatCount,
   formatDuration,
   formatElapsed,
+  formatLatency,
+  formatMoment,
   plural,
   revealHidden,
   uniqueById,
 } from "./format";
 import { percentile } from "./series";
 import type { Tone } from "./tone";
+import { spanText } from "./window";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -413,10 +417,72 @@ export function readResponse(points: readonly ResponsePoint[]) {
     latest: points.findLast(({ ms }) => ms !== null)?.ms ?? null,
     usual: percentile(times, 0.5),
     slow: percentile(times, 0.95),
-    /** Stretches that nobody checked. */
-    gaps: points.filter(({ ms, down }) => ms === null && !down).length,
+    /** The chart for who cannot see it. */
+    words(stepMs: number): string {
+      if (times.length === 0 && outages.length === 0) return "";
+      const count = (is: (point: ResponsePoint) => boolean) =>
+        spanText(points.filter(is).length * stepMs);
+      const gone = points.some(({ ms, down }) => ms === null && !down);
+      return [
+        times.length > 0
+          ? `Answers took between ${formatLatency(times[0]!)} and ${formatLatency(times.at(-1)!)}.`
+          : null,
+        outages.length > 0
+          ? `There was no answer for ${count(({ down }) => down === true)}.`
+          : null,
+        gone
+          ? `Nobody checked for ${count(({ ms, down }) => ms === null && !down)}.`
+          : null,
+      ]
+        .filter(Boolean)
+        .join(" ");
+    },
   };
 }
+export type ResponseView = ReturnType<typeof readResponse>;
+
+/** The large number, and what is beside it. `clock` is when the state began, as `20:09`. */
+export function responseText(
+  state: KnownState,
+  { latest }: Pick<ResponseView, "latest">,
+  clock: string | null,
+): {
+  headline: string;
+  tone: "bad" | "muted" | null;
+  note: string;
+  /** Where the axis ends. */
+  end: string;
+} {
+  const since = clock ? `since ${clock}` : "";
+  if (state === "down") {
+    return {
+      headline: "No answer",
+      tone: "bad",
+      note: since,
+      end: "No answer",
+    };
+  }
+  if (state === "unknown" || latest === null) {
+    return {
+      headline: "No checks",
+      tone: "muted",
+      note: state === "unknown" ? since : "",
+      end: state === "unknown" ? "We cannot tell" : "now",
+    };
+  }
+  return {
+    headline: formatLatency(latest),
+    tone: null,
+    note: state === "slow" ? "to answer, which is slow" : "to answer, just now",
+    end: "now",
+  };
+}
+
+/** `24 hours ago`, where the chart begins. */
+export const beganText = (ms: number): string =>
+  ms <= 0
+    ? ""
+    : `${ms >= HOUR && ms < 2 * DAY ? plural(Math.round(ms / HOUR), "hour") : spanText(ms)} ago`;
 
 /** `30s`, `5m`, for how often something is checked. */
 export const everyText = (ms: number): string =>
@@ -467,3 +533,39 @@ export const sortIncidents = (incidents: readonly Incident[]): Incident[] =>
         .reverse()
         .sort(latestFirst((step) => step.at)),
     }));
+
+/** What a list says about a state: how long the answer took, or what is wrong. */
+export function stateWord(
+  state: KnownState,
+  durationMs: number | null,
+): string {
+  if (state === "down") return "Down";
+  if (state === "unknown") return "No checks";
+  if (state === "slow") return "Slow";
+  return durationMs === null ? "Up" : formatLatency(durationMs);
+}
+
+/** `Since 20:09, for 4m 13s`, or `29 October, for 38 minutes`. Only call it in the browser. */
+export function incidentText(
+  { startedAt, endedAt }: Incident,
+  now: number | null,
+): string {
+  if (endedAt !== null) {
+    const day = new Date(startedAt).toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "long",
+    });
+    return `${day}, for ${lengthText(endedAt - startedAt)}`;
+  }
+  const isToday = now !== null && now - startedAt < DAY;
+  const at = isToday
+    ? formatClock(startedAt).slice(0, 5)
+    : formatMoment(startedAt, 2 * DAY);
+  return `Since ${at}${now === null ? "" : `, for ${passingText(now - startedAt)}`}`;
+}
+
+/** `20:09`, with its date when the incident began on another day. Only call it in the browser. */
+export const stepTime = (at: number, startedAt: number): string =>
+  new Date(at).toDateString() === new Date(startedAt).toDateString()
+    ? formatClock(at).slice(0, 5)
+    : formatMoment(at, 2 * DAY);

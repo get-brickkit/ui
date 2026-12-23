@@ -75,3 +75,15 @@ ${more(props)}`,
   view: (h) => ${name}(h, { props: { ${props} } }),
 });`,
 });
+
+/** The same, for an item that can be loaded again after an error. */
+export function retryCode(...args: Parameters<typeof plainCode>): ExampleCode {
+  const code = plainCode(...args);
+  return {
+    ...code,
+    body: (props) =>
+      code.body(
+        /(^|, )error: /.test(props) ? `${props}, canRetry: true` : props,
+      ),
+  };
+}

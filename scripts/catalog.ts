@@ -10,6 +10,7 @@ export const GROUPS = {
   requests: "Requests",
   logs: "Logs",
   api: "API",
+  uptime: "Uptime",
   basics: "Basics",
 } as const;
 export type Group = keyof typeof GROUPS;
@@ -182,6 +183,50 @@ export const CATALOG: CatalogItem[] = [
     effect: ["schema-viewer.ts"],
   },
   {
+    name: "status-banner",
+    type: "registry:component",
+    group: "uptime",
+    title: "Status banner",
+    description:
+      "One sentence that says how all the services are and since when, beside a field of dots.",
+    core: ["dot-field.ts", "status-banner-styles.ts"],
+    react: ["status-banner.tsx"],
+    effect: ["status-banner.ts"],
+  },
+  {
+    name: "service-list",
+    type: "registry:component",
+    group: "uptime",
+    title: "Service list",
+    description:
+      "Services with 90 days, their uptime and their state, where the ones in trouble come first.",
+    core: ["service-list.ts", "service-list-styles.ts"],
+    react: ["service-list.tsx"],
+    effect: ["service-list.ts"],
+  },
+  {
+    name: "response-chart",
+    type: "registry:component",
+    group: "uptime",
+    title: "Response chart",
+    description:
+      "How long a service takes to answer over a day, with its outages and with gaps as gaps.",
+    core: ["response-chart-styles.ts"],
+    react: ["response-chart.tsx"],
+    effect: ["response-chart.ts"],
+  },
+  {
+    name: "incident-timeline",
+    type: "registry:component",
+    group: "uptime",
+    title: "Incident timeline",
+    description:
+      "What went wrong step by step, the newest first, with how long it has lasted so far.",
+    core: ["incident-timeline-styles.ts"],
+    react: ["incident-timeline.tsx"],
+    effect: ["incident-timeline.ts"],
+  },
+  {
     name: "kbd",
     type: "registry:ui",
     group: "basics",
@@ -299,6 +344,17 @@ export const CATALOG: CatalogItem[] = [
     react: ["api-screen.tsx"],
     effect: ["api-screen.ts"],
   },
+  {
+    name: "uptime-kit",
+    type: "registry:block",
+    kit: "uptime",
+    title: "Uptime",
+    description:
+      "Know whether everything answers, and what happened when it did not.",
+    core: ["uptime-example.ts", "uptime-feed.ts", "uptime-screen-styles.ts"],
+    react: ["uptime-screen.tsx"],
+    effect: ["uptime-screen.ts"],
+  },
 
   // Parts the items above are made of.
   {
@@ -320,6 +376,16 @@ export const CATALOG: CatalogItem[] = [
     core: ["logs.ts"],
     react: [],
     effect: ["log-schema.ts"],
+  },
+  {
+    name: "uptime-data",
+    type: "registry:lib",
+    title: "Uptime data",
+    description:
+      "The shape of a service, its days and its incidents, with the functions that work out uptime from checks.",
+    core: ["uptime.ts"],
+    react: [],
+    effect: ["uptime-schema.ts"],
   },
   {
     name: "api-data",

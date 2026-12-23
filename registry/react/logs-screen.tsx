@@ -200,6 +200,7 @@ export function LogsScreen({
             ) : null
           }
           resetKey={filters}
+          loading={live === logFeed.first && lines.length === 0}
           onClearSearch={
             search.trim() || window || service !== ALL
               ? () => {

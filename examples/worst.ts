@@ -21,6 +21,7 @@ import {
 } from "../registry/core/run-state";
 import { WORST_API } from "./worst-api";
 import { WORST_LOGS } from "./worst-logs";
+import { WORST_UPTIME } from "./worst-uptime";
 
 const T = 1_766_400_000_000;
 /** A year later, and not the clock: a minute that passes is not a difference. */
@@ -259,6 +260,7 @@ const day = { from: T - 86_400_000, to: T };
 export const WORST: Record<string, Record<string, unknown>> = {
   ...WORST_API,
   ...WORST_LOGS,
+  ...WORST_UPTIME,
   "traffic-chart": {
     "300 buckets": {
       buckets: bucketRequests(manyRequests(10_000), day, 288_000, [

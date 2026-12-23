@@ -930,5 +930,6 @@ export const SCENARIOS: Scenario[] = [
     item("response-viewer", "answer"),
     item("log-volume", "live"),
     item("log-volume", "gap"),
+    item("response-chart", "down"),
   ].map(solid),
 ];

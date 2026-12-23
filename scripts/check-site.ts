@@ -9,7 +9,7 @@
  */
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { chromium } from "playwright";
+import { chromium, type Page } from "playwright";
 import { REGISTRY_ORIGIN } from "../registry/origin";
 import { runAxe } from "./axe";
 import { ROOT } from "./registry";
@@ -72,7 +72,7 @@ async function open(
 }
 
 /** Waits until React has taken the page over, and only one version is left. */
-const oneVersion = (page: Awaited<ReturnType<typeof open>>) =>
+const oneVersion = (page: Page) =>
   page.waitForFunction(
     () =>
       document.querySelectorAll("article").length === 1 &&
@@ -983,6 +983,186 @@ await step(
       await details.getByText(/^\+1\.\d\ds$/).waitFor();
       await page.close();
     }
+  },
+);
+
+/** The colours of a screenshot at some places, as the page reads them. */
+const coloursAt = (page: Page, places: Array<readonly [number, number]>) =>
+  page.screenshot().then((picture) =>
+    page.evaluate(
+      async ([file, all]) => {
+        const image = await createImageBitmap(
+          await (await fetch(`data:image/png;base64,${file}`)).blob(),
+        );
+        const context = new OffscreenCanvas(
+          image.width,
+          image.height,
+        ).getContext("2d")!;
+        context.drawImage(image, 0, 0);
+        return all.map(([x, y]) =>
+          context.getImageData(x, y, 1, 1).data.slice(0, 3).join(),
+        );
+      },
+      [picture.toString("base64"), places] as const,
+    ),
+  );
+
+await step(
+  "kits: a name marks its component, and fades the others",
+  async () => {
+    for (const scheme of ["light", "dark"] as const) {
+      // All of a screen is in the window, so every edge can be seen.
+      const page = await open(
+        { viewport: { width: 1440, height: 3600 }, reducedMotion: "reduce" },
+        scheme,
+      );
+      for (const path of kits) {
+        await page.goto(base + path);
+        await oneVersion(page);
+        const names = page
+          .getByRole("navigation", { name: "Components on this screen" })
+          .getByRole("link");
+        for (const name of await names.all()) {
+          const where = `${path}, ${await name.innerText()} (${scheme})`;
+          await name.hover();
+          await page.locator("[data-shown]").first().waitFor();
+          await page.waitForTimeout(100);
+          const marks = await page
+            .locator(".kit-stage [data-brick]")
+            .evaluateAll((all) =>
+              all.map((each) => {
+                const layer = getComputedStyle(each, "::after");
+                const box = each.getBoundingClientRect();
+                return {
+                  name: each.getAttribute("data-brick")!,
+                  shown: each.hasAttribute("data-shown"),
+                  /** It holds the one that is meant, or is inside of it. */
+                  near:
+                    each.querySelector("[data-shown]") !== null ||
+                    each.parentElement!.closest("[data-shown]") !== null,
+                  faded:
+                    layer.opacity === "1" &&
+                    layer.backgroundColor !== "rgba(0, 0, 0, 0)",
+                  // The opacity of all that it is in.
+                  strength: (() => {
+                    let strength = 1;
+                    for (
+                      let at: Element | null = each;
+                      at;
+                      at = at.parentElement
+                    ) {
+                      strength *= Number(getComputedStyle(at).opacity);
+                    }
+                    return strength;
+                  })(),
+                  left: box.left,
+                  top: box.top,
+                  right: box.right,
+                  bottom: box.bottom,
+                };
+              }),
+            );
+          for (const each of marks) {
+            expect(
+              each.strength === 1,
+              `${where}: ${each.name} is see-through`,
+            );
+            expect(
+              each.faded === !(each.shown || each.near),
+              `${where}: ${each.name} is ${each.faded ? "" : "not "}faded`,
+            );
+            if (!each.shown) continue;
+            const [x, y] = [
+              Math.round((each.left + each.right) / 2),
+              Math.round((each.top + each.bottom) / 2),
+            ];
+            const edges = await coloursAt(page, [
+              [Math.round(each.left) + 1, y],
+              [Math.round(each.right) - 2, y],
+              [x, Math.round(each.top) + 1],
+              [x, Math.round(each.bottom) - 2],
+            ]);
+            expect(
+              edges.every((colour) => colour === "255,107,61"),
+              `${where}: the border of ${each.name} is ${edges.join(" ")}`,
+            );
+          }
+        }
+        if (shots) {
+          await page.screenshot({
+            path: join(shots, `marked-${path.slice(6)}-${scheme}.png`),
+          });
+        }
+      }
+      await page.close();
+    }
+  },
+);
+
+await step("kits: in their order, and a wheel moves the page", async () => {
+  const page = await open({ reducedMotion: "reduce" });
+  await page.goto(`${base}/kits`);
+  const titles = await page.locator(".kit > h2").allInnerTexts();
+  expect(
+    titles.join() === "Requests,Logs,API explorer,Uptime",
+    `the kits are ${titles.join()}`,
+  );
+  for (const framework of ["react", "effect"]) {
+    await page.goto(`${base}/kits/logs?framework=${framework}`);
+    if (framework === "effect") {
+      await page.locator("[data-effect=here]").waitFor({ state: "attached" });
+    }
+    await oneVersion(page);
+    const lines = page.locator("[data-brick=log-stream] [data-line]");
+    await lines.nth(3).hover();
+    const top = () => page.evaluate(() => scrollY);
+    const before = await top();
+    await page.mouse.wheel(0, 900);
+    await page.waitForTimeout(400);
+    expect(
+      (await top()) === before + 900,
+      `with the pointer on the lines, a wheel goes from ${before} to ${await top()} (${framework})`,
+    );
+    // The number of new lines is below what stays at the top of the page.
+    const fresh = page.getByRole("button", { name: /new lines?$/ });
+    await fresh.waitFor();
+    const nav = (await page.locator(".kit-stage > nav").boundingBox())!;
+    const box = (await fresh.boundingBox())!;
+    expect(
+      box.y >= nav.y + nav.height && box.y < nav.y + nav.height + 60,
+      `the new lines are announced at ${box.y}px (${framework})`,
+    );
+    await fresh.click();
+    await page.waitForTimeout(400);
+    const first = (await lines.first().boundingBox())!.y;
+    expect(
+      first >= nav.y + nav.height - 1 && first < 900,
+      `the newest line is at ${first}px (${framework})`,
+    );
+  }
+  await page.close();
+});
+
+await step(
+  "a page loads the examples that it shows, and no others",
+  async () => {
+    const page = await open();
+    const scripts: Promise<string>[] = [];
+    page.on("response", (response) => {
+      if (response.url().endsWith(".js")) scripts.push(response.text());
+    });
+    const has = async (words: string) =>
+      (await Promise.all(scripts)).some((text) => text.includes(words));
+    await page.goto(`${base}/docs/components/kbd`, {
+      waitUntil: "networkidle",
+    });
+    expect(!(await has("Payments does not answer")), "Kbd loads the incidents");
+    expect(!(await has("payments took too long")), "Kbd loads the requests");
+    await page.goto(`${base}/docs/components/incident-timeline`, {
+      waitUntil: "networkidle",
+    });
+    expect(await has("Payments does not answer"), "this check sees nothing");
+    await page.close();
   },
 );
 

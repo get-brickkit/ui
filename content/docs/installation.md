@@ -67,7 +67,7 @@ The files go to `brick/` in your components folder. Code that has nothing to do 
 An item adds files under `brick/`, its npm packages, and two colours to your stylesheet. [Theming](/docs/theming) says what the colours are for.
 
 ::only react
-Four items draw a texture: the traffic chart, the filter panel, the trace waterfall and the metric card. The texture comes from [dithercn](https://dithercn.dev), a dither engine under the [MIT license](https://github.com/opencoredev/dithercn/blob/main/LICENSE). The CLI gets it from its own registry, and adds `dither/` to your `lib` folder and variables that start with `--dither-` to your stylesheet.
+The charts draw a texture, and so do a few other items. The texture comes from [dithercn](https://dithercn.dev), a dither engine under the [MIT license](https://github.com/opencoredev/dithercn/blob/main/LICENSE). The CLI gets it from its own registry, and adds `dither/` to your `lib` folder and variables that start with `--dither-` to your stylesheet.
 
 dithercn needs the `cn` function of shadcn, in `lib/utils.ts`. The CLI asks whether to replace that file when it is not the one that shadcn writes today. That is so when you have changed it, and also in a project from an older shadcn. Answer no, which is also the default.
 
@@ -81,7 +81,7 @@ yes n | npx shadcn@latest add @brick/traffic-chart --yes
 
 ::end
 ::only effect
-Four items draw a texture: the traffic chart, the filter panel, the trace waterfall and the metric card. The idea and the dots come from [dithercn](https://dithercn.dev), which is under the [MIT license](https://github.com/opencoredev/dithercn/blob/main/LICENSE). Its own engine needs React, so `brick/core/dither.ts` draws the few that the items use. The CLI also adds three variables that start with `--dither-` to your stylesheet.
+The charts draw a texture, and so do a few other items. The idea and the dots come from [dithercn](https://dithercn.dev), which is under the [MIT license](https://github.com/opencoredev/dithercn/blob/main/LICENSE). Its own engine needs React, so `brick/core/dither.ts` draws the few that the items use. The CLI also adds three variables that start with `--dither-` to your stylesheet.
 ::end
 
 The items are built on [UI SDK](https://ui-sdk.dev), which is in beta. A new version of it can change its API, so the items ask for one exact version. If your project already uses another version, keep one of the two.

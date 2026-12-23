@@ -306,6 +306,7 @@ export const LogsScreen = Html.component({
                 canOpen: true,
                 canPick: true,
                 resetKey: filtersOf(hidden, search, service, window),
+                loading: lines === logFeed.first.lines && lines.length === 0,
                 canClearSearch:
                   search.trim() !== "" || window !== null || service !== ALL,
                 className: BARE,
