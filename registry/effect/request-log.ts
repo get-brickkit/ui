@@ -165,6 +165,7 @@ function settle(model: Model, props: Props): Model {
 }
 
 const List = Html.ref("RequestLogList", "div");
+const Title = Html.ref("RequestLogTitle", "h2");
 
 const RequestLogDef = Html.component({
   name: "RequestLog",
@@ -404,7 +405,13 @@ export const RequestLog = RequestLogDef.make({
           : model,
       PickedSort: ({ sort }) =>
         $.emit(RequestLogEvents.RequestedSort({ sort })),
-      ClickedClear: () => $.emit(RequestLogEvents.RequestedClear()),
+      ClickedClear: () =>
+        $.emit(RequestLogEvents.RequestedClear()).run(
+          // This button goes away too.
+          HtmlCommand.focus(Title, () => Component.noop, {
+            preventScroll: true,
+          }),
+        ),
       ClickedRetry: () => $.emit(RequestLogEvents.RequestedRetry()),
     });
   },
@@ -440,31 +447,35 @@ export const RequestLog = RequestLogDef.make({
       .attrs({ "data-brick": "request-log", "aria-label": "Request log" })
       .children(
         h.header.class(panelHead.root, logClass.head).children(
-          h.h2.class(panelHead.title).children(
-            "Request log ",
-            error
-              ? h.span
-                  .class(logClass.failed)
-                  .children(
-                    empty ? "" : `Not up to date: ${revealHidden(error)}`,
-                  )
-              : loading
-                ? null
-                : h.span
-                    .class(panelHead.note)
+          h.h2
+            .ref(Title)
+            .class(panelHead.title)
+            .attr("tabindex", "-1")
+            .children(
+              "Request log ",
+              error
+                ? h.span
+                    .class(logClass.failed)
                     .children(
-                      total === undefined
-                        ? formatCount(rows.length)
-                        : `${formatCount(rows.length)} of ${formatCount(total)}`,
-                    ),
-            fresh > 0
-              ? Button(h, { variant: "ghost", size: "text" })
-                  .class("ml-2")
-                  .attr("aria-label", `Show ${formatCount(fresh)} new`)
-                  .on("click", RequestLogMessage.ClickedNew())
-                  .children(`${formatCount(fresh)} new`)
-              : null,
-          ),
+                      empty ? "" : `Not up to date: ${revealHidden(error)}`,
+                    )
+                : loading
+                  ? null
+                  : h.span
+                      .class(panelHead.note)
+                      .children(
+                        total === undefined
+                          ? formatCount(rows.length)
+                          : `${formatCount(rows.length)} of ${formatCount(total)}`,
+                      ),
+              fresh > 0
+                ? Button(h, { variant: "ghost", size: "text" })
+                    .class("ml-2")
+                    .attr("aria-label", `Show ${formatCount(fresh)} new`)
+                    .on("click", RequestLogMessage.ClickedNew())
+                    .children(`${formatCount(fresh)} new`)
+                : null,
+            ),
           error && canRetry && !empty ? retry("ghost") : null,
           canClearFilters && !empty
             ? Button(h, { variant: "ghost", size: "text" })

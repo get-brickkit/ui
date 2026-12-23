@@ -3,6 +3,7 @@ import {
   drawnRows,
   FIRST_VIEW,
   listRows,
+  rowId,
   logScale,
   NOT_READING,
   readList,
@@ -89,6 +90,10 @@ it("adds the date to the times over more than a day", () => {
   expect(over(day)).toBe(false);
   expect(over(day + 1)).toBe(true);
   expect(logScale([])).toEqual({ longest: 300, dated: false });
+});
+
+it("makes an id for the page from a broken character", () => {
+  expect(rowId("log", "a\ud800 b")).toBe("log-a%EF%BF%BD%20b");
 });
 
 describe("the rows in the page", () => {

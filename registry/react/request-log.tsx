@@ -99,6 +99,7 @@ export function RequestLog({
 }: RequestLogProps) {
   const id = useId();
   const list = useRef<HTMLDivElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
   const inBrowser = useInBrowser();
   const [was, setReading] = useState(NOT_READING);
   const note = (change: Partial<Reading>) =>
@@ -142,6 +143,12 @@ export function RequestLog({
     list.current?.focus({ preventScroll: true });
   };
 
+  const clear = () => {
+    onClearFilters?.();
+    // This button goes away too.
+    title.current?.focus({ preventScroll: true });
+  };
+
   const step = (event: KeyboardEvent) => {
     // Without a choice to make, the keys scroll the list as they always do.
     if (!onSelect || event.metaKey || event.altKey || event.ctrlKey) return;
@@ -169,7 +176,7 @@ export function RequestLog({
       aria-label="Request log"
     >
       <header className={cx(panelHead.root, logClass.head)}>
-        <h2 className={panelHead.title}>
+        <h2 ref={title} tabIndex={-1} className={panelHead.title}>
           {"Request log "}
           {error ? (
             <span className={logClass.failed}>
@@ -204,7 +211,7 @@ export function RequestLog({
             variant="ghost"
             size="text"
             className={logClass.clear}
-            onClick={onClearFilters}
+            onClick={clear}
           >
             Clear filters
           </Button>
@@ -232,7 +239,7 @@ export function RequestLog({
           ) : onClearFilters ? (
             <Notice
               title="No requests match these filters"
-              action={<Button onClick={onClearFilters}>Clear filters</Button>}
+              action={<Button onClick={clear}>Clear filters</Button>}
             />
           ) : (
             <Notice

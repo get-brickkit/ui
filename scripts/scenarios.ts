@@ -359,6 +359,12 @@ export const SCENARIOS: Scenario[] = [
       await log.getByText("No requests match these filters").waitFor();
       await log.getByRole("button", { name: "Clear filters" }).click();
       expect((await search.inputValue()) === "", "the search is still there");
+      expect(
+        await log
+          .locator("h2")
+          .evaluate((each) => each === document.activeElement),
+        "the focus went away with the button",
+      );
       expect(/^Request log ([\d,]+) of \1$/.test(await title()), await title());
     },
   },
@@ -383,6 +389,12 @@ export const SCENARIOS: Scenario[] = [
       expect(
         (await first.getAttribute("aria-checked")) === "false",
         "Clear all",
+      );
+      expect(
+        await filters
+          .locator("h2")
+          .evaluate((each) => each === document.activeElement),
+        "the focus went away with the button",
       );
     },
   },
