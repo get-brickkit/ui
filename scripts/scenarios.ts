@@ -526,6 +526,30 @@ export const SCENARIOS: Scenario[] = [
     },
   },
   {
+    name: "a long attribute starts folded in every span",
+    at: item("trace-waterfall", "failed"),
+    async run({ page, expect }) {
+      const { trace } = parts(page);
+      const rows = trace.locator('[data-slot="waterfall-row"]');
+      const more = trace.getByRole("button", { name: "Show more" });
+      await page.evaluate(() => {
+        const props = window.initialProps as { spans: object[] };
+        const attributes = { query: "select 1; ".repeat(2500) };
+        window.redraw({
+          ...props,
+          spans: props.spans.map((span) => ({ ...span, attributes })),
+        });
+      });
+      await settle(page);
+      await rows.nth(1).click();
+      await more.click();
+      expect((await more.count()) === 0, "Show more does not show it");
+      await rows.nth(2).click();
+      expect((await more.count()) === 1, "the next span starts unfolded");
+      await away(page);
+    },
+  },
+  {
     name: "the keys walk through a trace",
     at: item("trace-waterfall", "failed"),
     async run({ page, expect }) {
