@@ -19,6 +19,7 @@ import {
   type RunState,
   type ToolCall,
 } from "../registry/core/run-state";
+import { WORST_API } from "./worst-api";
 const T = 1_766_400_000_000;
 /** A year later, and not the clock: a minute that passes is not a difference. */
 const LATER = T + 366 * 86_400_000;
@@ -254,6 +255,7 @@ const awkwardFilters = {
 const day = { from: T - 86_400_000, to: T };
 
 export const WORST: Record<string, Record<string, unknown>> = {
+  ...WORST_API,
   "traffic-chart": {
     "300 buckets": {
       buckets: bucketRequests(manyRequests(10_000), day, 288_000, [

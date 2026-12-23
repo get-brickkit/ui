@@ -6,6 +6,7 @@ import {
   CATALOG,
   DITHER_TOKENS,
   FRAMEWORKS,
+  NEEDS_DITHER_TOKENS,
   PEERS,
   RANGES,
   REGISTRIES,
@@ -134,7 +135,7 @@ export function publishedIn(framework: Framework): CatalogItem[] {
   const items = catalogOf(framework);
   const served = new Set(
     items
-      .filter((item) => item.group)
+      .filter((item) => item.group || item.kit)
       .flatMap((item) => withNeeds(item, framework)),
   );
   return items.filter((item) => served.has(item));
@@ -150,9 +151,9 @@ export function buildItem(
     $schema: "https://ui.shadcn.com/schema/registry-item.json",
     name: item.name,
     type: item.type,
-    title: item.title,
+    title: item.kit ? `${item.title} kit` : item.title,
     description: item.description,
-    ...(item.group ? { categories: [item.group] } : {}),
+    ...(item.group || item.kit ? { categories: [item.group ?? "kits"] } : {}),
     dependencies: needs.npm,
     // Full addresses, so an item also installs in a project that has not set
     // up the namespace.
@@ -171,7 +172,7 @@ export function buildItem(
       content: contentOf(file, framework),
     })),
     ...(item.name === "brick-lib" ? { cssVars: STATUS_COLOURS } : {}),
-    ...(item.name === "dither" ? DITHER_TOKENS : {}),
+    ...(NEEDS_DITHER_TOKENS.includes(item.name) ? DITHER_TOKENS : {}),
   };
   registryItemSchema.parse(built);
   return built;

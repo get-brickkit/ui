@@ -29,8 +29,8 @@ export function useFrameworkAddress() {
   const { href, pathname, search } = useLocation();
   const given = (search as { framework?: Framework }).framework;
   useEffect(() => {
-    // On the way out of the docs, the new address is there before the shell goes.
-    if (!pathname.startsWith("/docs")) return;
+    // On the way out of these pages, the new address is there before they go.
+    if (!/^\/(docs|kits)(\/|$)/.test(pathname)) return;
     const value = given ?? framework.get();
     if (value === (given ?? "react")) framework.set(value);
     else setFramework(value);

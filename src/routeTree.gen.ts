@@ -12,8 +12,11 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as R404RouteImport } from './routes/404'
 import { Route as DocsRouteRouteImport } from './routes/docs/route'
+import { Route as KitsRouteRouteImport } from './routes/kits/route'
 import { Route as DocsIndexRouteImport } from './routes/docs/index'
 import { Route as DocsSplatRouteImport } from './routes/docs/$'
+import { Route as KitsIndexRouteImport } from './routes/kits/index'
+import { Route as KitsNameRouteImport } from './routes/kits/$name'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -30,6 +33,11 @@ const DocsRouteRoute = DocsRouteRouteImport.update({
   path: '/docs',
   getParentRoute: () => rootRouteImport,
 } as any)
+const KitsRouteRoute = KitsRouteRouteImport.update({
+  id: '/kits',
+  path: '/kits',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DocsIndexRoute = DocsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -40,39 +48,75 @@ const DocsSplatRoute = DocsSplatRouteImport.update({
   path: '/$',
   getParentRoute: () => DocsRouteRoute,
 } as any)
+const KitsIndexRoute = KitsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => KitsRouteRoute,
+} as any)
+const KitsNameRoute = KitsNameRouteImport.update({
+  id: '/$name',
+  path: '/$name',
+  getParentRoute: () => KitsRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/docs': typeof DocsRouteRouteWithChildren
+  '/kits': typeof KitsRouteRouteWithChildren
   '/404': typeof R404Route
   '/docs/$': typeof DocsSplatRoute
+  '/kits/$name': typeof KitsNameRoute
   '/docs/': typeof DocsIndexRoute
+  '/kits/': typeof KitsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/404': typeof R404Route
   '/docs/$': typeof DocsSplatRoute
+  '/kits/$name': typeof KitsNameRoute
   '/docs': typeof DocsIndexRoute
+  '/kits': typeof KitsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/docs': typeof DocsRouteRouteWithChildren
+  '/kits': typeof KitsRouteRouteWithChildren
   '/404': typeof R404Route
   '/docs/$': typeof DocsSplatRoute
+  '/kits/$name': typeof KitsNameRoute
   '/docs/': typeof DocsIndexRoute
+  '/kits/': typeof KitsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/docs' | '/404' | '/docs/$' | '/docs/'
+  fullPaths:
+    | '/'
+    | '/docs'
+    | '/kits'
+    | '/404'
+    | '/docs/$'
+    | '/kits/$name'
+    | '/docs/'
+    | '/kits/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/404' | '/docs/$' | '/docs'
-  id: '__root__' | '/' | '/docs' | '/404' | '/docs/$' | '/docs/'
+  to: '/' | '/404' | '/docs/$' | '/kits/$name' | '/docs' | '/kits'
+  id:
+    | '__root__'
+    | '/'
+    | '/docs'
+    | '/kits'
+    | '/404'
+    | '/docs/$'
+    | '/kits/$name'
+    | '/docs/'
+    | '/kits/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DocsRouteRoute: typeof DocsRouteRouteWithChildren
+  KitsRouteRoute: typeof KitsRouteRouteWithChildren
   R404Route: typeof R404Route
 }
 
@@ -99,6 +143,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DocsRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/kits': {
+      id: '/kits'
+      path: '/kits'
+      fullPath: '/kits'
+      preLoaderRoute: typeof KitsRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/docs/': {
       id: '/docs/'
       path: '/'
@@ -112,6 +163,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/docs/$'
       preLoaderRoute: typeof DocsSplatRouteImport
       parentRoute: typeof DocsRouteRoute
+    }
+    '/kits/': {
+      id: '/kits/'
+      path: '/'
+      fullPath: '/kits/'
+      preLoaderRoute: typeof KitsIndexRouteImport
+      parentRoute: typeof KitsRouteRoute
+    }
+    '/kits/$name': {
+      id: '/kits/$name'
+      path: '/$name'
+      fullPath: '/kits/$name'
+      preLoaderRoute: typeof KitsNameRouteImport
+      parentRoute: typeof KitsRouteRoute
     }
   }
 }
@@ -130,9 +195,24 @@ const DocsRouteRouteWithChildren = DocsRouteRoute._addFileChildren(
   DocsRouteRouteChildren,
 )
 
+interface KitsRouteRouteChildren {
+  KitsNameRoute: typeof KitsNameRoute
+  KitsIndexRoute: typeof KitsIndexRoute
+}
+
+const KitsRouteRouteChildren: KitsRouteRouteChildren = {
+  KitsNameRoute: KitsNameRoute,
+  KitsIndexRoute: KitsIndexRoute,
+}
+
+const KitsRouteRouteWithChildren = KitsRouteRoute._addFileChildren(
+  KitsRouteRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DocsRouteRoute: DocsRouteRouteWithChildren,
+  KitsRouteRoute: KitsRouteRouteWithChildren,
   R404Route: R404Route,
 }
 export const routeTree = rootRouteImport

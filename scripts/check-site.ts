@@ -35,7 +35,8 @@ const paths = [
   ),
 ].map((match) => match[1]!.replace(REGISTRY_ORIGIN, ""));
 
-const docs = paths.filter((each) => each !== "/");
+const docs = paths.filter((each) => each.startsWith("/docs/"));
+const kits = paths.filter((each) => each.startsWith("/kits/"));
 const isComponent = (path: string) => /components\/./.test(path);
 
 /** A page that reports what goes wrong in it. */
@@ -187,7 +188,7 @@ await step("every page works without JavaScript", async () => {
 
 await step("Markdown, llms.txt, 404 and the /docs redirect", async () => {
   const llms = await (await fetch(`${base}/llms.txt`)).text();
-  for (const path of docs) {
+  for (const path of [...docs, "/kits", ...kits]) {
     for (const file of [`${path}.md`, `${path}.effect.md`]) {
       const response = await fetch(base + file);
       const text = await response.text();
@@ -262,22 +263,56 @@ await step(
   },
 );
 
-await step("search shows the keys of the system", async () => {
-  for (const [platform, keys] of [
-    ["Win32", '"Ctrl K"'],
-    ["Linux x86_64", '"Ctrl K"'],
-    ["MacIntel", '"⌘K"'],
+await step("search shows the keys of the system, from the start", async () => {
+  for (const [platform, key] of [
+    ["Win32", "Ctrl"],
+    ["Linux x86_64", "Ctrl"],
+    ["MacIntel", "⌘"],
   ] as const) {
     const page = await open();
     await page.addInitScript(
       (name) => Object.defineProperty(navigator, "platform", { value: name }),
       platform,
     );
-    await page.goto(`${base}/docs/theming`);
-    const drawn = await page
-      .locator(".search-button [data-keys]")
-      .evaluate((each) => getComputedStyle(each, "::after").content);
-    expect(drawn.startsWith(keys), `${platform} shows ${drawn}`);
+    // The page as it is before React, and then with it.
+    await page.route("**/*.js", async (route) => {
+      await new Promise((done) => setTimeout(done, 1500));
+      await route.continue();
+    });
+    const look = () =>
+      page
+        .locator(".search-button kbd")
+        .first()
+        .evaluate((each) => {
+          const after = getComputedStyle(each, "::after").content;
+          const icon = each.querySelector("svg");
+          const { left, width } = each.getBoundingClientRect();
+          return {
+            key: icon?.checkVisibility()
+              ? "⌘"
+              : after.startsWith('"Ctrl"')
+                ? "Ctrl"
+                : each.textContent,
+            seen: getComputedStyle(each).visibility,
+            place: `${Math.round(left)} ${Math.round(width)}`,
+          };
+        });
+    await page.goto(`${base}/docs/theming`, { waitUntil: "commit" });
+    await page.locator(".site-footer").waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    const first = await look();
+    expect(
+      first.key === key && first.seen === "visible",
+      `${platform} starts with ${first.key}, ${first.seen}`,
+    );
+    await page.locator(".search-button kbd.invisible").waitFor({
+      state: "detached",
+    });
+    const then = await look();
+    expect(
+      JSON.stringify(then) === JSON.stringify(first),
+      `${platform} goes from ${JSON.stringify(first)} to ${JSON.stringify(then)}`,
+    );
     await page.close();
   }
 });
@@ -538,6 +573,8 @@ await step(
       ["react", item, "react"],
       [null, item, "react"],
       ["effect", "/docs/installation", "effect"],
+      ["effect", "/kits/api", "effect"],
+      [null, "/kits/requests?framework=effect", "effect"],
     ] as const;
     const check = async (
       page: Awaited<ReturnType<typeof open>>,
@@ -595,7 +632,7 @@ await step(
       }
       const hasItem = path.includes("components/");
       await page.goto(base + path, { waitUntil: "commit" });
-      await page.locator(".page-foot").waitFor();
+      await page.locator(".site-footer").waitFor();
       if (shots) {
         const name = path.slice(6).replaceAll(/\W+/g, "-");
         await page.screenshot({
@@ -604,7 +641,7 @@ await step(
       }
       await check(page, where, right, hasItem);
       await page.reload({ waitUntil: "commit" });
-      await page.locator(".page-foot").waitFor();
+      await page.locator(".site-footer").waitFor();
       await check(page, `${where}, again`, right, hasItem);
       await page.close();
     }
@@ -632,7 +669,7 @@ await step(
         deep
           .locator(selector)
           .evaluate((each) => each.getBoundingClientRect().top);
-      await deep.locator(".page-foot").waitFor();
+      await deep.locator(".site-footer").waitFor();
       await deep.waitForTimeout(1200);
       const early = await top();
       expect(
@@ -695,7 +732,7 @@ await step(
     const between = await page.evaluate(() => frames.join("; "));
     expect(!between.includes("react"), `from page to page: ${between}`);
     await page.reload({ waitUntil: "commit" });
-    await page.locator(".page-foot").waitFor();
+    await page.locator(".site-footer").waitFor();
     await check(page, "a reload after going there", "effect", true);
     await page.close();
   },
@@ -817,7 +854,8 @@ await step("effect: who stays on React does not download it", async () => {
     (await Promise.all(scripts))
       .filter(([, text]) => text.includes("~effect/"))
       .map(([url]) => url);
-  for (const path of ["/", ...docs]) {
+  for (const path of ["/", "/kits", ...kits, ...docs]) {
+    // A live screen never comes to rest, but its scripts do.
     await page.goto(base + path, { waitUntil: "networkidle" });
   }
   expect((await loaded()).length === 0, `they get ${await loaded()}`);
@@ -837,6 +875,125 @@ await step("effect: a version that does not load says so", async () => {
   await page.getByRole("radio", { name: "Effect" }).click();
   await page.getByText("Could not load the Effect version").waitFor();
   await page.close();
+});
+
+// The kits
+
+await step(
+  "kits: the pictures come when they are near, and hold still",
+  async () => {
+    const page = await open({ reducedMotion: "reduce" });
+    await page.goto(`${base}/kits`);
+    const pictures = page.locator(".kit-picture");
+    expect((await pictures.count()) === kits.length, "a kit has no picture");
+    await page.waitForTimeout(500);
+    const last = pictures.last().locator("[data-brick]");
+    expect((await last.count()) === 0, "the last one loads before it is near");
+    await pictures.last().scrollIntoViewIfNeeded();
+    await last.first().waitFor();
+    const first = pictures.first();
+    await first.scrollIntoViewIfNeeded();
+    await first.locator("[data-brick=traffic-chart]").waitFor();
+    const before = await first.innerText();
+    await page.waitForTimeout(3500);
+    expect((await first.innerText()) === before, "it moves");
+    // The keys of a picture do nothing, and all of it leads to the kit.
+    await page.keyboard.press("/");
+    await page.getByPlaceholder("Search the docs").waitFor();
+    await page.keyboard.press("Escape");
+    await page.getByRole("dialog").waitFor({ state: "hidden" });
+    const box = (await first.boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + 80);
+    await page.waitForURL("**/kits/requests");
+    await page.close();
+  },
+);
+
+await step("kits: the screen works, and shows what is on it", async () => {
+  const page = await open();
+  await page.goto(`${base}/kits/api`);
+  await oneVersion(page);
+  const names = page.getByRole("navigation", {
+    name: "Components on this screen",
+  });
+  const shown = page.locator("[data-shown]");
+  for (const link of await names.getByRole("link").all()) {
+    await link.hover();
+    expect(
+      (await shown.count()) > 0,
+      `${await link.innerText()} is not on the screen`,
+    );
+  }
+  await page.mouse.move(5, 5);
+  await shown.first().waitFor({ state: "detached" });
+  await page.keyboard.press("ControlOrMeta+Enter");
+  const answer = page.locator("[data-brick=response-viewer]");
+  await answer.getByText("201", { exact: true }).waitFor();
+  // The screen has a search of its own, and that one comes first.
+  await page.keyboard.press("/");
+  const focused = await page.evaluate(() =>
+    document.activeElement?.getAttribute("aria-label"),
+  );
+  expect(focused === "Find an endpoint", `/ goes to ${focused}`);
+  await page.getByText("npx shadcn@latest add @brick/api-kit").waitFor();
+  await names.getByRole("link", { name: "Request form" }).click();
+  await page.waitForURL("**/docs/components/request-form");
+  await page.close();
+});
+
+await step(
+  "kits: the log lines fit the request, in both versions",
+  async () => {
+    for (const framework of ["react", "effect"]) {
+      const page = await open();
+      await page.goto(`${base}/kits/requests?framework=${framework}`);
+      if (framework === "effect") {
+        await page.locator("[data-effect=here]").waitFor({ state: "attached" });
+      }
+      await oneVersion(page);
+      const details = page.locator("[data-brick=request-details]");
+      // The example moves to the time of the visitor, and its lines move with it.
+      await details.getByText(/^\+1\.\d\ds$/).waitFor();
+      await page.close();
+    }
+  },
+);
+
+await step("kits: the same page for Effect", async () => {
+  for (const scheme of ["light", "dark"] as const) {
+    for (const width of [1440, 320]) {
+      const page = await open(
+        { viewport: { width, height: 900 }, reducedMotion: "reduce" },
+        scheme,
+      );
+      for (const path of kits) {
+        const where = `${path} (effect, ${scheme}, ${width})`;
+        await page.goto(`${base}${path}?framework=effect`);
+        await page.locator(".kit-stage [data-effect=here]").waitFor({
+          state: "attached",
+        });
+        await oneVersion(page);
+        await page.getByText(/add @brick-effect\/\w+-kit/).waitFor();
+        const sideways = await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth,
+        );
+        expect(sideways <= 0, `${where} is ${sideways}px too wide`);
+        for (const issue of await runAxe(page)) {
+          problems.push(`${where} axe: ${issue}`);
+        }
+        if (shots) {
+          const name = path.slice(1).replaceAll("/", "-");
+          await page.screenshot({
+            path: join(shots, `${name}-${width}-${scheme}-effect.png`),
+            fullPage: true,
+          });
+        }
+      }
+      await page.close();
+    }
+  }
 });
 
 // Home

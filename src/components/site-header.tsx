@@ -1,6 +1,6 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { Heart } from "lucide-react";
-import { nav } from "@/lib/nav";
+import { kits, nav } from "@/lib/nav";
 import { site } from "@/lib/site";
 import { DocsMenu } from "./docs/shell";
 import { Search } from "./docs/search";
@@ -27,6 +27,7 @@ const hasComponents = nav.some((group) => group.title === "Components");
 export function SiteHeader() {
   const pathname = useLocation({ select: (location) => location.pathname });
   const inDocs = /^\/docs(\/|$)/.test(pathname);
+  const inKits = /^\/kits(\/|$)/.test(pathname);
   const inComponents = /^\/docs\/components(\/|$)/.test(pathname);
   return (
     <header className="site-header">
@@ -48,6 +49,9 @@ export function SiteHeader() {
             Components
           </Link>
         ) : null}
+        <Link to="/kits" data-current={inKits || undefined}>
+          Kits
+        </Link>
         <Link
           to="/docs/$"
           params={{ _splat: "installation" }}
@@ -56,7 +60,7 @@ export function SiteHeader() {
           Docs
         </Link>
       </nav>
-      <div className="ml-auto flex items-center gap-2 max-[380px]:gap-1 sm:gap-3">
+      <div className="ml-auto flex items-center gap-2 max-[430px]:gap-1 sm:gap-3">
         <Search />
         <a
           href={site.repo}
@@ -74,6 +78,41 @@ export function SiteHeader() {
   );
 }
 
+const COMPONENTS = "/docs/components";
+
+type FooterLink = readonly [title: string, to: string, hash?: string];
+
+/** One row: a component is found through its group. */
+const COLUMNS: Array<readonly [title: string, links: FooterLink[]]> = [
+  ...nav
+    .filter(({ title }) => title === "Guides")
+    .map(({ title, pages }) => {
+      const links = pages.map((page): FooterLink => [page.title, page.path]);
+      return [title, links] as const;
+    }),
+  [
+    "Components",
+    [
+      ["All components", COMPONENTS],
+      ...nav
+        .filter(({ pages }) =>
+          pages.some(({ path }) => path.startsWith(`${COMPONENTS}/`)),
+        )
+        .map(({ title }): FooterLink => [
+          title,
+          COMPONENTS,
+          title.toLowerCase(),
+        ]),
+    ],
+  ],
+  [
+    "Kits",
+    kits.map(({ title, path }, index): FooterLink => [
+      index === 0 ? "All kits" : title,
+      path,
+    ]),
+  ],
+];
 const PROJECT = [
   ["GitHub", site.repo],
   ["Sponsor", site.sponsor],
@@ -91,13 +130,15 @@ export function SiteFooter() {
         </p>
         <p>MIT licensed</p>
       </div>
-      {nav.map((group) => (
-        <nav key={group.title} aria-label={group.title}>
-          <h2>{group.title}</h2>
+      {COLUMNS.map(([name, links]) => (
+        <nav key={name} aria-label={name}>
+          <h2>{name}</h2>
           <ul>
-            {group.pages.map(({ path, title }) => (
-              <li key={path}>
-                <Link to={path}>{title}</Link>
+            {links.map(([title, to, hash]) => (
+              <li key={title}>
+                <Link to={to} {...(hash ? { hash } : {})}>
+                  {title}
+                </Link>
               </li>
             ))}
           </ul>

@@ -35,9 +35,16 @@ const WriteText = Command.make(
     ),
 );
 
+const COPY_WORD = { idle: "Copy", copied: "Copied", failed: "Failed" };
+
 export const CopyButton = Html.component({
   name: "CopyButton",
-  props: Schema.Struct({ text: Schema.String, label: Schema.String }),
+  props: Schema.Struct({
+    text: Schema.String,
+    label: Schema.String,
+    /** Says "Copy" in place of the icon. */
+    word: Schema.optional(Schema.Boolean),
+  }),
   model: Schema.Struct({
     result: Schema.NullOr(Schema.Literals(["copied", "failed"])),
     copies: Schema.Number,
@@ -66,10 +73,15 @@ export const CopyButton = Html.component({
   ],
   view: (h, { result }) =>
     h.span.class("contents").children(
-      Button(h, { variant: "ghost", size: "icon" })
+      Button(h, { variant: "ghost", size: h.props.word ? "text" : "icon" })
+        .class(h.props.word ? "min-w-12" : "")
         .attr("aria-label", h.props.label)
         .on("click", CopyButtonMessage.ClickedCopy())
-        .children(Icon(h, result === "copied" ? Check : Copy)),
+        .children(
+          h.props.word
+            ? COPY_WORD[result ?? "idle"]
+            : Icon(h, result === "copied" ? Check : Copy),
+        ),
       h.span
         .class("sr-only")
         .attr("role", "status")

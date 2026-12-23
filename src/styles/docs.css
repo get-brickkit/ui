@@ -2,13 +2,13 @@
 
 @layer components {
   .site-header {
-    @apply sticky top-0 z-40 flex h-14 items-center gap-x-4 border-b border-border bg-background px-5 text-sm max-[380px]:gap-x-2 max-[380px]:px-2 max-[380px]:text-[13px] sm:gap-x-9 sm:px-6;
+    @apply sticky top-0 z-40 flex h-14 items-center gap-x-4 border-b border-border bg-background px-5 text-sm max-[430px]:gap-x-2 max-[430px]:px-2 max-[430px]:text-[13px] sm:gap-x-9 sm:px-6;
   }
   .site-header .home {
     @apply inline-flex items-center gap-[9px] text-[15px] font-semibold;
   }
   .site-header > nav {
-    @apply flex items-center gap-4 max-[380px]:gap-2 sm:gap-[26px];
+    @apply flex items-center gap-4 max-[430px]:gap-2 sm:gap-[26px];
   }
   .site-header > nav a {
     @apply text-muted-foreground transition-colors hover:text-foreground;
@@ -17,10 +17,10 @@
     @apply text-foreground;
   }
   .site-footer {
-    @apply grid grid-cols-2 gap-x-6 gap-y-10 border-t border-border px-5 py-12 text-sm text-muted-foreground sm:px-6 lg:grid-cols-6;
+    @apply grid grid-cols-2 gap-x-6 gap-y-10 border-t border-border px-5 py-12 text-sm text-muted-foreground sm:px-6 lg:grid-cols-[2fr_repeat(4,1fr)] lg:py-16;
   }
   .site-footer > div {
-    @apply flex flex-col justify-between gap-3 max-lg:col-span-2 lg:col-span-2;
+    @apply flex flex-col gap-3 max-lg:col-span-2;
   }
   .site-footer .home {
     @apply flex items-center gap-[9px] text-[15px] font-semibold text-foreground;
@@ -38,14 +38,17 @@
     @apply fixed top-2 left-2 z-50 -translate-y-16 rounded-md bg-foreground px-3 py-2 text-sm text-background focus:translate-y-0;
   }
   .search-button {
-    @apply inline-flex h-8 cursor-pointer items-center gap-2 rounded-md border border-input px-2.5 text-xs text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground md:w-52;
+    @apply inline-flex h-8 cursor-pointer items-center gap-2 rounded-md border border-input px-2.5 text-xs text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground md:w-52 md:pr-1.5;
   }
-  .search-button [data-keys]::after {
-    content: attr(data-keys) / "";
-    @apply text-[0.6875rem];
+  /* The head knows the system before React does, so the key is there at once. */
+  .search-button kbd.invisible {
+    @apply visible!;
   }
-  :root[data-mac] .search-button [data-mac-keys]::after {
-    content: attr(data-mac-keys) / "";
+  :root:not([data-mac]) .search-button kbd.invisible > * {
+    @apply hidden;
+  }
+  :root:not([data-mac]) .search-button kbd.invisible::after {
+    content: "Ctrl" / "";
   }
   .search-dialog {
     @apply fixed top-[12vh] left-1/2 z-50 w-[min(calc(100vw-1.5rem),36rem)] -translate-x-1/2 overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground shadow-lg outline-none;
@@ -277,7 +280,7 @@
 
   /* Code */
   .sponsor {
-    @apply flex h-8 items-center gap-2 border border-border px-3 text-[13px] font-medium transition-colors hover:border-signal hover:bg-signal hover:text-primary-foreground;
+    @apply flex h-8 items-center gap-2 border border-border px-3 text-[13px] max-[359px]:hidden font-medium transition-colors hover:border-signal hover:bg-signal hover:text-primary-foreground;
   }
   .sponsor svg {
     @apply text-signal-ink;

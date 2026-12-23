@@ -1,11 +1,14 @@
 import type { Example } from "../../examples/define";
 import type { EffectExample } from "../../examples/effect/define";
 
-const examples = import.meta.glob<Example<object>>("../../examples/*.tsx", {
-  import: "default",
-  // At hand for the first render, which has to match the prerendered page.
-  eager: true,
-});
+const examples = import.meta.glob<Example<object>>(
+  ["../../examples/*.tsx", "!**/*-kit.tsx"],
+  {
+    import: "default",
+    // At hand for the first render, which has to match the prerendered page.
+    eager: true,
+  },
+);
 
 export const exampleOf = (item: string) =>
   examples[`../../examples/${item}.tsx`]!;

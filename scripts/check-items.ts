@@ -20,6 +20,7 @@ import { exampleOf, hasExample } from "./docs/samples";
 import { pictureDifference } from "./pictures";
 import { ROOT } from "./registry";
 import { SCENARIOS } from "./scenarios";
+import { API_SCENARIOS } from "./scenarios-api";
 import { serveStatic } from "./static-server";
 
 const flags = process.argv.slice(2);
@@ -204,7 +205,9 @@ for (const scheme of only ? [] : (["light", "dark"] as const)) {
 }
 
 const named = flags.find((flag) => flag.startsWith("--name="))?.slice(7) ?? "";
-const scenarios = SCENARIOS.filter(({ name }) => name.includes(named));
+const scenarios = [...SCENARIOS, ...API_SCENARIOS].filter(({ name }) =>
+  name.includes(named),
+);
 for (const scenario of scenarios) {
   const { name, at, phone = false, clock = false, run } = scenario;
   let twin: { picture: Buffer; text: string } | undefined;

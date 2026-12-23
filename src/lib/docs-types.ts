@@ -16,7 +16,12 @@ export type PropRow = {
 
 export type Block =
   | { type: "html"; html: string }
-  | { type: "code"; sample: CodeSample }
+  | {
+      type: "code";
+      sample: CodeSample;
+      /** Shows the first lines, and the rest when somebody asks. */
+      fold?: "peek";
+    }
   /** Run with the shadcn CLI, or with the package manager itself. */
   | { type: "command"; tool: "shadcn" | "add"; args: string }
   | { type: "preview"; item: string }
@@ -68,6 +73,10 @@ export type DocPage = {
     colours: CodeSample;
     files: string[];
   } | null;
+  /** The item that the page is about. */
+  item: string | null;
+  /** For the page of a kit, the components on its screen. */
+  parts: GalleryItem[] | null;
 };
 
 export type DocLink = { path: string; title: string };

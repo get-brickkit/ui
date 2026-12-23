@@ -59,6 +59,11 @@ function sampleOf(
       given.push(react ? attribute(name, value) : `${name}: ${literal(value)}`);
       continue;
     }
+    if ("make" in known) {
+      constants.push(`const ${name} = ${known.make(value as never)};`);
+      given.push(react ? `${name}={${name}}` : name);
+      continue;
+    }
     // `ToolCall as Call` for a type that has the name of the component.
     const [type, from] = known;
     const imported = type.replace("[]", "");
@@ -72,10 +77,13 @@ function sampleOf(
     ([from, names]) =>
       `import type { ${[...names].join(", ")} } from "@/components/brick/${from}";`,
   );
+  const written = given.join(react ? " " : ", ");
+  const first =
+    typeof code.imports === "string" ? code.imports : code.imports(written);
   const body = react
-    ? `export function Example() { ${code.body(given.join(" "))} }`
-    : code.body(given.join(", "));
-  return `${[code.imports, ...types].join("\n")}
+    ? `export function Example() { ${code.body(written)} }`
+    : code.body(written);
+  return `${[first, ...types].join("\n")}
 
 ${constants.join("\n")}
 

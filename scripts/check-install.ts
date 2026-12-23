@@ -21,7 +21,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { FRAMEWORKS, type Framework } from "./catalog";
+import { FRAMEWORKS, type CatalogItem, type Framework } from "./catalog";
 import { textFor } from "./docs/build";
 import { hasExample, samplesOf, SUFFIX } from "./docs/samples";
 import {
@@ -83,24 +83,46 @@ const PREPARE: Record<Framework, (app: string) => void> = {
   },
 };
 
-async function check(framework: Framework) {
-  const app = join(work, framework);
+/** A stock project that knows the registry, as the Installation page says. */
+function project(name: string, framework: Framework) {
+  const app = join(work, name);
   cpSync(join(ROOT, `test/fixtures/${framework}-app`), app, {
     recursive: true,
   });
   PREPARE[framework](app);
   run(app, "bun", "install");
-
-  // The commands of the Installation page.
-  const namespace = NAMESPACE[framework];
   run(
     app,
     "node",
     cli,
     "registry",
     "add",
-    `${namespace}=${registryUrl(framework, origin)}`,
+    `${NAMESPACE[framework]}=${registryUrl(framework, origin)}`,
   );
+  return app;
+}
+
+/** One command gives a project the whole screen, and it builds. */
+async function checkKit(framework: Framework, kit: CatalogItem) {
+  const app = project(`${kit.name}-${framework}`, framework);
+  run(app, "node", cli, "add", `${NAMESPACE[framework]}/${kit.name}`, "--yes");
+  const [code] = (await samplesOf(kit.name, framework)).values();
+  mkdirSync(join(app, "src/examples"), { recursive: true });
+  writeFileSync(join(app, "src/examples", `kit.${SUFFIX[framework]}`), code!);
+  // The page of the project is the screen, and nothing else.
+  writeFileSync(
+    join(app, `src/App.${SUFFIX[framework]}`),
+    `export { Example as ${framework === "react" ? "default" : "App"} } from "./examples/kit";\n`,
+  );
+  run(app, "bun", "run", "build");
+  console.log(
+    `${framework}: ${kit.name} alone in a stock project, which builds`,
+  );
+}
+
+async function check(framework: Framework) {
+  const app = project(framework, framework);
+  const namespace = NAMESPACE[framework];
   const items = publishedIn(framework);
   const utils = join(app, "src/lib/utils.ts");
   const before = existsSync(utils) && readFileSync(utils, "utf8");
@@ -159,18 +181,24 @@ async function check(framework: Framework) {
   for (const item of all.filter(hasExample)) {
     const folder = join(app, "src/examples", item.name);
     mkdirSync(folder, { recursive: true });
+    // The document that the samples of the API items read.
+    writeFileSync(join(folder, "openapi.json"), "{}");
     for (const [state, code] of await samplesOf(item.name, framework)) {
       writeFileSync(join(folder, `${state}.${SUFFIX[framework]}`), code);
       shown++;
     }
   }
-  const snippets = join(ROOT, "content/snippets", framework);
-  for (const file of readdirSync(snippets)) {
-    if (/\.tsx?$/.test(file)) {
-      cpSync(join(snippets, file), join(app, "src/snippets", file));
-      shown++;
+  for (const folder of [framework, "shared"]) {
+    const snippets = join(ROOT, "content/snippets", folder);
+    for (const file of readdirSync(snippets)) {
+      if (/\.tsx?$/.test(file)) {
+        cpSync(join(snippets, file), join(app, "src/snippets", file));
+        shown++;
+      }
     }
   }
+  // The document that one of them reads.
+  writeFileSync(join(app, "src/snippets/openapi.json"), "{}");
 
   run(app, "bun", "run", "build");
 
@@ -239,7 +267,12 @@ export default () => <TrafficChart buckets={[]} bucketMs={1000} />;
 }
 
 try {
-  for (const framework of FRAMEWORKS) await check(framework);
+  for (const framework of FRAMEWORKS) {
+    await check(framework);
+    for (const kit of catalogOf(framework).filter((item) => item.kit)) {
+      await checkKit(framework, kit);
+    }
+  }
   checkOlder();
 } finally {
   server.kill();

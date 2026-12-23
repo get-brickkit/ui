@@ -5,6 +5,8 @@ dist/
 public/r/
 src/generated/
 public/docs/
+public/kits/
+public/kits*.md
 public/source-*.json
 public/search-*.json
 public/sitemap.xml

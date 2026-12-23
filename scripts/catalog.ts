@@ -6,7 +6,11 @@
  */
 
 /** Groups in the order the sidebar and the gallery show them. */
-export const GROUPS = { requests: "Requests" } as const;
+export const GROUPS = {
+  requests: "Requests",
+  api: "API",
+  basics: "Basics",
+} as const;
 export type Group = keyof typeof GROUPS;
 
 /** Every item has a version for each, in a catalog of its own. */
@@ -24,6 +28,8 @@ export type CatalogItem = {
   /** One sentence. The page, the gallery, search and llms.txt use it. */
   description: string;
   group?: Group;
+  /** Makes it a kit, with a page at `/kits/<kit>`. */
+  kit?: string;
   /** Its files in registry/core, for both frameworks. */
   core?: string[];
   /** Its files in registry/react and registry/effect. Without the list, the item is not in that catalog. */
@@ -98,6 +104,72 @@ export const CATALOG: CatalogItem[] = [
     effect: ["metric-card.ts"],
   },
   {
+    name: "endpoint-list",
+    type: "registry:component",
+    group: "api",
+    title: "Endpoint list",
+    description:
+      "The endpoints of an API in their groups, with a search over methods, paths and titles.",
+    core: ["endpoint-list.ts", "endpoint-list-styles.ts"],
+    react: ["endpoint-list.tsx"],
+    effect: ["endpoint-list.ts"],
+  },
+  {
+    name: "request-form",
+    type: "registry:component",
+    group: "api",
+    title: "Request form",
+    description:
+      "A form for any endpoint of an OpenAPI document, which checks the values and hands you the request.",
+    core: ["request-form-styles.ts"],
+    react: ["request-form.tsx"],
+    effect: ["request-form.ts"],
+  },
+  {
+    name: "code-samples",
+    type: "registry:component",
+    group: "api",
+    title: "Code samples",
+    description:
+      "The code that makes a request, in cURL, TypeScript and Python, as it changes in the form.",
+    core: ["api-samples.ts", "code-samples-styles.ts"],
+    react: ["code-samples.tsx"],
+    effect: ["code-samples.ts"],
+  },
+  {
+    name: "response-viewer",
+    type: "registry:component",
+    group: "api",
+    title: "Response viewer",
+    description:
+      "What a server answered: the status, where the time went, the headers and a body that folds.",
+    core: ["wave.ts", "response-viewer-styles.ts"],
+    react: ["response-viewer.tsx"],
+    effect: ["response-viewer.ts"],
+  },
+  {
+    name: "schema-viewer",
+    type: "registry:component",
+    group: "api",
+    title: "Schema viewer",
+    description:
+      "The fields of a value with their types and limits, from the schema of an OpenAPI document.",
+    core: ["schema-rows.ts", "schema-viewer-styles.ts"],
+    react: ["schema-viewer.tsx"],
+    effect: ["schema-viewer.ts"],
+  },
+  {
+    name: "kbd",
+    type: "registry:ui",
+    group: "basics",
+    title: "Kbd",
+    description:
+      "A key of the keyboard, or keys that are pressed together, named for the reader's own system.",
+    core: ["kbd.ts"],
+    react: ["kbd.tsx"],
+    effect: ["kbd.ts"],
+  },
+  {
     name: "agent-run-screen",
     type: "registry:block",
     title: "Agent run screen",
@@ -167,6 +239,33 @@ export const CATALOG: CatalogItem[] = [
     react: ["use-agent-run.ts"],
   },
 
+  // Kits: a whole screen of the components above, with data to begin with.
+  {
+    name: "requests-kit",
+    type: "registry:block",
+    kit: "requests",
+    title: "Requests",
+    description:
+      "See what your API is doing, and find the request that failed.",
+    core: [
+      "requests-example.ts",
+      "request-feed.ts",
+      "requests-screen-styles.ts",
+    ],
+    react: ["requests-screen.tsx"],
+    effect: ["requests-screen.ts"],
+  },
+  {
+    name: "api-kit",
+    type: "registry:block",
+    kit: "api",
+    title: "API explorer",
+    description: "A reference for your API that people can call from the page.",
+    core: ["api-example.ts", "api-screen-styles.ts"],
+    react: ["api-screen.tsx"],
+    effect: ["api-screen.ts"],
+  },
+
   // Parts the items above are made of.
   {
     name: "request-data",
@@ -177,6 +276,22 @@ export const CATALOG: CatalogItem[] = [
     core: ["requests.ts", "spans.ts"],
     react: [],
     effect: ["request-schema.ts"],
+  },
+  {
+    name: "api-data",
+    type: "registry:lib",
+    title: "API data",
+    description:
+      "Reads an OpenAPI document into plain data, checks what is typed against it and makes the request.",
+    core: [
+      "api.ts",
+      "api-draft.ts",
+      "api-request.ts",
+      "api-response.ts",
+      "api-styles.ts",
+    ],
+    react: [],
+    effect: ["api-schema.ts", "attach.ts"],
   },
   {
     name: "brick-lib",
@@ -290,9 +405,10 @@ export const STATUS_COLOURS = {
 };
 
 /**
- * What `core/dither.ts` needs, under the names that dithercn gives them, so a
- * project can have both.
+ * What `core/dither.ts` needs, and the code in `core/api-styles.ts`, under the
+ * names that dithercn gives them, so a project can have both.
  */
+export const NEEDS_DITHER_TOKENS = ["dither", "api-data"];
 export const DITHER_TOKENS = {
   cssVars: {
     theme: {

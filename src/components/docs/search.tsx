@@ -16,6 +16,7 @@ import { Search as SearchIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { framework as frameworkChoice } from "@/lib/choice";
 import type { Framework, SearchEntry } from "@/lib/docs-types";
+import { KbdGroup } from "~registry/react/kbd";
 
 type Hit = { value: string; title: string; detail: string };
 
@@ -60,6 +61,8 @@ export function Search() {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      // A component on the page has the same shortcut, and took it.
+      if (event.defaultPrevented) return;
       const target = event.target as HTMLElement;
       const typing =
         target.isContentEditable ||
@@ -100,16 +103,15 @@ export function Search() {
       <button
         type="button"
         className="search-button"
-        aria-label="Search the docs"
         aria-keyshortcuts="Meta+K Control+K /"
         onClick={() => setOpen(true)}
       >
         <SearchIcon aria-hidden="true" className="size-4" />
-        <span className="max-md:hidden">Search</span>
-        {/* Drawn by CSS, so it is not part of the name. */}
-        <span
-          data-keys="Ctrl K"
-          data-mac-keys="⌘K"
+        <span className="max-md:sr-only">Search</span>
+        <span className="sr-only">the docs</span>
+        <KbdGroup
+          keys={["mod", "k"]}
+          silent
           className="ml-auto max-md:hidden"
         />
       </button>

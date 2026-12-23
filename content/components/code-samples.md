@@ -1,0 +1,35 @@
+The code shows the same call that the form reports, so what people copy is what they would send.
+
+::only react
+
+```tsx
+const { call } = readDraft(operation, draft);
+return <CodeSamples operation={operation} call={call} />;
+```
+
+::end
+::only effect
+
+```ts
+const { call } = readDraft(operation, draft);
+CodeSamples(h, { props: { operation, call } });
+```
+
+::end
+
+`readDraft` leaves out a field that has a mistake in it. A value in the path that is still missing stays `{id}`.
+
+Whatever somebody types is quoted for the language it lands in. Characters that nobody can see are written out, such as `\u202e`.
+
+A secret never gets into the code. The token of the API is `$TOKEN` or `token`, and a password in the body becomes a name too. A field counts as a secret when the document gives it the format `password`, or when its name says so.
+
+### Keyboard
+
+| Key         | What it does                              |
+| ----------- | ----------------------------------------- |
+| Left, Right | Changes the language.                     |
+| Tab         | Moves to the copy button and to the code. |
+
+### Screen readers
+
+The languages are a group with one choice. The code is one block of text, and copying it is announced.
