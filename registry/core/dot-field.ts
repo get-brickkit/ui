@@ -143,9 +143,9 @@ export function runDotField(
   const size = new ResizeObserver(() => show(performance.now()));
   size.observe(box);
   // Nobody looks at what is out of view.
-  const inView = new IntersectionObserver(([entry]) => {
+  const inView = new IntersectionObserver((entries) => {
     cancelAnimationFrame(frame);
-    if (entry!.isIntersecting) frame = requestAnimationFrame(step);
+    if (entries.at(-1)!.isIntersecting) frame = requestAnimationFrame(step);
   });
   inView.observe(canvas);
   return () => {

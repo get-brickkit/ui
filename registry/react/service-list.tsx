@@ -107,7 +107,9 @@ export function ServiceList({
       onFocus={(event) =>
         event.target.matches(":focus-visible") && setKeyboard(true)
       }
-      onBlur={() => setKeyboard(false)}
+      onBlur={(event) =>
+        !event.currentTarget.contains(event.relatedTarget) && setKeyboard(false)
+      }
     >
       <header className={serviceClass.head}>
         <h2 className={serviceClass.title}>{title}</h2>

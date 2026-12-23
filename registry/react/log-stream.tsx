@@ -190,7 +190,7 @@ export function LogStream({
     if (event.target.matches(":focus-visible")) note({ keyboard: true });
   };
   const blur = (event: FocusEvent) => {
-    if (lineOf(event.target) === null) return;
+    if (event.currentTarget.contains(event.relatedTarget)) return;
     setFocused(null);
     note({ keyboard: false });
   };

@@ -103,7 +103,7 @@ const LogStreamMessage = UiSchema.TaggedEnum({
   EnteredPointer: {},
   LeftPointer: {},
   FocusedRow: { index: Schema.Number, visible: Schema.Boolean },
-  BlurredRow: {},
+  LeftList: {},
   ClickedMore: {},
   /** A key that goes to another row. */
   PressedKey: { row: Schema.Number },
@@ -232,7 +232,6 @@ const rowButton = <M>(
     readonly keyed: (row: number) => M;
     readonly escaped: M;
     readonly focused: (index: number, visible: boolean) => M;
-    readonly blurred: M;
   },
 ) => {
   const { message, service } = shownLine(line);
@@ -258,7 +257,6 @@ const rowButton = <M>(
       { preventDefault: true },
     )
     .on("focus", ({ focusVisible }) => say.focused(index, focusVisible))
-    .on("blur", say.blurred)
     .children(
       h.span
         .key("time")
@@ -303,7 +301,6 @@ const SAY = {
   escaped: LogStreamMessage.PressedEscape(),
   focused: (index: number, visible: boolean) =>
     LogStreamMessage.FocusedRow({ index, visible }),
-  blurred: LogStreamMessage.BlurredRow(),
 };
 
 const opened = LogStreamDef.fragment((h, model: Model, row: LogRow) => {
@@ -468,6 +465,9 @@ const list = LogStreamDef.fragment((h, model: Model) => {
           : undefined,
       { preventDefault: true },
     )
+    .on("focusout", ({ within }) =>
+      within ? undefined : LogStreamMessage.LeftList(),
+    )
     .children(
       h.div
         .class(streamClass.all)
@@ -543,7 +543,7 @@ export const LogStream = LogStreamDef.make({
           focusedKey: rows[index]?.key ?? null,
           keyboard: visible || model.keyboard,
         }),
-      BlurredRow: () => next({ focusedKey: null, keyboard: false }),
+      LeftList: () => next({ focusedKey: null, keyboard: false }),
       PressedKey: ({ row }) =>
         next({
           focusedKey: rows[row]!.key,

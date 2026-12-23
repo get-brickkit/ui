@@ -36,7 +36,11 @@ export function readList<Held extends { readonly list: readonly unknown[] }>(
     reading.held && isSame(reading.held, latest) ? reading.held : latest;
   // A list without rows is not in the page, so nobody is in it, and nothing
   // says that the pointer, the focus or the scroll place are gone.
-  if (held.list.length === 0) return NOT_READING;
+  if (held.list.length === 0) {
+    const atRest =
+      !pointer && !keyboard && view.first === 0 && reading.held === null;
+    return atRest ? reading : NOT_READING;
+  }
   return held === reading.held ? reading : { ...reading, held };
 }
 

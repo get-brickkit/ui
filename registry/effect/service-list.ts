@@ -247,7 +247,6 @@ const row = ServiceListDef.fragment(
                           ? ServiceListMessage.FocusedInside({ reading: null })
                           : undefined,
                       )
-                      .on("blur", ServiceListMessage.LeftFocus())
                       .children(nameOf(h, state, name))
                   : h.span
                       .class("flex items-center gap-2.25")
@@ -302,7 +301,7 @@ const row = ServiceListDef.fragment(
                     })
                   : undefined,
               )
-              .on("blur", ServiceListMessage.LeftFocus())
+              .on("blur", ServiceListMessage.ReadDay({ reading: null }))
               .children(days.map((each, at) => h.lazy(dayOf, each, at === day)))
           : h.span.key("days"),
         h.div
@@ -365,7 +364,7 @@ export const ServiceList = ServiceListDef.make({
       EnteredPointer: () => next({ pointer: true }),
       LeftPointer: () => next({ pointer: false }),
       FocusedInside: ({ reading }) => next({ keyboard: true, reading }),
-      LeftFocus: () => next({ keyboard: false, reading: null }),
+      LeftFocus: () => next({ keyboard: false }),
       ReadDay: ({ reading }) => $.set({ ...model, reading }),
       PressedService: ({ id }) =>
         props.canOpen
@@ -408,6 +407,9 @@ export const ServiceList = ServiceListDef.make({
           : undefined,
       )
       .on("pointerleave", ServiceListMessage.LeftPointer())
+      .on("focusout", ({ within }) =>
+        within ? undefined : ServiceListMessage.LeftFocus(),
+      )
       .children(
         h.header
           .key("head")

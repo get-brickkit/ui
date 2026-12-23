@@ -94,3 +94,11 @@ it("is the same object while the same rows are in view", () => {
   // On a phone the rows are taller.
   expect(measured(once, { ...box, row: 62 }, -1).view.count).toBe(7);
 });
+
+it("comes to rest when a line is open and another search finds nothing", () => {
+  const nothing = of([], "another search");
+  const reading = readStream(STREAM_AT_REST, before, true);
+  const once = readStream(reading, nothing, true);
+  expect(readStream(once, nothing, true)).toBe(once);
+  expect(readStream(once, before, true).held).toBe(before);
+});

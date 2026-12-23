@@ -112,6 +112,25 @@ export const UPTIME_SCENARIOS: Scenario[] = [
     },
   },
   {
+    name: "services keep their places while the keys go through them",
+    at: item("service-list", "trouble"),
+    async run({ page, expect }) {
+      const { services, names } = parts(page);
+      await services.first().focus();
+      await page.keyboard.press("Tab");
+      const before = await names();
+      await change(page, { images: { state: "down" } });
+      await page.keyboard.press("Tab");
+      await settle(page);
+      expect((await names()) === before, `they moved: ${await names()}`);
+      await services.first().evaluate(() => {
+        (document.activeElement as HTMLElement).blur();
+      });
+      await settle(page);
+      expect((await names()) !== before, "they never move");
+    },
+  },
+  {
     name: "fewer days come in while one is read",
     at: item("service-list", "trouble"),
     async run({ page, expect }) {
