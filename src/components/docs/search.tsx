@@ -107,7 +107,11 @@ export function Search() {
         <SearchIcon aria-hidden="true" className="size-4" />
         <span className="max-md:hidden">Search</span>
         {/* Drawn by CSS, so it is not part of the name. */}
-        <span data-keys="⌘K" className="ml-auto max-md:hidden" />
+        <span
+          data-keys="Ctrl K"
+          data-mac-keys="⌘K"
+          className="ml-auto max-md:hidden"
+        />
       </button>
       <Dialog
         open={open}

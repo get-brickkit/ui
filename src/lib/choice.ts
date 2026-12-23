@@ -1,76 +1,37 @@
 import { useSyncExternalStore } from "react";
 
 /**
- * A choice that holds for the whole site and for the next visit. The server
- * and the first client render use the first option, so the page hydrates
- * without a mismatch and the stored choice follows. One that is `shared` is
- * also in the address, as `?key=value`, and an address that has it wins. It is
- * on the html element too, as `data-key`, for CSS that cannot wait for React.
+ * A choice that holds for the whole site and for the next visit. It is on the
+ * html element, as `data-<key>`, for CSS that cannot wait for React. The script
+ * in the head puts it there. The server and the first client render do not know
+ * it, so the page hydrates without a mismatch and the choice follows.
  */
 function createChoice<T extends string>(
   key: string,
   options: readonly [T, ...T[]],
-  { shared = false } = {},
 ) {
+  const attribute = `data-${key}`;
   const listeners = new Set<() => void>();
-  let current: T | null = null;
-  const valid = (value: string | null) =>
-    options.find((option) => option === value);
-
-  const inAddress = () =>
-    shared ? valid(new URLSearchParams(location.search).get(key)) : undefined;
-  const store = (value: T) => {
-    current = value;
-    if (shared) document.documentElement.dataset[key] = value;
-    try {
-      localStorage.setItem(key, value);
-    } catch {
-      // See below.
-    }
-    for (const listener of listeners) listener();
-  };
-  const writeAddress = () => {
-    const url = new URL(location.href);
-    if (read() === options[0]) url.searchParams.delete(key);
-    else url.searchParams.set(key, read());
-    if (url.href !== location.href) {
-      history.replaceState(history.state, "", url);
-    }
-  };
-
   const read = (): T => {
-    if (current === null) {
-      const given = inAddress();
-      if (given) store(given);
-    }
-    if (current === null) {
-      let stored: string | null = null;
-      try {
-        stored = localStorage.getItem(key);
-      } catch {
-        // Storage can be off. The choice then lasts for this visit.
-      }
-      current = valid(stored) ?? options[0];
-    }
-    return current;
+    const given = document.documentElement.getAttribute(attribute);
+    return options.find((option) => option === given) ?? options[0];
   };
   const subscribe = (listener: () => void) => {
     listeners.add(listener);
     return () => listeners.delete(listener);
   };
   return {
+    key,
     options,
     get: read,
     set(value: T) {
-      store(value);
-      if (shared) writeAddress();
-    },
-    /** For a new address: takes the choice it has, or gives it the one there is. */
-    follow() {
-      const given = inAddress();
-      // Also when nothing changed, in case the script in the head did not run.
-      store(given ?? read());
-      writeAddress();
+      document.documentElement.setAttribute(attribute, value);
+      try {
+        localStorage.setItem(key, value);
+      } catch {
+        // Storage can be off. The choice then lasts for this visit.
+      }
+      for (const listener of listeners) listener();
     },
     use: () => useSyncExternalStore(subscribe, read, () => options[0]),
     /** The same, but null while the page is the one that the server made. */
@@ -86,26 +47,30 @@ export const packageManager = createChoice("package-manager", [
 ]);
 export type PackageManager = (typeof packageManager.options)[number];
 
-/** Which version of the components the docs show. */
-export const framework = createChoice("framework", ["react", "effect"], {
-  shared: true,
-});
+/** Which version of the components the docs show. It is in the address too. */
+export const framework = createChoice("framework", ["react", "effect"]);
 
-/** Says which version it is in the head, so the first paint is right. */
-export const frameworkScript = `{const a=${JSON.stringify(framework.options)};
-let v=new URLSearchParams(location.search).get("framework");
-try{if(!a.includes(v))v=localStorage.getItem("framework")}catch{}
-if(a.includes(v))document.documentElement.dataset.framework=v}`;
+/**
+ * Puts the choices on the html element, so the first paint is right. The one
+ * in the address wins over the stored one.
+ */
+export const choiceScript = `{const q=new URLSearchParams(location.search);
+for(const [k,all] of ${JSON.stringify([framework, packageManager].map(({ key, options }) => [key, options]))}){
+let v=k==="framework"?q.get(k):null;
+try{if(!all.includes(v))v=localStorage.getItem(k)}catch{}
+if(all.includes(v))document.documentElement.setAttribute("data-"+k,v)}}`;
+/** Marks a Mac, whose shortcuts have another key. */
+export const macScript = `if(/^(Mac|iP)/.test(navigator.platform))document.documentElement.dataset.mac=""`;
 /**
  * Goes to the heading in the address, at the end of the body. The browser finds
  * the one of the first version, which is hidden when the choice is another. It
  * goes there again when the font is here, unless somebody has moved on.
  */
-export const headingScript = `{const f=document.documentElement.dataset.framework;
-if(f&&location.hash){let still=true;
+export const headingScript = `if(location.hash){let still=true;
+const f=document.documentElement.dataset.framework||"react",id=location.hash.slice(1);
 for(const e of ["wheel","touchmove","keydown","pointerdown"])addEventListener(e,()=>{still=false},{once:true,passive:true});
-const go=()=>{if(still)document.querySelector("[data-version="+f+"] #"+CSS.escape(location.hash.slice(1)))?.scrollIntoView()};
-go();document.fonts.ready.then(go)}}`;
+const go=()=>{if(still)(document.querySelector("[data-version="+f+"] #"+CSS.escape(id))||document.getElementById(id))?.scrollIntoView()};
+go();document.fonts.ready.then(go)}`;
 
 const SHADCN: Record<PackageManager, string> = {
   pnpm: "pnpm dlx shadcn@latest",

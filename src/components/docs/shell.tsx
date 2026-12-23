@@ -6,20 +6,19 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from "@ui-sdk/react/drawer";
-import { Link, useLocation } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { Menu, PanelLeft, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
-import { framework } from "@/lib/choice";
 import { nav } from "@/lib/nav";
 import type { DocPage, Framework, Heading } from "@/lib/docs-types";
 import { Button } from "~registry/react/button";
 import { buttonClass } from "~registry/core/styles";
+import { useFrameworkAddress } from "./framework-address";
 import { PageActions } from "./page-actions";
 
 export function DocsShell({ children }: { children: ReactNode }) {
   const [closed, setClosed] = useState(false);
-  const address = useLocation({ select: ({ href }) => href });
-  useEffect(() => framework.follow(), [address]);
+  useFrameworkAddress();
   return (
     <div className="docs" data-sidebar={closed ? "closed" : "open"}>
       <aside className="sidebar" aria-label="Docs">

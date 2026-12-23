@@ -7,7 +7,11 @@
 import { existsSync, statSync } from "node:fs";
 import { join, normalize } from "node:path";
 
-export function serveStatic(dir: string, port: number) {
+/**
+ * On any free port, unless you name one. The address is a number and not
+ * `localhost`, which can lead to somebody else's server on the same port.
+ */
+export function serveStatic(dir: string, port = 0) {
   const file = (path: string) => {
     const full = join(dir, normalize(path));
     return full.startsWith(dir) && existsSync(full) && statSync(full).isFile()
@@ -15,6 +19,7 @@ export function serveStatic(dir: string, port: number) {
       : null;
   };
   return Bun.serve({
+    hostname: "127.0.0.1",
     port,
     fetch(request) {
       const path = decodeURIComponent(new URL(request.url).pathname);
@@ -33,5 +38,5 @@ export function serveStatic(dir: string, port: number) {
 if (import.meta.main) {
   const [dir = "dist/client", port = "5291"] = process.argv.slice(2);
   const server = serveStatic(join(process.cwd(), dir), Number(port));
-  console.log(`http://localhost:${server.port}`);
+  console.log(server.url.origin);
 }

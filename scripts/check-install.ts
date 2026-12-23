@@ -44,8 +44,15 @@ const run = (cwd: string, command: string, ...args: string[]) => {
   );
 };
 
-const PORT = 5292;
-const origin = `http://localhost:${PORT}`;
+// The addresses are in the items, so the port has to be known before them.
+const free = Bun.serve({
+  hostname: "127.0.0.1",
+  port: 0,
+  fetch: () => new Response(),
+});
+const PORT = free.port;
+await free.stop(true);
+const origin = `http://127.0.0.1:${PORT}`;
 const work = mkdtempSync(join(tmpdir(), "brick-ui-"));
 const site = join(work, "site.json");
 writeFileSync(site, JSON.stringify(Object.fromEntries(buildRegistry(origin))));

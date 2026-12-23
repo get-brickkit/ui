@@ -27,7 +27,7 @@ if (process.argv.includes("--build")) {
   // The numbers would be those of the last build that worked.
   if (built.status !== 0) process.exit(1);
 }
-const server = serveStatic(join(ROOT, "dist/test"), 5293);
+const server = serveStatic(join(ROOT, "dist/test"));
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1200, height: 900 } });
 
@@ -52,7 +52,7 @@ const runs = CASES.flatMap(([item, worst]) =>
 );
 for (const { item, worst, framework } of runs) {
   const query = new URLSearchParams({ item, worst, framework });
-  await page.goto(`http://localhost:5293/?${query}`);
+  await page.goto(`${server.url}?${query}`);
   await page.waitForSelector("#root > *");
   await page.waitForTimeout(500);
   const result = await page.evaluate(async () => {

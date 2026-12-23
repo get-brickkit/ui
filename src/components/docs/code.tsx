@@ -62,8 +62,10 @@ export function Command({
   tool: "shadcn" | "add";
   args: string;
 }) {
-  const manager = packageManager.use();
-  const command = commandLine(manager, tool, args);
+  // The server does not know the choice, so its HTML has all of them, and CSS
+  // shows one.
+  const known = packageManager.useKnown();
+  const command = commandLine(packageManager.use(), tool, args);
   return (
     <figure className="code-block">
       <figcaption>
@@ -78,7 +80,8 @@ export function Command({
               key={each}
               type="button"
               className="tab"
-              aria-pressed={each === manager}
+              data-manager-tab={each}
+              aria-pressed={each === known}
               onClick={() => packageManager.set(each)}
             >
               {each}
@@ -88,7 +91,15 @@ export function Command({
         <CopyButton text={command} label="Copy command" />
       </figcaption>
       <pre tabIndex={0} aria-label="Command">
-        <code>{command}</code>
+        {known ? (
+          <code>{command}</code>
+        ) : (
+          packageManager.options.map((each) => (
+            <code key={each} data-manager={each}>
+              {commandLine(each, tool, args)}
+            </code>
+          ))
+        )}
       </pre>
     </figure>
   );

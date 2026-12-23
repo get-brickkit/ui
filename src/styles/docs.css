@@ -44,6 +44,9 @@
     content: attr(data-keys) / "";
     @apply text-[0.6875rem];
   }
+  :root[data-mac] .search-button [data-mac-keys]::after {
+    content: attr(data-mac-keys) / "";
+  }
   .search-dialog {
     @apply fixed top-[12vh] left-1/2 z-50 w-[min(calc(100vw-1.5rem),36rem)] -translate-x-1/2 overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground shadow-lg outline-none;
   }
@@ -373,8 +376,21 @@
   .tab {
     @apply relative cursor-pointer rounded-md px-2 py-1 font-sans text-xs text-muted-foreground transition-colors hover:text-foreground;
   }
-  .tab[aria-pressed="true"] {
+  .tab[aria-pressed="true"],
+  :root:not([data-package-manager]) [data-manager-tab="npm"],
+  :root[data-package-manager="npm"] [data-manager-tab="npm"],
+  :root[data-package-manager="pnpm"] [data-manager-tab="pnpm"],
+  :root[data-package-manager="yarn"] [data-manager-tab="yarn"],
+  :root[data-package-manager="bun"] [data-manager-tab="bun"] {
     @apply bg-accent font-medium text-foreground;
+  }
+  /* The HTML of a command has one for each package manager, as with the versions. */
+  :root:not([data-package-manager]) [data-manager]:not([data-manager="npm"]),
+  :root[data-package-manager="npm"] [data-manager]:not([data-manager="npm"]),
+  :root[data-package-manager="pnpm"] [data-manager]:not([data-manager="pnpm"]),
+  :root[data-package-manager="yarn"] [data-manager]:not([data-manager="yarn"]),
+  :root[data-package-manager="bun"] [data-manager]:not([data-manager="bun"]) {
+    @apply hidden;
   }
   .states {
     @apply mb-3 flex flex-wrap gap-1;

@@ -3,17 +3,19 @@ import {
   SegmentedControlItem,
 } from "@ui-sdk/react/segmented-control";
 import { framework } from "@/lib/choice";
+import { useSetFramework } from "./framework-address";
 
 /**
  * Changes the page below between the React and the Effect version. CSS marks
  * the chosen tab by the html element, which knows it before React does.
  */
 export function FrameworkTabs() {
+  const setFramework = useSetFramework();
   return (
     <SegmentedControl
       aria-label="Framework"
       value={framework.useKnown()}
-      onValueChange={(next) => next && framework.set(next)}
+      onValueChange={(next) => next && setFramework(next)}
       className="framework-tabs"
     >
       <SegmentedControlItem value="react" data-tab="react">
