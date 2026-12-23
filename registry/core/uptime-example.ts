@@ -95,13 +95,17 @@ function chance(seed: number, index: number): number {
   return (Math.imul(mixed ^ (mixed >>> 15), 2_246_822_519) >>> 0) / 2 ** 32;
 }
 
-function daysOf(shop: Shop, now: number, downNow: number): UptimeDay[] {
+function daysOf(
+  shop: Shop,
+  now: number,
+  downIn: (from: number, to: number) => number,
+): UptimeDay[] {
   const today = Math.floor(now / DAY) * DAY;
   return Array.from({ length: DAYS }, (_, index) => {
     const ago = DAYS - 1 - index;
     const at = today - ago * DAY;
     const checkedMs = ago >= (shop.days ?? DAYS) ? 0 : Math.min(DAY, now - at);
-    const downMs = (shop.downtime[ago] ?? 0) * MINUTE + (ago ? 0 : downNow);
+    const downMs = (shop.downtime[ago] ?? 0) * MINUTE + downIn(at, at + DAY);
     return { at, checkedMs, downMs: Math.min(checkedMs, downMs) };
   });
 }
@@ -213,7 +217,14 @@ export function uptimeAt(now: number, origin: number): UptimeSnapshot {
   const round = Math.max(0, Math.floor((now - first) / DOWN_EVERY));
   const startedAt = first + round * DOWN_EVERY;
   const isDown = now >= startedAt && now < startedAt + DOWN_FOR;
-  const passed = Math.max(0, Math.min(DOWN_FOR, now - startedAt));
+  const downIn = (from: number, to: number) => {
+    let sum = 0;
+    for (let start = first; start <= startedAt; start += DOWN_EVERY) {
+      const end = Math.min(start + DOWN_FOR, now, to);
+      sum += Math.max(0, end - Math.max(start, from));
+    }
+    return sum;
+  };
   const checkedAt = now - ((now - first) % EVERY_MS);
   return {
     now,
@@ -226,7 +237,6 @@ export function uptimeAt(now: number, origin: number): UptimeSnapshot {
             : shop.waits
               ? "slow"
               : null;
-      const isPayments = shop.id === PAYMENTS;
       const points = pointsOf(shop, seed, trouble);
       const { id, name, address } = shop;
       return {
@@ -240,7 +250,7 @@ export function uptimeAt(now: number, origin: number): UptimeSnapshot {
         checkedAt,
         everyMs: EVERY_MS,
         durationMs: points.at(-1)!.ms,
-        days: daysOf(shop, now, isPayments ? round * DOWN_FOR + passed : 0),
+        days: daysOf(shop, now, shop.id === PAYMENTS ? downIn : () => 0),
         points,
       };
     }),

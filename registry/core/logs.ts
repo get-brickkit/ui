@@ -237,7 +237,8 @@ export function summaryOf(line: LogLine): string[] {
     .fields.filter(({ name }) => !NOT_IN_ROW.test(name))
     .slice(0, IN_ROW)
     .map(({ name, text }) => {
-      const ms = IS_DURATION.test(name) ? Number(text) : NaN;
+      const isDuration = IS_DURATION.test(name) && text.trim() !== "";
+      const ms = isDuration ? Number(text) : NaN;
       return Number.isFinite(ms)
         ? formatLatency(ms)
         : rowText(`${name}=${text}`);

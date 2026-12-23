@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { statusOf, uptimeText } from "~registry/core/uptime";
+import { DAY, statusOf, uptimeText } from "~registry/core/uptime";
 import { FIRST_UPTIME_AT, uptimeAt } from "~registry/core/uptime-example";
 
 const MINUTE = 60_000;
@@ -47,4 +47,17 @@ it("has no step and no check from later, and downtime that adds up", () => {
     "100%",
     "100%",
   ]);
+});
+
+it("puts an outage into the day that it was in, also over midnight", () => {
+  const midnight = Math.ceil(origin / DAY) * DAY;
+  const looked = midnight - 5 * MINUTE;
+  const bars = (now: number) =>
+    uptimeAt(now, looked)
+      .services[0]!.days.slice(-2)
+      .map(({ downMs }) => downMs / MINUTE);
+  expect(bars(looked)).toEqual([0, 4.2]);
+  // Down from 23:50:48 to 00:00:48.
+  expect(bars(midnight + 30_000)).toEqual([9.2, 0.5]);
+  expect(bars(midnight + 10 * MINUTE)).toEqual([9.2, 0.8]);
 });

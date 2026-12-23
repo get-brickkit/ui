@@ -1,4 +1,4 @@
-import type { Page } from "playwright";
+import type { Locator, Page } from "playwright";
 import {
   away,
   item,
@@ -48,6 +48,20 @@ const say = (page: Page, count: number, more: Partial<Line> = {}) =>
     },
     [count, more] as const,
   );
+/** Counts the rows that come in with the colour of a new line, from now on. */
+const flashes = async (stream: Locator) => {
+  const count = await stream.evaluateHandle((root) => {
+    const seen = { rows: 0 };
+    new MutationObserver((changes) => {
+      for (const { addedNodes } of changes)
+        for (const node of addedNodes)
+          if (node instanceof Element)
+            seen.rows += node.querySelectorAll("[class*='starting:']").length;
+    }).observe(root, { childList: true, subtree: true });
+    return seen;
+  });
+  return () => count.evaluate(({ rows }) => rows);
+};
 const inWindow = (page: Page) =>
   page.evaluate(() => {
     const { top, bottom } = document.activeElement!.getBoundingClientRect();
@@ -220,6 +234,7 @@ export const LOG_SCENARIOS: Scenario[] = [
       await say(page, 12);
       await settle(page);
       expect((await top()) === before, "the lines moved under the pointer");
+      const flashed = await flashes(stream);
       await stream.getByRole("button", { name: "12 new lines" }).click();
       await settle(page);
       expect((await top()) !== before, "the new lines are not there");
@@ -227,10 +242,12 @@ export const LOG_SCENARIOS: Scenario[] = [
         (await stream.getByRole("button", { name: /new line/ }).count()) === 0,
         "it still says that there are new ones",
       );
+      expect((await flashed()) === 0, "lines that somebody asked for flash");
       await away(page);
       await say(page, 13);
       await settle(page);
       expect((await rows.count()) === 22, `${await rows.count()} rows`);
+      expect((await flashed()) > 0, "a line that comes in has no colour");
     },
   },
   {

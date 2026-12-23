@@ -241,6 +241,11 @@ describe("what a line says", () => {
       "1.10s",
       "a=1",
     ]);
+    const empty = { ms: "", duration_ms: " " };
+    expect(summaryOf(line("a", { fields: empty }))).toEqual([
+      "ms=",
+      "duration_ms= ",
+    ]);
   });
 
   it("has a heading for every message, and the rest when there is more", () => {

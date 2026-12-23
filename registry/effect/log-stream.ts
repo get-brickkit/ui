@@ -570,13 +570,14 @@ export const LogStream = LogStreamDef.make({
             ),
       ClickedNew: () => {
         const held = latestOf(props);
-        const step = $.set({
-          ...model,
-          held,
-          focusedKey: foldLines(held.list)[0]?.key ?? null,
-          // The button goes away, and the focus would go with it.
-          ...goal({ top: true, focus: 0 }),
-        });
+        const step = $.set(
+          next({
+            held,
+            focusedKey: foldLines(held.list)[0]?.key ?? null,
+            // The button goes away, and the focus would go with it.
+            ...goal({ top: true, focus: 0 }),
+          }),
+        );
         return open < 0
           ? step
           : step.emit(LogStreamEvents.RequestedOpen({ id: null }));
