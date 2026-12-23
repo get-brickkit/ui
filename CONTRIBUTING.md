@@ -19,7 +19,7 @@ Then run `bun run check`. It fails with a sentence when something is missing.
 | `bun run test`                              | The rules in `registry/core` and the parts that need React hold.                                                 |
 | `bun run check:install`                     | The shadcn CLI installs every item in a stock project, and it builds with all code the docs show.                |
 | `bun run check:items`                       | Every state shows what it says, passes axe, and fits 320 px, in a browser. Also the data in `examples/worst.ts`. |
-| `bun run check:site`                        | Every page of the built site, and every way to break the demo.                                                   |
+| `bun run check:site`                        | Every page of the built site, the incident on the home page, and every way to break the demo.                    |
 
 `bun scripts/measure.ts --build` times the large cases. It is not part of the check, because the numbers depend on the computer.
 

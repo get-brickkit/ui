@@ -1,10 +1,10 @@
 import { useId, useState, type CSSProperties } from "react";
 import type { Decision } from "~registry/core/run-events";
-import { findTool, reduceRun } from "~registry/core/run-state";
+import { findTool } from "~registry/core/run-state";
 import { ApprovalCard } from "~registry/react/approval-card";
 import { Segmented } from "~registry/react/choice";
 import { CopyButton } from "~registry/react/text-block";
-import { decisionOf, eventsSince, runOf, SHOWN_AT } from "./refund";
+import { extend, runWith } from "./calls";
 
 type Mode = "light" | "dark";
 /** `primary` and the text on it, readable in both modes. */
@@ -130,18 +130,41 @@ export function Theme() {
   );
 }
 
-const PENDING = runOf(eventsSince(0));
+const PENDING = runWith([
+  {
+    type: "tool.started",
+    callId: "flag",
+    name: "flags.set",
+    title: "Turn on the new checkout for everyone",
+  },
+  {
+    type: "tool.input.completed",
+    callId: "flag",
+    input: { flag: "new-checkout", from: "25%", to: "100%" },
+  },
+  {
+    type: "approval.requested",
+    callId: "flag",
+    summary: "Moves the flag from a quarter of all visitors to all of them.",
+    risk: "medium",
+    expiresAt: 600_000,
+  },
+]);
 
-/** The refund from the run above. It can be decided, and asked for again. */
+/** A call that can be decided, and asked for again. */
 function Card() {
   const [run, setRun] = useState(PENDING);
   const decide = (decision: Decision, reason: string) =>
     setRun(
-      reduceRun(run, {
-        seq: run.lastSeq + 1,
-        at: SHOWN_AT * 1000,
-        ...decisionOf(decision, reason),
-      }),
+      extend(run, [
+        {
+          type: "approval.resolved",
+          callId: "flag",
+          decision,
+          decidedBy: "you",
+          ...(reason ? { reason } : {}),
+        },
+      ]),
     );
   const decided = run !== PENDING;
   return (
@@ -149,8 +172,8 @@ function Card() {
       <div>
         <ApprovalCard
           key={decided ? "decided" : "pending"}
-          call={findTool(run, "refund")!}
-          now={SHOWN_AT * 1000}
+          call={findTool(run, "flag")!}
+          now={8000}
           onDecide={decide}
         />
       </div>

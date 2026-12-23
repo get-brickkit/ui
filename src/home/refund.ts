@@ -158,19 +158,17 @@ export const eventsSince = (origin: number): RunEvent[] =>
 export const runOf = (events: readonly RunEvent[]): RunState =>
   events.reduce(reduceRun, emptyRun(RUN_ID));
 
-export const decisionOf = (
-  decision: Decision,
-  reason: string,
-): RunEventBody => ({
-  type: "approval.resolved",
-  callId: "refund",
-  decision,
-  decidedBy: "you",
-  ...(reason ? { reason } : {}),
-});
-
 /** What the run does once somebody has decided, and after how many seconds. */
 export const eventsAfter = (decision: Decision, reason: string): Timed[] => [
-  [0, decisionOf(decision, reason)],
+  [
+    0,
+    {
+      type: "approval.resolved",
+      callId: "refund",
+      decision,
+      decidedBy: "you",
+      ...(reason ? { reason } : {}),
+    },
+  ],
   ...AFTER[decision],
 ];

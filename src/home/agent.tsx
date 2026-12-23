@@ -2,28 +2,18 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import added from "@/generated/added.json";
 import catalog from "@/generated/catalog.json";
-import type { RunEventBody } from "~registry/core/run-events";
-import { emptyRun, findTool, reduceRun } from "~registry/core/run-state";
+import { findTool } from "~registry/core/run-state";
 import { ApprovalCard } from "~registry/react/approval-card";
 import { ToolCallDetail } from "~registry/react/tool-call";
+import { runWith } from "./calls";
 
 const COMMAND = "npx shadcn@latest add @brick/approval-card";
-
-const callOf = (callId: string, events: RunEventBody[]) =>
-  findTool(
-    events.reduce(
-      (run, body, index) =>
-        reduceRun(run, { seq: index + 1, at: index * 200, ...body }),
-      emptyRun("agent"),
-    ),
-    callId,
-  )!;
 
 /* What the search tool of the shadcn MCP server answers, in its own words. */
 const found = catalog
   .flatMap((group) => group.items)
   .filter((item) => /approval/i.test(item.name + item.description));
-const SEARCH = callOf("search", [
+const SEARCH = runWith([
   {
     type: "tool.started",
     callId: "search",
@@ -44,7 +34,7 @@ const SEARCH = callOf("search", [
       .join("\n\n"),
   },
 ]);
-const MIGRATION = callOf("migrate", [
+const MIGRATION = runWith([
   {
     type: "tool.started",
     callId: "migrate",
@@ -95,7 +85,7 @@ export function Agent() {
           </p>
         </Step>
         <Step title="It searches the registry">
-          <ToolCallDetail call={SEARCH} />
+          <ToolCallDetail call={findTool(SEARCH, "search")!} />
         </Step>
         <Step title="It runs the command">
           <pre tabIndex={0} aria-label="What the command prints">
@@ -110,7 +100,10 @@ ${added.map(({ path }) => `  - src/components/${path}`).join("\n")}
           </pre>
         </Step>
         <Step title="You have the card">
-          <ApprovalCard call={MIGRATION} onDecide={() => {}} />
+          <ApprovalCard
+            call={findTool(MIGRATION, "migrate")!}
+            onDecide={() => {}}
+          />
         </Step>
       </ol>
     </section>
