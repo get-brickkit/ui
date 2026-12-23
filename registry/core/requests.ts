@@ -1,4 +1,5 @@
-import { formatCount } from "./format";
+import { formatCount, formatLatency } from "./format";
+import type { Tone } from "./tone";
 
 /** What went wrong, for a request or a span. */
 export type RequestError = {
@@ -48,6 +49,13 @@ export const OUTCOME_LABEL: Record<Outcome, string> = {
   client: "Client error",
   server: "Server error",
   running: "Running",
+};
+
+export const OUTCOME_TONE: Record<Outcome, Tone> = {
+  ok: "good",
+  client: "waiting",
+  server: "bad",
+  running: "muted",
 };
 
 /** A request that has not finished has not failed. */
@@ -407,4 +415,31 @@ export function historyOf(
     steps[Math.min(points - 1, index)]!.push(request);
   }
   return steps.map(total);
+}
+
+/** Everything about one request as text, to paste into a ticket or a chat. */
+export function requestReport(
+  request: ApiRequest,
+  logs: readonly RequestLogLine[] = [],
+): string {
+  const { error } = request;
+  return [
+    `${request.method} ${request.route}`,
+    `Status: ${statusText(request)}`,
+    `Started: ${new Date(request.startedAt).toISOString()}`,
+    request.durationMs === null
+      ? "Took: still running"
+      : `Took: ${formatLatency(request.durationMs)}`,
+    request.handler && `Handled by: ${request.handler}`,
+    request.traceId && `Trace: ${request.traceId}`,
+    error &&
+      `\n${error.name ? `${error.name}: ` : ""}${error.message}${error.stack ? `\n${error.stack}` : ""}`,
+    logs.length > 0 && "\nLogs",
+    ...logs.map(
+      (line) =>
+        `+${formatLatency(line.at - request.startedAt)} ${line.level} ${line.message}`,
+    ),
+  ]
+    .filter((line) => typeof line === "string" && line !== "")
+    .join("\n");
 }

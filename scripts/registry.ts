@@ -6,6 +6,7 @@ import {
   CATALOG,
   PEERS,
   RANGES,
+  REGISTRIES,
   STATUS_COLOURS,
   type CatalogItem,
 } from "./catalog";
@@ -41,6 +42,7 @@ for (const item of CATALOG) {
 function needsOf(item: CatalogItem) {
   const packages = new Set<string>();
   const items = new Set<CatalogItem>();
+  const registries = new Set<string>();
   for (const file of item.files) {
     const inCore = file.startsWith("core/");
     for (const name of importsOf(file)) {
@@ -56,6 +58,10 @@ function needsOf(item: CatalogItem) {
           `${file} is core and imports ${name}. Core has no dependencies.`,
         );
       }
+      if (REGISTRIES[name]) {
+        registries.add(REGISTRIES[name]);
+        continue;
+      }
       const bare = name
         .split("/")
         .slice(0, name.startsWith("@") ? 2 : 1)
@@ -69,6 +75,7 @@ function needsOf(item: CatalogItem) {
   return {
     npm: [...packages].map((name) => `${name}@${RANGES[name]}`),
     items: [...items],
+    registries: [...registries],
   };
 }
 
@@ -96,9 +103,10 @@ export function buildItem(item: CatalogItem, origin = REGISTRY_ORIGIN) {
     dependencies: needs.npm,
     // Full addresses, so an item also installs in a project that has not set
     // up the namespace.
-    registryDependencies: needs.items.map(
-      ({ name }) => `${origin}/r/${name}.json`,
-    ),
+    registryDependencies: [
+      ...needs.registries,
+      ...needs.items.map(({ name }) => `${origin}/r/${name}.json`),
+    ],
     files: item.files.map((file) => ({
       path: sourceOf(file),
       type: file.startsWith("core/") ? "registry:lib" : "registry:component",

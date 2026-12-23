@@ -11,6 +11,7 @@
     "**/.tanstack/**",
     "**/routeTree.gen.ts",
     "src/generated/**",
+    "src/lib/dither/**",
     "bun.lock",
     "test/fixtures/**",
     "public/**"

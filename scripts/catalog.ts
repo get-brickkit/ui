@@ -1,12 +1,11 @@
 /*
  * Everything the registry serves. An item with a `group` also has a page, a
  * card in the gallery and a place in the sidebar, in the order of this file.
- * No item has one yet: the site gets its components from the coming list.
  * Its npm packages and the items it needs are read from its imports.
  */
 
 /** Groups in the order the sidebar and the gallery show them. */
-export const GROUPS = { agents: "Agents" } as const;
+export const GROUPS = { requests: "Requests" } as const;
 export type Group = keyof typeof GROUPS;
 
 export type CatalogItem = {
@@ -25,6 +24,53 @@ export type CatalogItem = {
 };
 
 export const CATALOG: CatalogItem[] = [
+  {
+    name: "traffic-chart",
+    type: "registry:component",
+    title: "Traffic chart",
+    description:
+      "Requests over time by outcome, where dragging across the bars chooses a window of time.",
+    files: ["traffic-chart.tsx", "core/traffic-styles.ts"],
+  },
+  {
+    name: "request-log",
+    type: "registry:component",
+    title: "Request log",
+    description:
+      "A live list of requests that holds still while you are in it, and stays smooth with ten thousand rows.",
+    files: ["request-log.tsx", "core/request-log-styles.ts"],
+  },
+  {
+    name: "filter-panel",
+    type: "registry:component",
+    title: "Filter panel",
+    description:
+      "A search and lists of options, each with the number of requests you would get by choosing it.",
+    files: ["filter-panel.tsx", "core/filter-styles.ts"],
+  },
+  {
+    name: "trace-waterfall",
+    type: "registry:component",
+    title: "Trace waterfall",
+    description:
+      "The spans of one request on one time axis, nested, with where each one worked and where it waited.",
+    files: ["trace-waterfall.tsx", "core/waterfall-styles.ts"],
+  },
+  {
+    name: "request-details",
+    type: "registry:component",
+    title: "Request details",
+    description:
+      "The facts, the error with its stack and the log lines of one request, ready to copy.",
+    files: ["request-details.tsx", "core/details-styles.ts"],
+  },
+  {
+    name: "metric-card",
+    type: "registry:component",
+    title: "Metric card",
+    description: "One number with its label and a small history.",
+    files: ["metric-card.tsx", "core/metric.ts"],
+  },
   {
     name: "agent-run-screen",
     type: "registry:block",
@@ -166,6 +212,10 @@ export const RANGES: Record<string, string> = {
   "@ui-sdk/core": "0.1.0-beta.26",
   "@ui-sdk/react": "0.1.0-beta.26",
   "lucide-react": "^1.95.0",
+};
+/** What an item may import from another registry, by the import and its address. */
+export const REGISTRIES: Record<string, string> = {
+  "@/lib/dither": "https://dithercn.dev/r/dither-core.json",
 };
 /** What a package needs beside it. */
 export const PEERS: Record<string, string[]> = {

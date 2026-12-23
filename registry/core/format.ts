@@ -31,6 +31,24 @@ export function formatClock(at: number): string {
   return new Date(at).toLocaleTimeString("en-GB");
 }
 
+const formatDay = (at: number) =>
+  new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+
+/** `23 Dec, 14:02:31`. Only call it in the browser. */
+export const formatDate = (at: number): string =>
+  `${formatDay(at)}, ${formatClock(at)}`;
+
+/**
+ * A moment on a time axis: `14:02:31`, `14:02` or `23 Dec, 14:00`, by how long
+ * the axis is. Only call it in the browser.
+ */
+export function formatMoment(at: number, axisMs: number): string {
+  const clock = formatClock(at);
+  if (axisMs <= 3_600_000) return clock;
+  if (axisMs <= 86_400_000) return clock.slice(0, 5);
+  return `${formatDay(at)}, ${clock.slice(0, 5)}`;
+}
+
 /** Whole seconds left, rounded up, so a countdown shows `0:01` until it is over. */
 export function formatCountdown(ms: number): string {
   const seconds = Math.max(0, Math.ceil(ms / 1000));

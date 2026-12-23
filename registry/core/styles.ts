@@ -91,14 +91,21 @@ export const selectClass = {
 };
 
 export const segmentedClass = {
-  root: "inline-flex rounded-md border border-border bg-muted/60 p-0.5",
+  root: "inline-flex shrink-0 gap-0.5",
   item: cx(
     FOCUS,
-    "cursor-pointer rounded-sm border border-transparent px-2.5 py-1 text-xs font-medium text-muted-foreground hover:text-foreground data-checked:border-border data-checked:bg-background data-checked:text-foreground",
+    "relative cursor-pointer rounded-sm px-2.25 py-1 text-xs leading-4 text-muted-foreground transition-colors before:absolute hover:text-foreground data-checked:bg-muted data-checked:text-foreground pointer-coarse:before:-inset-y-2.5 pointer-coarse:before:inset-x-0 motion-reduce:transition-none",
   ),
 };
 
 // Surfaces
+
+/** The first line of a panel: its name, and what belongs to the whole of it. */
+export const panelHead = {
+  root: "flex min-h-7 flex-wrap items-center gap-x-3.5 gap-y-1",
+  title: "mr-auto min-w-0 text-[0.8125rem] leading-5 font-medium",
+  note: "font-normal text-muted-foreground tabular-nums",
+};
 
 export const panelClass =
   "min-w-0 rounded-lg border border-border bg-card text-sm text-card-foreground";

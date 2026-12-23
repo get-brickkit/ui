@@ -13,6 +13,7 @@
     "**/.tanstack/**",
     "**/routeTree.gen.ts",
     "src/generated/**",
+    "src/lib/dither/**",
     "test/fixtures/**",
     "public/**"
   ]

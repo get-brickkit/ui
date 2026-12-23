@@ -109,14 +109,16 @@ export function TextBlock({
 }
 
 /**
- * The arguments of a call, one per row. `partial` is the JSON text while the
+ * The arguments of a call, or other named values, one per row. `partial` is the JSON text while the
  * model is still writing it.
  */
 export function ArgumentList({
+  title = "Arguments",
   value,
   partial,
   className,
 }: {
+  title?: string | undefined;
   value?: JsonValue | undefined;
   partial?: string | undefined;
   /** For the rows, to limit how tall they get. */
@@ -127,7 +129,7 @@ export function ArgumentList({
   if (rows === null) {
     return (
       <TextBlock
-        title="Arguments"
+        title={title}
         text={streaming ? partial : formatJson(value ?? null)}
         streaming={streaming}
       />
@@ -136,21 +138,26 @@ export function ArgumentList({
   return (
     <div>
       <div className={textBlockClass.header}>
-        <span className={textBlockClass.title}>Arguments</span>
+        <span className={textBlockClass.title}>{title}</span>
         {streaming ? null : (
-          <CopyButton text={formatJson(value ?? null)} label="Copy arguments" />
+          <CopyButton
+            text={formatJson(value ?? null)}
+            label={`Copy ${title.toLowerCase()}`}
+          />
         )}
       </div>
       {rows.length === 0 ? (
         <p className={textBlockClass.empty}>
-          {streaming ? "Waiting for the first argument" : "No arguments"}
+          {streaming
+            ? "Waiting for the first argument"
+            : `No ${title.toLowerCase()}`}
         </p>
       ) : (
         <dl
           className={cx(textBlockClass.list, className)}
           // It may scroll, and then the keyboard has to reach it.
           tabIndex={className ? 0 : undefined}
-          aria-label="Arguments"
+          aria-label={title}
         >
           {rows.map((row) => (
             <div
