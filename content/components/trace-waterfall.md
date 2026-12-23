@@ -2,11 +2,13 @@ Pass the spans of one request, in any order and also while they still arrive. Gi
 
 A bar is solid where the span works itself. It is a texture where it waits for spans that it started. A failed span is red and has a mark beside its name.
 
-A span that comes twice counts once, with its last version. A span whose parent is not there stands on the first level with a mark, and moves to its place when the parent arrives. A running span ends at the current time and grows with it.
+A span that comes twice counts once, with its last version. A span whose parent is not there stands on the first level with a mark, and moves to its place when the parent arrives. The first span of a circle, whose parent is below it, says that. A running span ends at the current time and grows with it.
 
 ::only effect
 The component holds which spans are open. `defaultSpanId` only says which one starts open.
 ::end
+
+The first two hundred spans are in the page, and as many as it takes to show the one that starts open, with a button for more. More than a hundred levels down, spans stand side by side.
 
 Set `kind` to what a span does: `http`, `action`, `db`, `fetch` or `job`. The colours are in `core/waterfall-styles.ts`.
 

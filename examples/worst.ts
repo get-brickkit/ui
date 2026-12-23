@@ -214,6 +214,15 @@ const manySpans = (count: number): TraceSpan[] =>
     startedAt: T + index,
     durationMs: count * 2 - index,
   }));
+const deepSpans = (count: number): TraceSpan[] =>
+  Array.from({ length: count }, (_, index) => ({
+    id: `s${index}`,
+    parentId: index === 0 ? null : `s${index - 1}`,
+    name: `level ${index}`,
+    kind: "action",
+    startedAt: T + index,
+    durationMs: count * 2 - index * 2,
+  }));
 const awkwardSpans: TraceSpan[] = [
   ...NAMES.map((name, index): TraceSpan => ({
     id: `n${index}`,
@@ -283,6 +292,9 @@ export const WORST: Record<string, Record<string, unknown>> = {
   },
   "trace-waterfall": {
     "2000 spans": { spans: manySpans(2000) },
+    // It is the 617th row.
+    "2000 spans, one open": { spans: manySpans(2000), defaultSpanId: "s500" },
+    "10000 levels": { spans: deepSpans(10_000) },
     "awkward text": {
       spans: awkwardSpans,
       label: UNBROKEN,

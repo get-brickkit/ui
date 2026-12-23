@@ -760,6 +760,36 @@ export const SCENARIOS: Scenario[] = [
     },
   },
   {
+    name: "the focus goes back to the span when Hide goes",
+    at: item("trace-waterfall", "failed"),
+    async run({ page, expect }) {
+      const { trace } = parts(page);
+      const rows = trace.locator('[data-slot="waterfall-row"]');
+      await rows.nth(1).click();
+      await trace.getByRole("button", { name: "Hide" }).focus();
+      await page.keyboard.press("Enter");
+      await settle(page);
+      expect(
+        await rows.nth(1).evaluate((each) => each === document.activeElement),
+        "the focus is not on the span",
+      );
+    },
+  },
+  {
+    name: "a span that starts open is in the page, however far down",
+    at: worst("trace-waterfall", "2000 spans, one open"),
+    async run({ page, expect }) {
+      const { trace } = parts(page);
+      await trace.getByRole("button", { name: "Hide" }).waitFor();
+      const rows = trace.locator('[data-slot="waterfall-row"]');
+      const count = await rows.count();
+      await trace.getByRole("button", { name: /^Show more/ }).click();
+      expect((await rows.count()) === count + 200, `from ${count}`);
+      await page.evaluate(() => scrollTo(0, 0));
+      await away(page);
+    },
+  },
+  {
     name: "a request is copied, and its stack opens",
     at: item("request-details", "failed"),
     async run({ page, expect }) {

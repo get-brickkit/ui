@@ -4,7 +4,8 @@
  *   bun scripts/measure.ts [--build]
  *
  * "update" is one new version of the props until the page has its new layout:
- * script, style and layout, not paint. "scroll" is the time between frames
+ * script, style and layout, not paint. "tick" is the same props with a later
+ * time, as a running request gets them twice a second. "scroll" is the time between frames
  * while the page scrolls 100 px per frame; 16.7 ms is a full 60 per second.
  */
 import { spawnSync } from "node:child_process";
@@ -15,10 +16,16 @@ import { catalogOf, ROOT } from "./registry";
 import { serveStatic } from "./static-server";
 
 if (process.argv.includes("--build")) {
-  spawnSync("bunx", ["vite", "build", "-c", "test/browser/vite.config.ts"], {
-    cwd: ROOT,
-    stdio: "inherit",
-  });
+  const built = spawnSync(
+    "bunx",
+    ["vite", "build", "-c", "test/browser/vite.config.ts"],
+    {
+      cwd: ROOT,
+      stdio: "inherit",
+    },
+  );
+  // The numbers would be those of the last build that worked.
+  if (built.status !== 0) process.exit(1);
 }
 const server = serveStatic(join(ROOT, "dist/test"), 5293);
 const browser = await chromium.launch();
@@ -28,6 +35,7 @@ const CASES = [
   ["traffic-chart", "300 buckets"],
   ["request-log", "10000 requests"],
   ["trace-waterfall", "2000 spans"],
+  ["trace-waterfall", "10000 levels"],
   ["request-details", "2000 log lines"],
   ["run-timeline", "200 steps"],
   ["agent-run-screen", "200 steps"],
@@ -75,6 +83,17 @@ for (const { item, worst, framework } of runs) {
       await frame();
     }
 
+    const ticks: number[] = [];
+    for (let index = 0; index < 40; index++) {
+      const from = performance.now();
+      const now = (props.now ?? 0) + 20_000 + index * 500;
+      window.redraw({ ...(window.initialProps as object), now });
+      await Promise.resolve();
+      void document.body.offsetHeight;
+      ticks.push(performance.now() - from);
+      await frame();
+    }
+
     const scrollers = [
       document.documentElement,
       ...document.querySelectorAll("*"),
@@ -99,6 +118,8 @@ for (const { item, worst, framework } of runs) {
       elements: document.querySelectorAll("#root *").length,
       updateMedian: quantile(updates, 0.5),
       updateWorst: quantile(updates, 1),
+      tickMedian: quantile(ticks, 0.5),
+      tickWorst: quantile(ticks, 1),
       frameMedian: frames.length ? quantile(frames, 0.5) : null,
       frame95: frames.length ? quantile(frames, 0.95) : null,
     };
@@ -106,7 +127,7 @@ for (const { item, worst, framework } of runs) {
   const ms = (value: number | null) =>
     value === null ? "none" : `${value.toFixed(1)} ms`;
   console.log(
-    `${item} (${framework}), ${worst}: ${result.elements} elements, update ${ms(result.updateMedian)} (worst ${ms(result.updateWorst)}), scroll frame ${ms(result.frameMedian)} (95th ${ms(result.frame95)})`,
+    `${item} (${framework}), ${worst}: ${result.elements} elements, update ${ms(result.updateMedian)} (worst ${ms(result.updateWorst)}), tick ${ms(result.tickMedian)} (worst ${ms(result.tickWorst)}), scroll frame ${ms(result.frameMedian)} (95th ${ms(result.frame95)})`,
   );
 }
 await browser.close();
