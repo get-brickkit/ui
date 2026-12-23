@@ -4,7 +4,8 @@ import { useSyncExternalStore } from "react";
  * A choice that holds for the whole site and for the next visit. The server
  * and the first client render use the first option, so the page hydrates
  * without a mismatch and the stored choice follows. One that is `shared` is
- * also in the address, as `?key=value`, and an address that has it wins.
+ * also in the address, as `?key=value`, and an address that has it wins. It is
+ * on the html element too, as `data-key`, for CSS that cannot wait for React.
  */
 function createChoice<T extends string>(
   key: string,
@@ -20,6 +21,7 @@ function createChoice<T extends string>(
     shared ? valid(new URLSearchParams(location.search).get(key)) : undefined;
   const store = (value: T) => {
     current = value;
+    if (shared) document.documentElement.dataset[key] = value;
     try {
       localStorage.setItem(key, value);
     } catch {
@@ -52,6 +54,10 @@ function createChoice<T extends string>(
     }
     return current;
   };
+  const subscribe = (listener: () => void) => {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  };
   return {
     options,
     get: read,
@@ -62,18 +68,13 @@ function createChoice<T extends string>(
     /** For a new address: takes the choice it has, or gives it the one there is. */
     follow() {
       const given = inAddress();
-      if (given && given !== read()) store(given);
+      // Also when nothing changed, in case the script in the head did not run.
+      store(given ?? read());
       writeAddress();
     },
-    use: () =>
-      useSyncExternalStore(
-        (listener) => {
-          listeners.add(listener);
-          return () => listeners.delete(listener);
-        },
-        read,
-        () => options[0],
-      ),
+    use: () => useSyncExternalStore(subscribe, read, () => options[0]),
+    /** The same, but null while the page is the one that the server made. */
+    useKnown: () => useSyncExternalStore<T | null>(subscribe, read, () => null),
   };
 }
 
@@ -89,6 +90,18 @@ export type PackageManager = (typeof packageManager.options)[number];
 export const framework = createChoice("framework", ["react", "effect"], {
   shared: true,
 });
+
+/** Says which version it is in the head, so the first paint is right. */
+export const frameworkScript = `{const a=${JSON.stringify(framework.options)};
+let v=new URLSearchParams(location.search).get("framework");
+try{if(!a.includes(v))v=localStorage.getItem("framework")}catch{}
+if(a.includes(v))document.documentElement.dataset.framework=v}`;
+/**
+ * Goes to the heading in the address, at the end of the body. The browser finds
+ * the one of the first version, which is hidden when the choice is another.
+ */
+export const headingScript = `{const f=document.documentElement.dataset.framework;
+if(f&&location.hash)document.querySelector("[data-version="+f+"] #"+CSS.escape(location.hash.slice(1)))?.scrollIntoView()}`;
 
 const SHADCN: Record<PackageManager, string> = {
   pnpm: "pnpm dlx shadcn@latest",

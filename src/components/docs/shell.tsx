@@ -11,7 +11,7 @@ import { Menu, PanelLeft, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { framework } from "@/lib/choice";
 import { nav } from "@/lib/nav";
-import type { DocPage, Heading } from "@/lib/docs-types";
+import type { DocPage, Framework, Heading } from "@/lib/docs-types";
 import { Button } from "~registry/react/button";
 import { buttonClass } from "~registry/core/styles";
 import { PageActions } from "./page-actions";
@@ -106,7 +106,13 @@ export function PageHead({ page }: { page: DocPage }) {
 }
 
 /** The headings, with the one being read marked. */
-export function OnThisPage({ headings }: { headings: Heading[] }) {
+export function OnThisPage({
+  headings,
+  version,
+}: {
+  headings: Heading[];
+  version: Framework | undefined;
+}) {
   const [active, setActive] = useState<string | null>(null);
   useEffect(() => {
     const mark = () => {
@@ -123,9 +129,11 @@ export function OnThisPage({ headings }: { headings: Heading[] }) {
     document.addEventListener("scroll", mark, { passive: true });
     return () => document.removeEventListener("scroll", mark);
   }, [headings]);
-  if (headings.length === 0) return <div className="toc" />;
+  if (headings.length === 0) {
+    return <div className="toc" data-version={version} />;
+  }
   return (
-    <nav aria-label="On this page" className="toc">
+    <nav aria-label="On this page" className="toc" data-version={version}>
       <h2>On this page</h2>
       <ul>
         {headings.map(({ id, text, level }) => (

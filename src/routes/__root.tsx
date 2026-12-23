@@ -1,3 +1,5 @@
+import mono from "@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2?url";
+import sans from "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
 import {
   createRootRoute,
   HeadContent,
@@ -6,6 +8,7 @@ import {
 } from "@tanstack/react-router";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { themeScript } from "@/components/theme-toggle";
+import { frameworkScript, headingScript } from "@/lib/choice";
 import { site } from "@/lib/site";
 import appCss from "@/styles/app.css?url";
 
@@ -19,6 +22,14 @@ export const Route = createRootRoute({
     ],
     links: [
       { rel: "stylesheet", href: appCss },
+      // Text in another font has other lines, and the page would move.
+      ...[sans, mono].map((href) => ({
+        rel: "preload",
+        as: "font",
+        type: "font/woff2",
+        href,
+        crossOrigin: "anonymous" as const,
+      })),
       { rel: "icon", type: "image/svg+xml", href: "/brand/logo.svg" },
     ],
   }),
@@ -27,16 +38,18 @@ export const Route = createRootRoute({
 
 function Root() {
   return (
-    // The script below can take the class away before React sees the page.
+    // The scripts below change this element before React sees the page.
     <html lang="en" className="dark" suppressHydrationWarning>
       <head>
         <HeadContent />
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: frameworkScript }} />
       </head>
       <body className="flex min-h-svh flex-col">
         <SiteHeader />
         <Outlet />
         <SiteFooter />
+        <script dangerouslySetInnerHTML={{ __html: headingScript }} />
         <Scripts />
       </body>
     </html>

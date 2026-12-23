@@ -137,17 +137,23 @@
   .framework-tabs [data-slot="segmented-control-item"] + * {
     @apply border-l border-input;
   }
-  .framework-tabs [data-slot="segmented-control-item"][data-checked] {
+  :root:not([data-framework="effect"]) .framework-tabs [data-tab="react"],
+  :root[data-framework="effect"] .framework-tabs [data-tab="effect"] {
     @apply bg-muted text-foreground shadow-[inset_0_-2px_var(--signal)];
   }
   .framework-tabs svg {
     @apply size-6 shrink-0;
   }
-  .framework-tabs [data-checked] [data-mark="react"] {
+  :root:not([data-framework="effect"]) [data-tab="react"] svg {
     color: light-dark(#087ea4, #61dafb);
   }
-  .framework-tabs [data-checked] [data-mark="effect"] {
+  :root[data-framework="effect"] [data-tab="effect"] svg {
     @apply text-dither-purple;
+  }
+  /* The HTML of a page has both versions, until React knows which one it is. */
+  :root:not([data-framework="effect"]) [data-version="effect"],
+  :root[data-framework="effect"] [data-version="react"] {
+    @apply hidden;
   }
   .page-head h1 {
     @apply text-3xl font-semibold tracking-tight;

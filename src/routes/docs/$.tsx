@@ -1,95 +1,76 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Blocks } from "@/components/docs/blocks";
 import { FrameworkTabs } from "@/components/docs/framework-tabs";
 import { OnThisPage, PageFoot, PageHead } from "@/components/docs/shell";
 import { framework } from "@/lib/choice";
-import { loadedPage, loadPage } from "@/lib/docs";
-import type { DocPage } from "@/lib/docs-types";
+import { loadPage } from "@/lib/docs";
+import type { DocPage, Framework } from "@/lib/docs-types";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/docs/$")({
   loader: async ({ params }) => {
-    const path = `/docs/${params._splat ?? ""}`;
-    // The prerendered pages are in React. In the browser, the other version is
-    // here before the page is drawn. If it fails, the page asks again.
-    const other =
-      typeof window === "undefined" || framework.get() === "react"
-        ? null
-        : loadPage(path, framework.get()).catch(() => null);
-    const [page] = await Promise.all([loadPage(path, "react"), other]);
-    if (!page) throw notFound();
-    return page;
+    const pages = await loadPage(`/docs/${params._splat ?? ""}`);
+    if (!pages) throw notFound();
+    return pages;
   },
-  head: ({ loaderData: page }) =>
-    page
+  head: ({ loaderData: pages }) =>
+    pages
       ? seo({
-          title: `${page.title}, Brick UI`,
-          description: page.description,
-          path: page.path,
+          title: `${pages.react.title}, Brick UI`,
+          description: pages.react.description,
+          path: pages.react.path,
         })
       : {},
-  component: DocsPage,
+  component: () => {
+    const pages = Route.useLoaderData();
+    return <DocsPage key={pages.react.path} pages={pages} />;
+  },
 });
 
-/** The page in the version that is chosen, or in React until that is loaded. */
-function useVersion(page: DocPage): { page: DocPage; failed: boolean } {
-  const chosen = framework.use();
-  const [, setLoads] = useState(0);
-  const [failed, setFailed] = useState<string | null>(null);
-  const version =
-    chosen === page.framework ? page : loadedPage(page.path, chosen);
-  const wanted = version ? null : `${chosen} ${page.path}`;
-  useEffect(() => {
-    if (wanted === null) return;
-    let current = true;
-    loadPage(page.path, chosen).then(
-      () => current && setLoads((count) => count + 1),
-      () => current && setFailed(wanted),
-    );
-    return () => {
-      current = false;
-    };
-  }, [wanted, chosen, page.path]);
-  // The browser went to the heading in the address while the text was the one
-  // for React. The other text has another length, so it goes there again.
-  const late = useRef(false);
-  useEffect(() => {
-    late.current =
-      location.hash !== "" &&
-      framework.get() !== page.framework &&
-      !loadedPage(page.path, framework.get());
-  }, [page]);
-  useLayoutEffect(() => {
-    if (!late.current || !version || version === page) return;
-    late.current = false;
-    document.getElementById(location.hash.slice(1))?.scrollIntoView();
-  }, [version, page]);
-  return {
-    page: version ?? page,
-    failed: wanted !== null && failed === wanted,
-  };
+/**
+ * What the page draws. The server does not know the choice, so its HTML has
+ * both versions and CSS hides one. After that there is one, which keeps its
+ * place and its state when the choice changes.
+ */
+function useVersions(
+  pages: Record<Framework, DocPage>,
+): Array<{ slot: Framework; page: DocPage }> {
+  const chosen = framework.useKnown();
+  const [slot, setSlot] = useState(chosen);
+  if (chosen && !slot) setSlot(chosen);
+  if (!pages.react.versions) return [{ slot: "react", page: pages.react }];
+  return chosen
+    ? [{ slot: slot ?? chosen, page: pages[chosen] }]
+    : framework.options.map((each) => ({ slot: each, page: pages[each] }));
 }
 
-function DocsPage() {
-  const { page, failed } = useVersion(Route.useLoaderData());
+function DocsPage({ pages }: { pages: Record<Framework, DocPage> }) {
+  const versions = useVersions(pages);
+  const page = pages[framework.use()];
   return (
     <>
-      <main id="content" key={page.path} className="docs-main">
+      <main id="content" className="docs-main">
         <PageHead page={page} />
         {page.versions ? <FrameworkTabs /> : null}
-        <article className="docs-body" data-framework={page.framework}>
-          {failed ? (
-            <p role="alert" className="prose">
-              This page could not be loaded for Effect, so it is still the one
-              for React. Reload it to try again.
-            </p>
-          ) : null}
-          <Blocks page={page} />
-        </article>
+        {versions.map((each) => (
+          <article
+            key={each.slot}
+            className="docs-body"
+            data-version={page.versions ? each.page.framework : undefined}
+          >
+            <Blocks page={each.page} />
+          </article>
+        ))}
         <PageFoot page={page} />
       </main>
-      <OnThisPage key={`toc ${page.path}`} headings={page.headings} />
+      {versions.map((each) => (
+        <OnThisPage
+          key={each.slot}
+          headings={each.page.headings}
+          version={page.versions ? each.page.framework : undefined}
+        />
+      ))}
     </>
   );
 }

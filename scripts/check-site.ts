@@ -68,6 +68,14 @@ async function open(
   return page;
 }
 
+/** Waits until React has taken the page over, and only one version is left. */
+const oneVersion = (page: Awaited<ReturnType<typeof open>>) =>
+  page.waitForFunction(
+    () =>
+      document.querySelectorAll("article").length === 1 &&
+      document.querySelector("[aria-checked=true], .gallery") !== null,
+  );
+
 async function step(name: string, run: () => Promise<void>) {
   try {
     await run();
@@ -156,6 +164,18 @@ await step("every page works without JavaScript", async () => {
     const words = (await page.locator("main").innerText()).length;
     expect(words > 150, `${path} has almost no text in its HTML`);
   }
+  // Nothing can read the choice then, so it is React, and all of it.
+  await page.goto(`${base}/docs/components/request-log?framework=effect`);
+  const text = await page.locator("main").innerText();
+  expect(
+    text.includes("@brick/request-log") && text.includes("onClearFilters"),
+    "the page for React is not complete",
+  );
+  expect(!/@brick-effect|canClearFilters/.test(text), "it shows Effect too");
+  expect(
+    await page.locator(".stage").getByRole("listbox").isVisible(),
+    "no preview",
+  );
   await page.close();
 });
 
@@ -273,7 +293,7 @@ await step("the page menus, with the keys", async () => {
   const page = await open();
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto(`${base}/docs/mcp?framework=effect`);
-  await page.locator("article[data-framework=effect]").waitFor();
+  await page.locator("article[data-version=effect]").waitFor();
   const read = page.getByRole("button", { name: "More ways to read" });
   await read.focus();
   await page.keyboard.press("ArrowDown");
@@ -320,6 +340,7 @@ await step("the page menus, with the keys", async () => {
 await step("manual: the file first, and the others open", async () => {
   const page = await open();
   await page.goto(`${base}/docs/components/request-log`);
+  await oneVersion(page);
   await page.getByText("Manual", { exact: true }).click();
   const code = (name: string) =>
     page.locator("figure", { hasText: `components/brick/${name}` });
@@ -360,15 +381,11 @@ await step("every state of every preview can be chosen", async () => {
 
 // The docs for Effect
 
-/** Waits until the text and the item in the page are those for Effect. */
+/** Waits until the text is the one for Effect, and Effect has drawn the item. */
 const drawnByEffect = (page: Awaited<ReturnType<typeof open>>) =>
-  page.waitForFunction(() => {
-    const items = [...document.querySelectorAll("[data-framework]")];
-    return (
-      items.length > 0 &&
-      items.every((each) => each.getAttribute("data-framework") === "effect")
-    );
-  });
+  page
+    .locator("article[data-version=effect] [data-effect=here]")
+    .waitFor({ state: "attached" });
 
 await step("effect: the tabs change the page, and stay", async () => {
   const page = await open();
@@ -376,6 +393,7 @@ await step("effect: the tabs change the page, and stay", async () => {
   const pick = (name: string) => tabs.getByRole("radio", { name }).click();
   const command = page.getByText(/shadcn@latest add @brick\S*\/request-log$/);
   await page.goto(`${base}/docs/components/request-log`);
+  await oneVersion(page);
   expect(/@brick\//.test(await command.innerText()), "it starts with Effect");
   await page.getByText("onClearFilters", { exact: true }).waitFor();
   const place = async () => JSON.stringify(await tabs.boundingBox());
@@ -385,7 +403,7 @@ await step("effect: the tabs change the page, and stay", async () => {
   expect((await place()) === before, "the tabs moved");
   expect((await tabs.boundingBox())!.height >= 48, "the tabs are too low");
   await page.keyboard.press("ArrowLeft");
-  await page.locator("article[data-framework=react]").waitFor();
+  await page.locator("article[data-version=react]").waitFor();
   await page.keyboard.press("ArrowRight");
   await drawnByEffect(page);
   const here = page.locator(".sidebar [aria-current=page]");
@@ -415,6 +433,157 @@ await step("effect: the tabs change the page, and stay", async () => {
   await page.close();
 });
 
+/** What a visitor sees of the versions, in every frame from the first one on. */
+declare const frames: string[];
+declare const shifts: string[];
+const watchFrames = () => {
+  const seen: string[] = [];
+  const moved: string[] = [];
+  Object.assign(window, { frames: seen, shifts: moved });
+  const visible = (each: Element) =>
+    each.checkVisibility({ visibilityProperty: true });
+  const look = () => {
+    const tabs = [...document.querySelectorAll("[data-tab]")];
+    const marked = tabs.filter(
+      (each) => getComputedStyle(each).boxShadow !== "none",
+    );
+    const texts = [...document.querySelectorAll("[data-version]")];
+    const item = document.querySelectorAll(".stage [data-brick]");
+    const now = [
+      `tab ${marked.map((each) => each.getAttribute("data-tab"))}`,
+      `checked ${tabs.filter((each) => each.ariaChecked === "true").map((each) => each.getAttribute("data-tab"))}`,
+      `text ${[...new Set(texts.filter(visible).map((each) => each.getAttribute("data-version")))]}`,
+      `item ${[...item].filter(visible).map((each) => (each.closest("[data-effect]") ? "effect" : "react"))}`,
+    ].join(", ");
+    // The parser may still be before the tabs, and then there is nothing yet.
+    if (tabs.length > 1 && seen.at(-1) !== now) seen.push(now);
+    requestAnimationFrame(look);
+  };
+  requestAnimationFrame(look);
+  new PerformanceObserver((list) => {
+    for (const entry of list.getEntries()) {
+      const { value } = entry as PerformanceEntry & { value: number };
+      // The scripts come after two seconds. Before that, a font can be late.
+      if (value > 0.001 && entry.startTime > 1000) moved.push(value.toFixed(4));
+    }
+  }).observe({ type: "layout-shift", buffered: true });
+};
+
+await step(
+  "effect: a slow page shows the right version from its first frame",
+  async () => {
+    const item = "/docs/components/request-log";
+    const cases = [
+      // The stored choice, the address, and the version it has to be.
+      [null, `${item}?framework=effect`, "effect"],
+      ["effect", item, "effect"],
+      ["react", `${item}?framework=effect`, "effect"],
+      ["effect", `${item}?framework=react`, "react"],
+      ["react", item, "react"],
+      [null, item, "react"],
+      ["effect", "/docs/installation", "effect"],
+    ] as const;
+    const check = async (
+      page: Awaited<ReturnType<typeof open>>,
+      where: string,
+      right: string,
+      hasItem: boolean,
+    ) => {
+      await page.waitForFunction(() => frames.length > 0);
+      const [first] = await page.evaluate(() => frames);
+      const early = `tab ${right}, checked , text ${right}, item ${right === "react" && hasItem ? "react" : ""}`;
+      expect(first === early, `${where} starts with "${first}"`);
+      if (right === "effect" && hasItem) await drawnByEffect(page);
+      else {
+        await page.waitForFunction(
+          (tab) =>
+            document.querySelector(`[data-tab=${tab}]`)?.ariaChecked === "true",
+          right,
+        );
+      }
+      await page.waitForTimeout(300);
+      const { all, moves } = await page.evaluate(() => ({
+        all: frames,
+        moves: shifts,
+      }));
+      const wrong = right === "effect" ? "react" : "effect";
+      const bad = all.filter((each) => each.includes(wrong));
+      expect(bad.length === 0, `${where} showed "${bad[0]}"`);
+      const last = `tab ${right}, checked ${right}, text ${right}, item ${hasItem ? right : ""}`;
+      expect(all.at(-1) === last, `${where} ends with "${all.at(-1)}"`);
+      expect(moves.length === 0, `${where} jumps by ${moves}`);
+    };
+    const slow = async () => {
+      const page = await open();
+      await page.route("**/*.js", async (route) => {
+        await new Promise((done) => setTimeout(done, 2000));
+        await route.continue();
+      });
+      await page.addInitScript(watchFrames);
+      return page;
+    };
+    for (const [stored, path, right] of cases) {
+      const page = await slow();
+      const where = `${path} with ${stored} stored`;
+      // A page of the site that has no scripts to wait for.
+      await page.goto(`${base}/llms.txt`);
+      if (stored) {
+        await page.evaluate(
+          (choice) => localStorage.setItem("framework", choice),
+          stored,
+        );
+      }
+      const hasItem = path.includes("components/");
+      await page.goto(base + path, { waitUntil: "commit" });
+      await page.locator(".page-foot").waitFor();
+      if (shots) {
+        const name = path.slice(6).replaceAll(/\W+/g, "-");
+        await page.screenshot({
+          path: join(shots, `first-${name}-stored-${stored}.png`),
+        });
+      }
+      await check(page, where, right, hasItem);
+      await page.reload({ waitUntil: "commit" });
+      await page.locator(".page-foot").waitFor();
+      await check(page, `${where}, again`, right, hasItem);
+      await page.close();
+    }
+
+    // A heading in the address does not wait for the scripts either.
+    const deep = await slow();
+    const id = "add-it-to-an-existing-project";
+    await deep.goto(`${base}/docs/installation?framework=effect#${id}`, {
+      waitUntil: "commit",
+    });
+    const heading = deep.locator(`[data-version=effect] #${id}`);
+    const top = () =>
+      heading.evaluate((each) => each.getBoundingClientRect().top);
+    await deep.locator(".page-foot").waitFor();
+    await deep.waitForTimeout(500);
+    const early = await top();
+    expect(early >= 56 && early < 120, `the heading starts at ${early}px`);
+    await oneVersion(deep);
+    await deep.waitForTimeout(300);
+    expect((await top()) === early, `the heading went to ${await top()}px`);
+    await deep.close();
+
+    // From page to page, and then a reload there.
+    const page = await slow();
+    await page.goto(`${base}${item}?framework=effect`);
+    await drawnByEffect(page);
+    await page.evaluate(() => (frames.length = 0));
+    await page.getByRole("link", { name: "Metric card" }).first().click();
+    await page.waitForURL("**/metric-card?framework=effect");
+    await drawnByEffect(page);
+    const between = await page.evaluate(() => frames.join("; "));
+    expect(!between.includes("react"), `from page to page: ${between}`);
+    await page.reload({ waitUntil: "commit" });
+    await page.locator(".page-foot").waitFor();
+    await check(page, "a reload after going there", "effect", true);
+    await page.close();
+  },
+);
+
 await step(
   "effect: every page and state, in light and dark, wide and narrow",
   async () => {
@@ -427,7 +596,7 @@ await step(
         for (const path of docs) {
           const where = `${path} (effect, ${scheme}, ${width})`;
           await page.goto(`${base}${path}?framework=effect`);
-          await page.locator("article[data-framework=effect]").waitFor();
+          await oneVersion(page);
           const states = page.getByRole("group", { name: "State" });
           for (const state of await states.getByRole("button").all()) {
             await state.click();
@@ -506,7 +675,7 @@ await step("effect: a version that does not load says so", async () => {
     route.fulfill({ contentType: "text/javascript", body: "throw 1" }),
   );
   await page.getByRole("radio", { name: "Effect" }).click();
-  await page.getByText("could not be loaded for Effect").waitFor();
+  await page.getByText("Could not load the Effect version").waitFor();
   await page.close();
 });
 

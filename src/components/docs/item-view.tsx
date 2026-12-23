@@ -1,13 +1,15 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Mounted } from "../../../examples/define";
 import type { EffectExample } from "../../../examples/effect/define";
+import { framework as choice } from "@/lib/choice";
 import type { Framework } from "@/lib/docs-types";
 import { exampleOf, loadedEffect, loadEffect } from "@/lib/examples";
 import { Notice } from "~registry/react/notice";
 
 /**
- * An item with some props, in the version that is asked for. The React one
- * stands in until Effect is here. They look the same, so nothing jumps.
+ * An item with some props, in the version that is asked for. Until Effect is
+ * here its place is empty. The React version, which looks the same, stands
+ * there without being seen and gives it the right size.
  */
 export function ItemView({
   item,
@@ -20,28 +22,30 @@ export function ItemView({
 }) {
   const { View } = exampleOf(item);
   const box = useRef<HTMLDivElement>(null);
-  const [shows, setShows] = useState<"react" | "effect" | "failed">("react");
+  const [state, setState] = useState<"waits" | "here" | "failed">("waits");
   useLayoutEffect(() => {
-    if (framework === "react") return;
+    // The server's HTML has both versions, and one of them is not the choice.
+    if (framework === "react" || choice.get() !== framework) return;
     let mounted: Mounted<object> | undefined;
     let current = true;
     const mount = (example: EffectExample<object>) => {
       if (!current) return;
       mounted = example.mount(box.current!, props);
-      setShows("effect");
+      setState("here");
     };
     const ready = loadedEffect(item);
     if (ready) mount(ready);
     else {
-      loadEffect(item).then(mount, () => current && setShows("failed"));
+      loadEffect(item).then(mount, () => current && setState("failed"));
     }
     return () => {
       current = false;
       mounted?.unmount();
-      setShows("react");
+      setState("waits");
     };
   }, [item, props, framework]);
-  if (shows === "failed") {
+  if (framework === "react") return <View {...props} />;
+  if (state === "failed") {
     return (
       <Notice
         alert
@@ -52,11 +56,15 @@ export function ItemView({
   }
   return (
     <>
-      {shows === "react" ? <View {...props} /> : null}
+      {state === "waits" ? (
+        <div className="invisible" aria-hidden="true" inert>
+          <View {...props} />
+        </div>
+      ) : null}
       <div
         ref={box}
-        data-framework={shows}
-        className={shows === "effect" ? "contents" : "hidden"}
+        data-effect={state}
+        className={state === "here" ? "contents" : "hidden"}
       />
     </>
   );

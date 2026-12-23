@@ -4,23 +4,25 @@ import {
 } from "@ui-sdk/react/segmented-control";
 import { framework } from "@/lib/choice";
 
-/** Changes the page below between the React and the Effect version. */
+/**
+ * Changes the page below between the React and the Effect version. CSS marks
+ * the chosen tab by the html element, which knows it before React does.
+ */
 export function FrameworkTabs() {
   return (
     <SegmentedControl
       aria-label="Framework"
-      value={framework.use()}
+      value={framework.useKnown()}
       onValueChange={(next) => next && framework.set(next)}
       className="framework-tabs"
     >
-      <SegmentedControlItem value="react">
+      <SegmentedControlItem value="react" data-tab="react">
         <svg
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
           strokeWidth="1.5"
           aria-hidden="true"
-          data-mark="react"
         >
           <circle cx="12" cy="12" r="2" fill="currentColor" stroke="none" />
           {[0, 60, 120].map((turn) => (
@@ -36,7 +38,7 @@ export function FrameworkTabs() {
         </svg>
         React
       </SegmentedControlItem>
-      <SegmentedControlItem value="effect">
+      <SegmentedControlItem value="effect" data-tab="effect">
         <svg
           viewBox="0 0 24 24"
           fill="none"
@@ -45,7 +47,6 @@ export function FrameworkTabs() {
           strokeLinejoin="round"
           strokeLinecap="round"
           aria-hidden="true"
-          data-mark="effect"
         >
           <path d="m12 2.5 9 4.75L12 12 3 7.25Z" fill="currentColor" />
           <path d="m3 12 9 4.75L21 12M3 16.75l9 4.75 9-4.75" />
