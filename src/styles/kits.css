@@ -79,14 +79,25 @@
   .kit-stage > nav a {
     @apply py-2 whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground;
   }
+  /*
+   * Pointing at a name marks that component. One layer over each does it, above
+   * its rows and below the names: a border on the one that is meant, and the
+   * background over the others. What holds it or is inside of it stays as it is.
+   */
   .kit-stage [data-brick] {
-    @apply transition-opacity duration-200 motion-reduce:transition-none;
+    @apply relative;
   }
-  .kit-stage :has([data-shown]) [data-brick]:not([data-shown]) {
-    @apply opacity-35;
+  .kit-stage [data-brick]::after {
+    content: "";
+    @apply pointer-events-none absolute inset-0 z-[15] opacity-0 transition-opacity duration-200 motion-reduce:transition-none;
   }
-  .kit-stage [data-shown] {
-    @apply outline-2 -outline-offset-2 outline-signal;
+  .kit-stage [data-shown]::after {
+    @apply border-2 border-signal opacity-100;
+  }
+  .kit-stage
+    :has([data-shown])
+    [data-brick]:not([data-shown], [data-shown] *, :has([data-shown]))::after {
+    @apply bg-background/65 opacity-100;
   }
   .kit-body {
     @apply mx-auto w-full max-w-[53rem] px-5 pt-28 pb-28 md:pt-40 md:pb-40;
