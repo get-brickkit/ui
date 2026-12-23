@@ -203,7 +203,7 @@
   .prose :not(pre) > code,
   .doc-table td > code,
   .doc-table span > code {
-    @apply rounded-sm bg-muted px-1 py-0.5 font-mono text-[0.85em] [overflow-wrap:anywhere];
+    @apply rounded-sm bg-muted px-1 py-0.5 font-mono text-[0.85em] [overflow-wrap:break-word];
   }
   .prose td:first-child > code,
   .doc-table th > code {
