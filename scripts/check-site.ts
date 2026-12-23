@@ -49,6 +49,13 @@ async function open(
     ...options,
   });
   page.setDefaultTimeout(10_000);
+  // The check does not need the server that counts the visits.
+  await page.route("https://unami.rega.run/**", (route) =>
+    route.fulfill({
+      contentType: "text/javascript",
+      body: "window.trackers = (window.trackers ?? 0) + 1",
+    }),
+  );
   if (theme) {
     await page.addInitScript(
       (choice) => localStorage.setItem("theme", choice),
@@ -163,6 +170,20 @@ await step(
     }
   },
 );
+
+await step("a visit is counted once on every page", async () => {
+  const page = await open();
+  await page.goto(`${base}/`);
+  const nav = page.getByRole("navigation", { name: "Main" });
+  for (const name of ["Kits", "Docs", "Components"]) {
+    await nav.getByRole("link", { name }).click();
+    await page.waitForURL(name === "Kits" ? "**/kits" : "**/docs/**");
+  }
+  await page.waitForTimeout(300);
+  const trackers = await page.evaluate("window.trackers");
+  expect(trackers === 1, `${trackers} trackers count`);
+  await page.close();
+});
 
 await step("every page works without JavaScript", async () => {
   const page = await open({ javaScriptEnabled: false });

@@ -46,6 +46,12 @@ function Root() {
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <script dangerouslySetInnerHTML={{ __html: choiceScript }} />
         <script dangerouslySetInnerHTML={{ __html: macScript }} />
+        <script
+          defer
+          src="https://unami.rega.run/script.js"
+          data-website-id="2eff1747-f016-44e1-9035-ffaa8e6cfe5f"
+          data-domains={new URL(site.url).hostname}
+        />
       </head>
       <body className="flex min-h-svh flex-col">
         <SiteHeader />
