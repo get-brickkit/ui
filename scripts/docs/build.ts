@@ -20,8 +20,8 @@ import {
 } from "../catalog";
 import {
   buildItem,
-  catalogOf,
   NAMESPACE,
+  publishedIn,
   registryUrl,
   ROOT,
   withNeeds,
@@ -167,10 +167,18 @@ async function expand(line: string, framework: Framework): Promise<Part[]> {
       return [
         {
           block: { type: "install", item: first },
-          markdown: fence(
-            `npx shadcn@latest add ${NAMESPACE[framework]}/${first}`,
-            "bash",
-          ),
+          markdown: [
+            "The registry has to be in your `components.json`. Add it once:",
+            fence(
+              `npx shadcn@latest registry add ${NAMESPACE[framework]}=${registryUrl(framework)}`,
+              "bash",
+            ),
+            "Then add the item:",
+            fence(
+              `npx shadcn@latest add ${NAMESPACE[framework]}/${first}`,
+              "bash",
+            ),
+          ].join("\n\n"),
         },
       ];
     case "states": {
@@ -500,7 +508,7 @@ async function writePages(
 
   // The Manual tab loads this when it is opened.
   const files: Record<string, CodeSample> = {};
-  for (const item of catalogOf(framework)) {
+  for (const item of publishedIn(framework)) {
     for (const file of buildItem(item, framework).files) {
       const path = file.target.replace("@components/", "");
       files[path] = sample(`components/${path}`, file.content);
@@ -530,7 +538,8 @@ export async function buildDocs(): Promise<{
   }
   const parsed = versions.get("react")!;
   const unused = readdirSync(join(CONTENT, "snippets"), { recursive: true })
-    .map(String)
+    // Windows writes the folders with a backslash.
+    .map((file) => String(file).replaceAll("\\", "/"))
     .filter((file) => file.includes(".") && !usedSnippets.has(file));
   if (unused.length > 0) throw new Error(`No page shows ${unused.join(", ")}.`);
 

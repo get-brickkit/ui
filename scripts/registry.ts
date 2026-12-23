@@ -25,7 +25,7 @@ const FOLDER: Record<Framework, string> = { react: "", effect: "effect/" };
 export const registryUrl = (framework: Framework, origin = REGISTRY_ORIGIN) =>
   `${origin}/r/${FOLDER[framework]}{name}.json`;
 
-/** The items a framework has. */
+/** The items a framework has, published or not. */
 export const catalogOf = (framework: Framework) =>
   CATALOG.filter((item) => item[framework]);
 
@@ -119,11 +119,25 @@ export function withNeeds(
   const seen = new Set<CatalogItem>();
   const visit = (each: CatalogItem) => {
     if (seen.has(each)) return;
-    seen.add(each);
     needsOf(each, framework).items.forEach(visit);
+    seen.add(each);
   };
   visit(item);
-  return [...seen].reverse();
+  return [...seen];
+}
+
+/**
+ * The items a framework serves: the ones with a page, and the parts they need.
+ * The others are not ready, so nobody can install them yet.
+ */
+export function publishedIn(framework: Framework): CatalogItem[] {
+  const items = catalogOf(framework);
+  const served = new Set(
+    items
+      .filter((item) => item.group)
+      .flatMap((item) => withNeeds(item, framework)),
+  );
+  return items.filter((item) => served.has(item));
 }
 
 export function buildItem(
@@ -163,11 +177,11 @@ export function buildItem(
   return built;
 }
 
-/** Every file of both catalogs, by its path under `/r/`. */
+/** Every file that is served of both catalogs, by its path under `/r/`. */
 export function buildRegistry(origin = REGISTRY_ORIGIN) {
   return new Map<string, unknown>(
     FRAMEWORKS.flatMap((framework) => {
-      const items = catalogOf(framework).map((item) =>
+      const items = publishedIn(framework).map((item) =>
         buildItem(item, framework, origin),
       );
       const index = {

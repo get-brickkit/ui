@@ -1,7 +1,7 @@
 /*
- * Everything the registry serves, for React and for Effect. An item with a
- * `group` also has a page, a card in the gallery and a place in the sidebar, in
- * the order of this file. Its npm packages and the items it needs are read from
+ * Every item, for React and for Effect. An item with a `group` is published,
+ * with the parts it needs. It has a page, a card in the gallery and a place in
+ * the sidebar, in the order of this file. Its npm packages and the items it needs are read from
  * its imports.
  */
 

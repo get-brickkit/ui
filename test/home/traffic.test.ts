@@ -10,6 +10,7 @@ import {
   BUCKETS,
   FIRST,
   firstTraffic,
+  spansOf,
 } from "@/home/traffic";
 
 it("keeps what a held chart shows, and what it goes back to", () => {
@@ -34,4 +35,21 @@ it("keeps what a held chart shows, and what it goes back to", () => {
   expect(
     advance(traffic, now + BUCKET_MS).requests[0]!.startedAt,
   ).toBeGreaterThan(held.to);
+});
+
+it("shows the error of a request in its trace, and no other", () => {
+  const failures = firstTraffic.requests.filter(({ status }) => status === 500);
+  const order = failures.find(({ handler }) => handler === "orders.place")!;
+  const lost = {
+    name: "ConnectionLost",
+    message: "connection to the database was lost",
+  };
+  for (const request of [...failures, { ...order, error: lost }]) {
+    const spans = spansOf(request);
+    const broken = spans.filter(({ error }) => error).at(-1)!;
+    const unpaid = request.error!.name === "PaymentTimeout";
+    expect(broken.kind).toBe(unpaid ? "fetch" : "db");
+    expect(spans.some(({ kind }) => kind === "fetch")).toBe(unpaid);
+    expect(spans.at(-1)).toBe(broken);
+  }
 });
