@@ -6,14 +6,7 @@ import { defineExample } from "./define";
 
 export default defineExample<RequestsScreenProps>({
   states: [
-    {
-      id: "live",
-      title: "Live",
-      meaning: "Requests come in all the time.",
-      cause: "`paused` is left out",
-      props: {},
-      shows: ["Requests", "Request log", "Filters", "Error rate", "Slowest 5%"],
-    },
+    // It moves by itself without `paused`, and no two pictures are the same.
     {
       id: "paused",
       title: "Paused",

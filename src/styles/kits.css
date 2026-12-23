@@ -1,0 +1,107 @@
+/* The kits: one large picture each, and a lot of room around it. */
+
+@layer components {
+  .kits,
+  .kit-page {
+    @apply mx-auto w-full flex-1;
+  }
+  .kits {
+    @apply max-w-[70rem] px-5 md:px-8;
+  }
+  .kits > header {
+    @apply py-20 md:pt-[150px] md:pb-[170px];
+  }
+  .kits h1,
+  .kit-page h1 {
+    font-size: clamp(44px, 6.4vw, 88px);
+    @apply leading-[0.96] font-medium tracking-[-0.05em] text-balance;
+  }
+  .kits > header p,
+  .kit-page > header p {
+    @apply mt-7 max-w-[29em] text-[19px] leading-[1.55] text-pretty text-muted-foreground;
+  }
+  .kit {
+    @apply relative mb-[110px] grid gap-x-10 gap-y-2 md:mb-[190px] md:grid-cols-[1fr_auto] md:items-baseline;
+  }
+  .kit-picture {
+    @apply relative mb-4 aspect-[4/5] overflow-hidden border border-border transition-[border-color] duration-200 select-none motion-reduce:transition-none md:col-span-2 md:mb-6.5 md:aspect-video;
+  }
+  .kit-picture > div {
+    @apply origin-top-left;
+  }
+  /* It goes on below, so its foot fades out. */
+  .kit-picture::after {
+    content: "";
+    @apply absolute inset-x-0 top-[55%] bottom-0 bg-linear-to-b from-transparent to-background;
+  }
+  .kit:hover .kit-picture {
+    @apply border-foreground/30;
+  }
+  .kit > h2 {
+    @apply text-4xl leading-[1.1] font-medium tracking-[-0.04em];
+  }
+  .kit > p {
+    @apply max-w-[32em] text-base text-pretty text-muted-foreground;
+  }
+  .kit > a {
+    @apply w-fit font-medium transition-colors;
+  }
+  .kit > a::before {
+    content: "";
+    @apply absolute inset-0 z-10;
+  }
+  .kit > a::after {
+    content: "→" / "";
+    @apply ml-2.5 inline-block transition-transform duration-200 motion-reduce:transition-none;
+  }
+  .kit:hover > a {
+    @apply text-signal-ink;
+  }
+  .kit:hover > a::after {
+    @apply translate-x-1;
+  }
+
+  /* One kit */
+  .kit-page > header {
+    @apply mx-auto w-full max-w-[90rem] px-5 pt-20 pb-16 md:px-8 md:pt-[120px] md:pb-24;
+  }
+  .kit-stage {
+    @apply mx-auto w-full max-w-[90rem] px-5 md:px-8;
+  }
+  .kit-stage > nav {
+    @apply sticky top-14 z-20 -mx-5 -mb-px overflow-x-auto border-b border-border bg-background px-5 [scrollbar-width:none] md:mx-0 md:px-0;
+  }
+  .kit-stage > nav ul {
+    @apply flex h-14 w-max items-center gap-7 text-sm;
+  }
+  .kit-stage > nav a {
+    @apply py-2 whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground;
+  }
+  .kit-stage [data-brick] {
+    @apply transition-opacity duration-200 motion-reduce:transition-none;
+  }
+  .kit-stage :has([data-shown]) [data-brick]:not([data-shown]) {
+    @apply opacity-35;
+  }
+  .kit-stage [data-shown] {
+    @apply outline-2 -outline-offset-2 outline-signal;
+  }
+  .kit-body {
+    @apply mx-auto w-full max-w-[53rem] px-5 pt-28 pb-28 md:pt-40 md:pb-40;
+  }
+  .kit-body .framework-tabs {
+    @apply mb-14;
+  }
+  .kit-body .prose {
+    @apply text-base leading-7;
+  }
+  .kit-body .prose h2 {
+    @apply mt-24 mb-5 text-3xl font-medium tracking-[-0.035em];
+  }
+  .kit-body .prose > h2:first-child {
+    @apply mt-0;
+  }
+  .kit-body .docs-body > .prose:not(:first-child):has(> h2:first-child) {
+    @apply mt-24;
+  }
+}

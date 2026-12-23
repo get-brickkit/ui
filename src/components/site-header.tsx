@@ -1,6 +1,6 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { Heart } from "lucide-react";
-import { nav } from "@/lib/nav";
+import { kits, nav } from "@/lib/nav";
 import { site } from "@/lib/site";
 import { DocsMenu } from "./docs/shell";
 import { Search } from "./docs/search";
@@ -27,6 +27,7 @@ const hasComponents = nav.some((group) => group.title === "Components");
 export function SiteHeader() {
   const pathname = useLocation({ select: (location) => location.pathname });
   const inDocs = /^\/docs(\/|$)/.test(pathname);
+  const inKits = /^\/kits(\/|$)/.test(pathname);
   const inComponents = /^\/docs\/components(\/|$)/.test(pathname);
   return (
     <header className="site-header">
@@ -48,6 +49,9 @@ export function SiteHeader() {
             Components
           </Link>
         ) : null}
+        <Link to="/kits" data-current={inKits || undefined}>
+          Kits
+        </Link>
         <Link
           to="/docs/$"
           params={{ _splat: "installation" }}
@@ -91,7 +95,7 @@ export function SiteFooter() {
         </p>
         <p>MIT licensed</p>
       </div>
-      {nav.map((group) => (
+      {[...nav, { title: "Kits", pages: kits.slice(1) }].map((group) => (
         <nav key={group.title} aria-label={group.title}>
           <h2>{group.title}</h2>
           <ul>

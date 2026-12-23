@@ -4,6 +4,7 @@
 @import "@fontsource-variable/geist-mono";
 @import "./docs.css";
 @import "./home.css";
+@import "./kits.css";
 @source "../../registry";
 @source "../../examples";
 @source "../../content/snippets";

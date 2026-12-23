@@ -17,10 +17,10 @@
     @apply text-foreground;
   }
   .site-footer {
-    @apply grid grid-cols-2 gap-x-6 gap-y-10 border-t border-border px-5 py-12 text-sm text-muted-foreground sm:px-6 lg:grid-cols-6;
+    @apply grid grid-cols-2 gap-x-6 gap-y-10 border-t border-border px-5 py-12 text-sm text-muted-foreground sm:px-6 lg:grid-cols-4 lg:py-16;
   }
   .site-footer > div {
-    @apply flex flex-col justify-between gap-3 max-lg:col-span-2 lg:col-span-2;
+    @apply flex flex-col gap-3 max-lg:col-span-2;
   }
   .site-footer .home {
     @apply flex items-center gap-[9px] text-[15px] font-semibold text-foreground;

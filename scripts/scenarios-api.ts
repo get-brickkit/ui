@@ -260,6 +260,123 @@ export const API_SCENARIOS: Scenario[] = [
     },
   },
   {
+    name: "a request goes out once, and its answer lands on its endpoint",
+    at: item("api-kit", "ready"),
+    clock: true,
+    async run({ page, expect }) {
+      const { form, answer, code, list } = parts(page);
+      const open = (path: string) =>
+        list.getByRole("button", { name: path, exact: true }).click();
+      await form.getByLabel("customerId", { exact: true }).fill("cus_9");
+      await code.getByText('"cus_9"').waitFor();
+      const send = form.getByRole("button", { name: /^Send/ });
+      await send.click();
+      await answer.getByRole("status").getByText("Waiting").waitFor({
+        state: "attached",
+      });
+      expect(
+        (await send.getAttribute("aria-disabled")) === "true",
+        "it can be sent again",
+      );
+      // Somebody goes on while the server thinks.
+      await open("GET /products");
+      await answer.getByText("Send the request to see the answer").waitFor();
+      await page.clock.runFor(2000);
+      expect(
+        (await answer.getByText("201").count()) === 0,
+        "the answer of another endpoint shows",
+      );
+      await open("POST /orders");
+      await answer.getByText("201", { exact: true }).waitFor();
+      await answer.getByText('"cus_9"').waitFor();
+      expect(
+        (await form.getByLabel("customerId", { exact: true }).inputValue()) ===
+          "cus_9",
+        "what was typed is gone",
+      );
+      await form.getByText("Who the order is for.").hover();
+      expect(
+        (await page.locator("[data-marked]").count()) === 3,
+        "the field is not marked in the form, the code and the answer",
+      );
+    },
+  },
+  {
+    name: "a server that refuses says why, in the kit",
+    at: item("api-kit", "ready"),
+    clock: true,
+    async run({ page }) {
+      const { form, answer, list } = parts(page);
+      await list
+        .getByRole("button", { name: "GET /orders/{id}", exact: true })
+        .click();
+      await form.getByLabel("id", { exact: true }).fill("../../x");
+      await page.keyboard.press("ControlOrMeta+Enter");
+      await page.clock.runFor(2000);
+      await answer.getByText("404", { exact: true }).waitFor();
+      await answer.getByText("There is no order ../../x.").waitFor();
+      await away(page);
+    },
+  },
+  {
+    name: "a filter and a request change every panel of the requests kit",
+    at: item("requests-kit", "paused"),
+    async run({ page, expect }) {
+      const log = page.locator("[data-brick=request-log]");
+      const filters = page.locator("[data-brick=filter-panel]");
+      await filters.getByRole("checkbox", { name: /Server error/ }).click();
+      await page
+        .locator("[data-brick=metric-card]")
+        .first()
+        .getByText("100.0%", { exact: true })
+        .waitFor();
+      const row = log.getByRole("option").nth(2);
+      const route = (await row.innerText()).split("\n")[3]!;
+      await row.click();
+      await page
+        .locator("[data-brick=trace-waterfall] h2")
+        .getByText(route)
+        .waitFor();
+      await page
+        .locator("[data-brick=request-details]")
+        .getByText("Logs", { exact: true })
+        .waitFor();
+      await log.getByRole("button", { name: "Clear filters" }).click();
+      const title = await log.getByRole("heading").innerText();
+      expect(/ (\d+) of \1$/.test(title), title);
+      await away(page);
+    },
+  },
+  {
+    name: "the requests kit moves on, and stops when it is paused",
+    at: item("requests-kit", "paused"),
+    async run({ page, expect }) {
+      const title = () =>
+        page
+          .locator("[data-brick=request-log] [role=option]")
+          .first()
+          .innerText();
+      const before = await title();
+      await page.evaluate(() => window.redraw({}));
+      await page.waitForFunction(
+        (was) =>
+          document.querySelector<HTMLElement>(
+            "[data-brick=request-log] [role=option]",
+          )?.innerText !== was,
+        before,
+      );
+      await page.evaluate(() => window.redraw({ paused: true }));
+      await page.waitForTimeout(700);
+      const held = await title();
+      await page.waitForTimeout(3500);
+      expect((await title()) === held, "it went on");
+      // The two versions did not run at the same time of day.
+      await page.evaluate(() =>
+        document.getElementById("root")!.replaceChildren(),
+      );
+    },
+  },
+  {
     name: "Ctrl stands where ⌘ would",
     at: item("kbd", "group"),
     async run({ page, expect }) {

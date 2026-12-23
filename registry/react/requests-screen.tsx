@@ -207,6 +207,8 @@ function useTrace(request: ApiRequest | null) {
     return () => {
       current = false;
     };
+    // The same request can come as another object each time.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, done]);
   return trace.id === id
     ? { ...trace, loading: false }

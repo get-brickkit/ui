@@ -545,6 +545,7 @@ async function writePages(
         next: linkTo(beside[index + 1]),
         samples,
         manual,
+        item: source.item?.name ?? null,
         parts: source.item?.kit ? partsOf(source.item) : null,
       } satisfies DocPage),
     );

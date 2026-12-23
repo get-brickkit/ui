@@ -73,6 +73,8 @@ export type DocPage = {
     colours: CodeSample;
     files: string[];
   } | null;
+  /** The item that the page is about. */
+  item: string | null;
   /** For the page of a kit, the components on its screen. */
   parts: GalleryItem[] | null;
 };
