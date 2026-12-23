@@ -71,7 +71,7 @@ export function MetricCard({
       {error ? (
         <div className="mt-auto flex flex-col items-start gap-2">
           <p role="alert" className={metricClass.error}>
-            Could not load it: {error}
+            {`Could not load it: ${error}`}
           </p>
           {onRetry ? <Button onClick={onRetry}>Try again</Button> : null}
         </div>

@@ -41,6 +41,7 @@ export const CATALOG: CatalogItem[] = [
       "Requests over time by outcome, where dragging across the bars chooses a window of time.",
     core: ["traffic.ts", "traffic-styles.ts"],
     react: ["traffic-chart.tsx"],
+    effect: ["traffic-chart.ts"],
   },
   {
     name: "request-log",
@@ -51,6 +52,7 @@ export const CATALOG: CatalogItem[] = [
       "A live list of requests that holds still while you are in it, and stays smooth with ten thousand rows.",
     core: ["request-log.ts", "request-log-styles.ts"],
     react: ["request-log.tsx"],
+    effect: ["request-log.ts"],
   },
   {
     name: "filter-panel",
@@ -61,6 +63,7 @@ export const CATALOG: CatalogItem[] = [
       "A search and lists of options, each with the number of requests you would get by choosing it.",
     core: ["filter-styles.ts"],
     react: ["filter-panel.tsx"],
+    effect: ["filter-panel.ts"],
   },
   {
     name: "trace-waterfall",
@@ -71,6 +74,7 @@ export const CATALOG: CatalogItem[] = [
       "The spans of one request on one time axis, nested, with where each one worked and where it waited.",
     core: ["waterfall-styles.ts"],
     react: ["trace-waterfall.tsx"],
+    effect: ["trace-waterfall.ts"],
   },
   {
     name: "request-details",
@@ -81,6 +85,7 @@ export const CATALOG: CatalogItem[] = [
       "The facts, the error with its stack and the log lines of one request, ready to copy.",
     core: ["details-styles.ts"],
     react: ["request-details.tsx"],
+    effect: ["request-details.ts"],
   },
   {
     name: "metric-card",
@@ -171,6 +176,7 @@ export const CATALOG: CatalogItem[] = [
       "The shape of a request, a span and a log line, with the functions that filter, count and nest them.",
     core: ["requests.ts", "spans.ts"],
     react: [],
+    effect: ["request-schema.ts"],
   },
   {
     name: "brick-lib",
@@ -180,7 +186,7 @@ export const CATALOG: CatalogItem[] = [
       "Durations, partial JSON, the shared clock and the class names that every Brick UI item uses.",
     core: ["format.ts", "partial-json.ts", "tone.ts", "styles.ts", "clock.ts"],
     react: ["use-now.ts"],
-    effect: ["now.ts", "icon.ts"],
+    effect: ["now.ts", "icon.ts", "remember.ts"],
   },
   {
     name: "dither",
@@ -218,15 +224,18 @@ export const CATALOG: CatalogItem[] = [
     name: "input",
     type: "registry:ui",
     title: "Input",
-    description: "A text input and a textarea.",
+    description: "A text input. The React one has a textarea too.",
     react: ["input.tsx"],
+    effect: ["input.ts"],
   },
   {
     name: "choice",
     type: "registry:ui",
     title: "Choice",
-    description: "A select, a segmented control and a checkbox.",
+    description:
+      "A segmented control and a checkbox. The React one has a select too.",
     react: ["choice.tsx"],
+    effect: ["choice.ts"],
   },
   {
     name: "text-block",
@@ -236,6 +245,7 @@ export const CATALOG: CatalogItem[] = [
       "Untrusted text and JSON arguments as plain text, with copy, for output of any length.",
     core: ["arguments.ts"],
     react: ["text-block.tsx"],
+    effect: ["text-block.ts"],
   },
 ];
 

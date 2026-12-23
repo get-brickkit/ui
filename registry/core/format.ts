@@ -4,8 +4,8 @@ export type JsonValue =
   | number
   | boolean
   | null
-  | JsonValue[]
-  | { [key: string]: JsonValue };
+  | readonly JsonValue[]
+  | { readonly [key: string]: JsonValue };
 
 /** `850ms`, `4.2s`, `3m 05s`, `2h 14m`. Negative input (clock skew) reads as zero. */
 export function formatDuration(ms: number): string {

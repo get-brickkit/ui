@@ -23,6 +23,9 @@ export const waterfallClass = {
   headTime: "@xl:col-start-2",
   axis: "relative h-6 font-mono text-[0.6875rem] text-muted-foreground tabular-nums",
   tick: "absolute start-(--waterfall-tick) -translate-x-1/2 first:translate-x-0",
+  /** The same, on the axis, for ticks that UI SDK puts there itself. */
+  ticks:
+    "*:absolute *:start-(--waterfall-tick) *:-translate-x-1/2 *:first:translate-x-0",
   /** The name over the bar in a narrow place, and beside it in a wide one. */
   row: cx(
     FOCUS_INSIDE,

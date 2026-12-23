@@ -46,3 +46,24 @@ export const defineEffectExample = <Name extends string, Props, Model, Msg>({
     };
   },
 });
+
+/** The code of an item that needs nothing around it but a component. */
+export const plainCode = (
+  name: string,
+  file: string,
+  data: ExampleCode["data"] = {},
+): ExampleCode => ({
+  imports: `import { Schema } from "effect";
+import { Html } from "effect/ui/html";
+import { ${name} } from "@/components/brick/${file}";`,
+  data,
+  body: (props) => `export const Example = Html.component({
+  name: "Example",
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) => ${name}(h, { props: { ${props} } }),
+});`,
+});

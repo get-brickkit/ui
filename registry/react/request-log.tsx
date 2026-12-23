@@ -165,7 +165,7 @@ export function RequestLog({
     >
       <header className={cx(panelHead.root, logClass.head)}>
         <h2 className={panelHead.title}>
-          Request log{" "}
+          {"Request log "}
           {error ? (
             <span className={logClass.failed}>
               {rows.length > 0 ? `Not up to date: ${error}` : ""}

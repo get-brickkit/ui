@@ -304,10 +304,9 @@ function Details({ node, onClose }: { node: SpanNode; onClose: () => void }) {
     <div className={waterfallClass.details}>
       <div className={waterfallClass.facts}>
         <span>{SPAN_LABEL[span.kind]}</span>
-        <span>Starts at +{formatLatency(start)}</span>
+        <span>{`Starts at +${formatLatency(start)}`}</span>
         <span>
-          {span.durationMs === null ? "Still running after" : "Takes"}{" "}
-          {formatLatency(duration)}
+          {`${span.durationMs === null ? "Still running after" : "Takes"} ${formatLatency(duration)}`}
         </span>
         <Button
           variant="ghost"

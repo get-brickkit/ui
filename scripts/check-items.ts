@@ -1,10 +1,11 @@
 /*
- * Runs every state of every item, and the worst data, in a real browser:
+ * Runs every state of every item, and the worst data, in a real browser, in
+ * React and in Effect:
  *
  *   bun scripts/check-items.ts [--no-build] [--shots=<dir>]
  *
  * Each state has to say what its example says it does, pass axe, log nothing,
- * and fit a window 320 px wide.
+ * and fit a window 320 px wide. Both versions have to be the same picture.
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync } from "node:fs";
@@ -13,8 +14,9 @@ import { runAxe } from "./axe";
 import { chromium, type Page } from "playwright";
 import type { ItemState } from "../examples/define";
 import { WORST } from "../examples/worst";
-import { CATALOG } from "./catalog";
+import { CATALOG, FRAMEWORKS } from "./catalog";
 import { exampleOf, hasExample } from "./docs/samples";
+import { differingPixels } from "./pictures";
 import { ROOT } from "./registry";
 import { serveStatic } from "./static-server";
 
@@ -89,7 +91,12 @@ async function expectState(
 
 const examples = await Promise.all(
   CATALOG.filter(hasExample).map(
-    async ({ name }) => [name, (await exampleOf(name)).states] as const,
+    async (item) =>
+      [
+        item.name,
+        (await exampleOf(item.name)).states,
+        FRAMEWORKS.filter((framework) => item[framework]),
+      ] as const,
   ),
 );
 let checked = 0;
@@ -109,50 +116,78 @@ for (const scheme of ["light", "dark"] as const) {
     problems.push(`${where} threw: ${error.message}`),
   );
   const dark = scheme === "dark" ? { dark: "" } : {};
-  const shoot = async (name: string) => {
-    if (shots)
-      await page.screenshot({ path: join(shots, `${name}-${scheme}.png`) });
+  /** Keeps a picture of the page, and says when it is not the one of `twin`. */
+  const shoot = async (name: string, framework: string, twin?: Buffer) => {
+    // A text cursor that blinks is not a difference.
+    const picture = await page.screenshot({ caret: "hide" });
+    if (shots) {
+      const file = `${name}-${scheme}-${framework}.png`;
+      await Bun.write(join(shots, file), picture);
+    }
+    if (twin) {
+      const pixels = await differingPixels(page, twin, picture);
+      if (pixels > 0) problems.push(`${where} differs by ${pixels} pixels`);
+    }
+    return picture;
   };
   const fits = async () => {
     const { sideways } = await read(page);
     if (sideways > 0) problems.push(`${where} is ${sideways}px too wide`);
   };
 
-  for (const [item, states] of examples) {
+  for (const [item, states, frameworks] of examples) {
     for (const state of states) {
-      where = `${item} ${state.id} (${scheme})`;
-      await page.goto(address({ item, state: state.id, ...dark }));
-      await page.waitForSelector("#root > *");
-      await expectState(page, where, state);
-      if (where.startsWith("traffic-chart live")) {
-        const tallest = await page
-          .locator("[data-brick] i[style]")
-          .evaluateAll((all) =>
-            Math.max(...all.map((each) => each.getBoundingClientRect().height)),
-          );
-        if (tallest < 100) problems.push(`${where}: no bar over ${tallest}px`);
+      let twins: Buffer[] = [];
+      for (const framework of frameworks) {
+        where = `${item} ${state.id} (${framework}, ${scheme})`;
+        await page.goto(address({ item, state: state.id, framework, ...dark }));
+        await page.waitForSelector("#root > *");
+        await expectState(page, where, state);
+        if (item === "traffic-chart" && state.id === "live") {
+          const tallest = await page
+            .locator("[data-brick] i[style]")
+            .evaluateAll((all) =>
+              Math.max(
+                ...all.map((each) => each.getBoundingClientRect().height),
+              ),
+            );
+          if (tallest < 100) {
+            problems.push(`${where}: no bar over ${tallest}px`);
+          }
+        }
+        for (const issue of await runAxe(page)) {
+          problems.push(`${where} axe: ${issue}`);
+        }
+        const name = `${item}-${state.id}`;
+        const wide = await shoot(`${name}-1200`, framework, twins[0]);
+        await page.setViewportSize({ width: 320, height: 900 });
+        await fits();
+        const narrow = await shoot(`${name}-320`, framework, twins[1]);
+        await page.setViewportSize({ width: 1200, height: 900 });
+        twins = [wide, narrow];
+        checked++;
       }
-      for (const issue of await runAxe(page)) {
-        problems.push(`${where} axe: ${issue}`);
-      }
-      await page.setViewportSize({ width: 320, height: 700 });
-      await fits();
-      await shoot(`${item}-${state.id}`);
-      await page.setViewportSize({ width: 1200, height: 900 });
-      checked++;
     }
   }
 
   for (const [item, all] of Object.entries(WORST)) {
+    const frameworks = examples.find(([name]) => name === item)![2];
     for (const name of Object.keys(all)) {
       for (const width of [320, 1200]) {
-        where = `${item} worst "${name}" at ${width} (${scheme})`;
-        await page.setViewportSize({ width, height: 900 });
-        await page.goto(address({ item, worst: name, ...dark }));
-        await page.waitForSelector("#root > *");
-        await fits();
-        await shoot(`${item}-worst-${name.replaceAll(" ", "-")}-${width}`);
-        checked++;
+        let twin: Buffer | undefined;
+        for (const framework of frameworks) {
+          where = `${item} worst "${name}" at ${width} (${framework}, ${scheme})`;
+          await page.setViewportSize({ width, height: 900 });
+          await page.goto(address({ item, worst: name, framework, ...dark }));
+          await page.waitForSelector("#root > *");
+          await fits();
+          twin = await shoot(
+            `${item}-worst-${name.replaceAll(" ", "-")}-${width}`,
+            framework,
+            twin,
+          );
+          checked++;
+        }
       }
     }
   }

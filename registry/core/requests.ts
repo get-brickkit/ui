@@ -172,7 +172,11 @@ export function filterRequests(
 }
 
 export type FilterOption = { value: string; label: string; count: number };
-export type FilterGroup = { id: Facet; title: string; options: FilterOption[] };
+export type FilterGroup = {
+  id: Facet;
+  title: string;
+  options: readonly FilterOption[];
+};
 
 const FINISHED: readonly Outcome[] = ["ok", "client", "server"];
 

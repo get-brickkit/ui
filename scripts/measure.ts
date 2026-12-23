@@ -1,5 +1,5 @@
 /*
- * Times the large cases of examples/worst.ts in Chromium.
+ * Times the large cases of examples/worst.ts in Chromium, in React and Effect.
  *
  *   bun scripts/measure.ts [--build]
  *
@@ -10,7 +10,8 @@
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { chromium } from "playwright";
-import { ROOT } from "./registry";
+import { FRAMEWORKS } from "./catalog";
+import { catalogOf, ROOT } from "./registry";
 import { serveStatic } from "./static-server";
 
 if (process.argv.includes("--build")) {
@@ -35,8 +36,14 @@ const CASES = [
   ["tool-call", "5 MB output"],
 ] as const;
 
-for (const [item, worst] of CASES) {
-  const query = new URLSearchParams({ item, worst });
+const both = new Set(catalogOf("effect").map(({ name }) => name));
+const runs = CASES.flatMap(([item, worst]) =>
+  FRAMEWORKS.filter((each) => each === "react" || both.has(item)).map(
+    (framework) => ({ item, worst, framework }),
+  ),
+);
+for (const { item, worst, framework } of runs) {
+  const query = new URLSearchParams({ item, worst, framework });
   await page.goto(`http://localhost:5293/?${query}`);
   await page.waitForSelector("#root > *");
   await page.waitForTimeout(500);
@@ -46,19 +53,23 @@ for (const [item, worst] of CASES) {
     const frame = () => new Promise<number>(requestAnimationFrame);
     const props = window.initialProps as { now?: number };
 
-    // New lists each time, as a live screen gets them, so nothing is reused.
-    const fresh = () =>
+    // Lists with something new in them each time, as a live screen gets them.
+    const fresh = (turn: number) =>
       Object.fromEntries(
-        Object.entries(window.initialProps as object).map(([key, value]) => [
-          key,
-          Array.isArray(value) ? [...value] : value,
-        ]),
+        Object.entries(window.initialProps as object).map(([key, value]) => {
+          if (!Array.isArray(value)) return [key, value];
+          const [first, ...rest] = value as object[];
+          const more = "id" in first! ? { id: `new-${turn}` } : {};
+          return [key, [{ ...first, ...more }, ...rest]];
+        }),
       );
 
     const updates: number[] = [];
     for (let index = 0; index < 40; index++) {
       const from = performance.now();
-      window.redraw({ ...fresh(), now: (props.now ?? 0) + index * 500 });
+      window.redraw({ ...fresh(index), now: (props.now ?? 0) + index * 500 });
+      // Effect draws in a microtask.
+      await Promise.resolve();
       void document.body.offsetHeight;
       updates.push(performance.now() - from);
       await frame();
@@ -95,7 +106,7 @@ for (const [item, worst] of CASES) {
   const ms = (value: number | null) =>
     value === null ? "none" : `${value.toFixed(1)} ms`;
   console.log(
-    `${item}, ${worst}: ${result.elements} elements, update ${ms(result.updateMedian)} (worst ${ms(result.updateWorst)}), scroll frame ${ms(result.frameMedian)} (95th ${ms(result.frame95)})`,
+    `${item} (${framework}), ${worst}: ${result.elements} elements, update ${ms(result.updateMedian)} (worst ${ms(result.updateWorst)}), scroll frame ${ms(result.frameMedian)} (95th ${ms(result.frame95)})`,
   );
 }
 await browser.close();
