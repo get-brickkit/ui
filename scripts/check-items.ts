@@ -296,7 +296,9 @@ for (const scenario of scenarios) {
     } catch (error) {
       const lines = (error as Error).message.split("\n");
       const what = lines.find((line) => line.includes("waiting for")) ?? "";
-      const last = await page.evaluate("window.last.join(', ')");
+      const last = await page
+        .evaluate("window.last.join(', ')")
+        .catch(() => "the page went away");
       problems.push(`${where}: ${lines[0]} ${what.trim()}\n  after ${last}`);
     }
     await page.close();

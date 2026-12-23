@@ -46,11 +46,6 @@ function Root() {
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <script dangerouslySetInnerHTML={{ __html: choiceScript }} />
         <script dangerouslySetInnerHTML={{ __html: macScript }} />
-        {/*
-         * Our own Umami counts page views, without cookies, and only on the
-         * real site. Not in `head()`: the router would start it again on every
-         * page, and each start counts.
-         */}
         <script
           defer
           src="https://unami.rega.run/script.js"
