@@ -40,6 +40,12 @@ export type RequestLogLine = {
 /** From a moment up to, and without, another one. Epoch milliseconds. */
 export type TimeWindow = { from: number; to: number };
 
+/** A window somebody chose in a chart. */
+export type ChosenWindow = TimeWindow & {
+  /** What the chart showed then. `chartRange` keeps it there until the window is cleared. */
+  within?: TimeWindow;
+};
+
 // Outcome
 
 export type Outcome = "ok" | "client" | "server" | "running";
@@ -90,7 +96,7 @@ export type RequestFilters = {
   outcome: readonly string[];
   service: readonly string[];
   method: readonly string[];
-  window: TimeWindow | null;
+  window: ChosenWindow | null;
 };
 
 export const NO_FILTERS: RequestFilters = {
@@ -264,6 +270,24 @@ export function lastBuckets(
   return { from: to - bucketMs * count, to };
 }
 
+/**
+ * What a chart of `count` buckets shows. It moves on with `now`, and holds
+ * still while a window is chosen, so the window cannot slide out of it.
+ */
+export function chartRange(
+  now: number,
+  bucketMs: number,
+  count: number,
+  window: ChosenWindow | null = null,
+): TimeWindow {
+  const live = lastBuckets(now, bucketMs, count);
+  if (window === null) return live;
+  if (window.within) return window.within;
+  // It came from somewhere else, like an address, so the chart ends with it.
+  const to = Math.min(live.to, Math.ceil(window.to / bucketMs) * bucketMs);
+  return { from: to - bucketMs * count, to };
+}
+
 /** Counts requests by time. `gaps` are the times that nobody recorded. */
 export function bucketRequests(
   requests: readonly ApiRequest[],
@@ -340,10 +364,14 @@ export function windowOf(
   bucketMs: number,
   start: number,
   end: number,
-): TimeWindow | null {
+): ChosenWindow | null {
   if (end <= start || (start <= 0 && end >= buckets.length)) return null;
   const from = buckets[0]!.at;
-  return { from: from + start * bucketMs, to: from + end * bucketMs };
+  return {
+    from: from + start * bucketMs,
+    to: from + end * bucketMs,
+    within: { from, to: from + buckets.length * bucketMs },
+  };
 }
 
 /** `12 minutes`, for a length of time that is a round number of something. */

@@ -19,7 +19,7 @@ import {
   windowIndexes,
   windowOf,
   type Outcome,
-  type TimeWindow,
+  type ChosenWindow,
   type TrafficBucket,
 } from "../core/requests";
 import { cx, panelHead } from "../core/styles";
@@ -33,10 +33,10 @@ export type TrafficChartProps = {
   buckets: readonly TrafficBucket[];
   /** How long one bucket is, in milliseconds. */
   bucketMs: number;
-  /** The chosen window, or null for all of the time. */
-  window?: TimeWindow | null | undefined;
+  /** The chosen window, or null for all of the time. Get the buckets for `chartRange`, and the chart holds still while there is one. */
+  window?: ChosenWindow | null | undefined;
   /** Runs while somebody chooses a window, and with null when they clear it. Without it the chart only shows. */
-  onWindowChange?: ((window: TimeWindow | null) => void) | undefined;
+  onWindowChange?: ((window: ChosenWindow | null) => void) | undefined;
   /** The last bucket is still filling, so the axis ends with "now". */
   live?: boolean | undefined;
   /** The heading. */
@@ -73,12 +73,14 @@ const texture = {
 } as CSSProperties;
 const { backgroundColor: _, ...hatched } = fillStyle("hatched");
 
+/** From this many buckets on, there is no room between the bars. */
+const DENSE = 96;
 /** How far a press moves before it is a drag, in buckets. */
 const DRAG = 0.6;
 
 /** Requests over time by outcome, and the window of time to look at. */
 export function TrafficChart({
-  buckets,
+  buckets: latest,
   bucketMs,
   window = null,
   onWindowChange,
@@ -93,20 +95,28 @@ export function TrafficChart({
   const inBrowser = useInBrowser();
   const plot = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<number | null>(null);
+  // The buckets that were there when the press began. They stay until it ends.
+  const [pressed, setPressed] = useState<typeof latest | null>(null);
+  if (pressed && (loading || error)) setPressed(null);
+  const buckets = pressed ?? latest;
   // Where the drag holds on, and the window to go back to if it is cancelled.
   const drag = useRef<{
     from: number;
     grabbed: boolean;
     moved: boolean;
-    before: TimeWindow | null;
+    before: ChosenWindow | null;
   } | null>(null);
 
   const count = buckets.length;
   const axisMs = count * bucketMs;
+  const first = buckets[0]?.at ?? 0;
   const [start, end] = windowIndexes(buckets, bucketMs, window);
   const inside = buckets.slice(start, end);
-  const total = inside.reduce((sum, each) => sum + bucketTotal(each), 0);
+  const sum = inside.reduce((so, each) => so + bucketTotal(each), 0);
   const missing = inside.filter((each) => each.missing).length;
+  const outside = window !== null && start === end;
+  const cut =
+    window !== null && (window.from < first || window.to > first + axisMs);
   const top = scaleTop(buckets);
   const time = (at: number) => (inBrowser ? formatMoment(at, axisMs) : "");
 
@@ -133,6 +143,7 @@ export function TrafficChart({
       moved: false,
       before: window,
     };
+    setPressed(latest);
     event.currentTarget.setPointerCapture(event.pointerId);
   };
   const move = (event: PointerEvent) => {
@@ -159,6 +170,7 @@ export function TrafficChart({
   const release = (event: PointerEvent) => {
     const held = drag.current;
     drag.current = null;
+    setPressed(null);
     if (event.pointerType === "mouse" || count === 0) return;
     // A tap reads out a bucket, and a second one puts it away.
     const tapped = Math.min(count - 1, Math.floor(positionOf(event)));
@@ -170,6 +182,7 @@ export function TrafficChart({
     // The finger went on to scroll the page.
     const held = drag.current;
     drag.current = null;
+    setPressed(null);
     setActive(null);
     if (held?.moved) onWindowChange?.(held.before);
   };
@@ -190,7 +203,7 @@ export function TrafficChart({
     else if (by[event.key] === undefined) return;
     else if (edge === "start") {
       const next = Math.max(0, Math.min(end - 1, start + by[event.key]!));
-      choose(next, end);
+      choose(next, Math.max(end, next + 1));
       setActive(next);
     } else {
       const next = Math.max(start + 1, Math.min(count, end + by[event.key]!));
@@ -253,7 +266,7 @@ export function TrafficChart({
             <span className={trafficClass.totalLoading} />
           </div>
           <div className={cx(trafficClass.plot, "cursor-default")}>
-            <span className={cx(trafficClass.totalLoading, "size-full")} />
+            <span className={trafficClass.plotLoading} />
           </div>
           <div className={trafficClass.axis} />
         </div>
@@ -261,7 +274,10 @@ export function TrafficChart({
     );
   }
 
-  const shown = active === null ? undefined : buckets[active];
+  // While somebody draws a window, its own times matter and not one bucket.
+  const shown =
+    active === null || (pressed && window) ? undefined : buckets[active];
+  const total = outside ? "–" : formatCount(sum);
   const thumb = (edge: "start" | "end") => {
     const at = edge === "start" ? start : end;
     const bucket = buckets[edge === "start" ? start : end - 1];
@@ -281,7 +297,7 @@ export function TrafficChart({
             : "Outside of the chart"
         }
         data-edge={edge}
-        data-idle={window === null || undefined}
+        data-idle={window === null || outside || undefined}
         className={trafficClass.thumb}
         style={{ left: `${(at / count) * 100}%` }}
         onKeyDown={steer(edge)}
@@ -297,10 +313,20 @@ export function TrafficChart({
   return (
     <section {...root}>
       {head}
-      <p className={trafficClass.total}>
-        {formatCount(total)}{" "}
+      <p
+        className={trafficClass.total}
+        // A long number gets smaller, so it stays on one line.
+        style={{ "--length": total.length } as CSSProperties}
+      >
+        {total}{" "}
         <span className={trafficClass.caption}>
-          {window ? "in this window" : `in ${spanText(axisMs)}`}
+          {outside
+            ? "this window is not on the chart"
+            : cut
+              ? "in the part of this window that is on the chart"
+              : window
+                ? "in this window"
+                : `in ${spanText(axisMs)}`}
           {missing > 0
             ? `, with ${spanText(missing * bucketMs)} not fully recorded`
             : ""}
@@ -317,28 +343,33 @@ export function TrafficChart({
           event.pointerType === "mouse" && !drag.current && setActive(null)
         }
       >
-        {buckets.map((bucket, index) => (
-          <div
-            key={bucket.at}
-            aria-hidden="true"
-            className={trafficClass.column}
-            data-active={index === active || undefined}
-            data-out={index < start || index >= end || undefined}
-          >
-            {bucket.missing ? (
-              <i className={trafficClass.noData} style={hatched} />
-            ) : null}
-            {STACK.map((outcome) =>
-              bucket[outcome] > 0 ? (
-                <i
-                  key={outcome}
-                  className={cx(trafficClass.bar, OUTCOME_BAR[outcome])}
-                  style={{ height: `${(bucket[outcome] / top) * 100}%` }}
-                />
-              ) : null,
-            )}
-          </div>
-        ))}
+        <div
+          className={trafficClass.bars}
+          data-dense={count > DENSE || undefined}
+        >
+          {buckets.map((bucket, index) => (
+            <div
+              key={bucket.at}
+              aria-hidden="true"
+              className={trafficClass.column}
+              data-active={index === active || undefined}
+              data-out={index < start || index >= end || undefined}
+            >
+              {bucket.missing ? (
+                <i className={trafficClass.noData} style={hatched} />
+              ) : null}
+              {STACK.map((outcome) =>
+                bucket[outcome] > 0 ? (
+                  <i
+                    key={outcome}
+                    className={cx(trafficClass.bar, OUTCOME_BAR[outcome])}
+                    style={{ height: `${(bucket[outcome] / top) * 100}%` }}
+                  />
+                ) : null,
+              )}
+            </div>
+          ))}
+        </div>
         {buckets.every((each) => !each.missing && bucketTotal(each) === 0) ? (
           <p className={trafficClass.empty}>No requests in this time</p>
         ) : null}
@@ -363,9 +394,10 @@ export function TrafficChart({
           {shown
             ? time(shown.at)
             : window
-              ? inBrowser && `${time(window.from)} to ${time(window.to)}`
+              ? inBrowser &&
+                `${time(window.from)} to ${time(window.to)}${live ? ", held" : ""}`
               : count > 0
-                ? time(buckets[0]!.at)
+                ? time(first)
                 : ""}
           {shown && window ? ` ${bucketText(shown)}` : ""}
         </span>
@@ -383,11 +415,7 @@ export function TrafficChart({
           <>
             {onWindowChange && count > 0 ? <span>Drag to zoom in</span> : null}
             <span>
-              {live
-                ? "now"
-                : count > 0
-                  ? time(buckets.at(-1)!.at + bucketMs)
-                  : ""}
+              {live && !pressed ? "now" : count > 0 ? time(first + axisMs) : ""}
             </span>
           </>
         )}

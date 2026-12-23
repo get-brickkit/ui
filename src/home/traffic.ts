@@ -29,7 +29,7 @@ export type Traffic = {
   nextAt: number;
   nextId: number;
   seed: number;
-  /** Oldest first, and never older than the chart. */
+  /** Oldest first: what the chart shows, and what it would show live. */
   requests: ApiRequest[];
 };
 
@@ -69,8 +69,13 @@ const ERRORS = {
       "    at async handle (src/server.ts:64:20)",
     ].join("\n"),
   },
-  missing: { message: "No such order" },
-  invalid: { message: "quantity must be at least 1" },
+};
+/** What a client did wrong, by service. */
+const REFUSALS: Record<string, string> = {
+  orders: "No such order",
+  catalog: "No such product",
+  cart: "quantity must be at least 1",
+  auth: "email is not an address",
 };
 
 /** The request that comes next. `chance` gives a number from 0 up to 1. */
@@ -102,11 +107,9 @@ function make(
     ? ERRORS.payment
     : status === 500
       ? ERRORS.database
-      : status === 404
-        ? ERRORS.missing
-        : status === 400
-          ? ERRORS.invalid
-          : undefined;
+      : status >= 400
+        ? { message: REFUSALS[service]! }
+        : undefined;
   return {
     id: `req_${id}`,
     startedAt,
@@ -128,8 +131,15 @@ function make(
 const rangeOf = (now: number): TimeWindow =>
   lastBuckets(now, BUCKET_MS, BUCKETS);
 
-/** The same traffic, some time later. Nothing changes until something happens. */
-export function advance(traffic: Traffic, now: number): Traffic {
+/**
+ * The same traffic, some time later. Nothing changes until something happens.
+ * `held` is the time a chart holds on to while a window is chosen.
+ */
+export function advance(
+  traffic: Traffic,
+  now: number,
+  held?: TimeWindow,
+): Traffic {
   const { from } = rangeOf(now);
   const moved = from !== rangeOf(traffic.now).from;
   if (now < traffic.nextAt && !moved) return traffic;
@@ -138,7 +148,10 @@ export function advance(traffic: Traffic, now: number): Traffic {
     seed = (seed * 16807) % 2147483647;
     return seed / 2147483647;
   };
-  const requests = traffic.requests.filter((each) => each.startedAt >= from);
+  const requests = traffic.requests.filter(
+    ({ startedAt: at }) =>
+      at >= from || (held && at >= held.from && at < held.to),
+  );
   // After a long pause, only what the chart can still show.
   let at = Math.max(traffic.nextAt, from);
   for (; at <= now; at += 1100 + chance() * 1900) {

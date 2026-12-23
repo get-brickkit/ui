@@ -8,15 +8,18 @@ export const trafficClass = {
   legendItem: "inline-flex items-center gap-1.5",
   swatch: "size-2 shrink-0",
   total:
-    "flex items-end gap-3.5 pt-4 pb-1 text-[clamp(5rem,18cqw,9.5rem)] leading-[0.85] font-medium tracking-[-0.05em] tabular-nums",
+    "flex flex-wrap items-end gap-x-3.5 gap-y-2 pt-4 pb-1 text-[min(clamp(5rem,18cqw,9.5rem),88cqw/var(--length,3)/0.6)] leading-[0.85] font-medium tracking-[-0.05em] tabular-nums",
   caption:
     "pb-1 text-sm leading-tight font-normal tracking-normal text-pretty text-muted-foreground",
   totalLoading: cx(skeletonClass, "h-[0.85em] w-[2em]"),
+  plotLoading: cx(skeletonClass, "absolute inset-0"),
   /**
    * The browser keeps what goes up and down, to scroll the page, and the chart
    * gets what goes sideways.
    */
-  plot: "group relative mt-4.5 flex min-h-45 flex-1 cursor-crosshair touch-pan-y items-end gap-0.5 select-none @md:gap-[3px]",
+  plot: "relative mt-4.5 min-h-45 flex-1 cursor-crosshair touch-pan-y select-none",
+  /** Out of the flow, so the bars have a height to be a share of. */
+  bars: "absolute inset-0 flex gap-0.5 data-dense:gap-0 @md:gap-[3px]",
   column:
     "flex h-full min-w-0 flex-1 flex-col justify-end gap-px data-active:bg-muted data-out:*:opacity-25",
   bar: "min-h-0.5 shrink-0 transition-[height,opacity] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",

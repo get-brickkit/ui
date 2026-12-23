@@ -2,13 +2,13 @@ import { Pause, Play } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   bucketRequests,
+  chartRange,
   clearFilters,
   errorRate,
   filterGroups,
   filterRequests,
   hasFilters,
   historyOf,
-  lastBuckets,
   medianDuration,
   NO_FILTERS,
   slowDuration,
@@ -68,23 +68,30 @@ export function Wall({
     setTraffic(advance(moved, now));
     setSelected(moved.requests.find((each) => each.id === firstFailure.id)!);
   }, []);
+  const held = filters.window?.within;
   useEffect(() => {
     if (!running) return;
     const timer = setInterval(
-      () => setTraffic((was) => advance(was, Date.now())),
+      () => setTraffic((was) => advance(was, Date.now(), held)),
       SECOND / 2,
     );
     return () => clearInterval(timer);
-  }, [running]);
+  }, [running, held]);
 
-  const { now, requests } = traffic;
+  const { now } = traffic;
   const view = useMemo(() => {
-    const range = lastBuckets(now, BUCKET_MS, BUCKETS);
+    const range = chartRange(now, BUCKET_MS, BUCKETS, filters.window);
+    // More of them arrive while the chart holds still.
+    const requests = filterRequests(traffic.requests, {
+      ...NO_FILTERS,
+      window: range,
+    });
     const shown = filterRequests(requests, filters);
     const over = (total: typeof errorRate) =>
       historyOf(shown, range, POINTS, total);
     return {
       shown,
+      total: requests.length,
       buckets: bucketRequests(
         filterRequests(requests, filters, "window"),
         range,
@@ -95,7 +102,7 @@ export function Wall({
       median: { value: medianDuration(shown), history: over(medianDuration) },
       slow: { value: slowDuration(shown), history: over(slowDuration) },
     };
-  }, [now, requests, filters]);
+  }, [now, traffic.requests, filters]);
   const { spans, logs } = useMemo(
     () => ({ spans: spansOf(selected), logs: logsOf(selected) }),
     [selected],
@@ -137,12 +144,14 @@ export function Wall({
       <div data-cell="log">
         <RequestLog
           requests={view.shown}
-          total={requests.length}
+          total={view.total}
           sort={sort}
           onSortChange={setSort}
           selectedId={selected.id}
           onSelect={(id) =>
-            setSelected(requests.find((each) => each.id === id) ?? selected)
+            setSelected(
+              traffic.requests.find((each) => each.id === id) ?? selected,
+            )
           }
           resetKey={filters}
           onClearFilters={

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   bucketRequests,
   bucketText,
+  chartRange,
   clearFilters,
   errorRate,
   filterGroups,
@@ -172,11 +173,34 @@ describe("buckets", () => {
     ]);
   });
 
+  it("holds a range still while a window is chosen, however long", () => {
+    const live = chartRange(4500, 1000, 5);
+    expect(live).toEqual({ from: 0, to: 5000 });
+    const window = windowOf(bucketRequests([], live, 1000), 1000, 0, 2);
+    for (let now = 4500; now < 4500 + 3_600_000; now += 7919) {
+      expect(chartRange(now, 1000, 5, window)).toEqual(live);
+    }
+    expect(chartRange(3_600_000, 1000, 5)).toEqual({
+      from: 3_596_000,
+      to: 3_601_000,
+    });
+  });
+
+  it("ends with a window that came from somewhere else, and not after now", () => {
+    const range = (from: number, to: number) =>
+      chartRange(100_500, 1000, 5, { from, to });
+    expect(range(20_000, 22_400)).toEqual({ from: 18_000, to: 23_000 });
+    expect(range(99_000, 200_000)).toEqual({ from: 96_000, to: 101_000 });
+  });
+
   it("turns a window into indexes and back", () => {
     const buckets = bucketRequests([], { from: 0, to: 5000 }, 1000);
     const window = { from: 1000, to: 3000 };
     expect(windowIndexes(buckets, 1000, window)).toEqual([1, 3]);
-    expect(windowOf(buckets, 1000, 1, 3)).toEqual(window);
+    expect(windowOf(buckets, 1000, 1, 3)).toEqual({
+      ...window,
+      within: { from: 0, to: 5000 },
+    });
     expect(windowIndexes(buckets, 1000, null)).toEqual([0, 5]);
     expect(windowOf(buckets, 1000, 0, 5)).toBeNull();
     // It has moved out of the chart.
