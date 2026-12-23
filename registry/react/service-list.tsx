@@ -147,7 +147,13 @@ export function ServiceList({
                   state={stateAt(service, now)}
                   open={isOpen}
                   canOpen={onOpenChange !== undefined}
-                  day={reading?.id === service.id ? reading.day : null}
+                  day={
+                    // Fewer days can come in while one is read.
+                    reading?.id === service.id &&
+                    reading.day < service.days.length
+                      ? reading.day
+                      : null
+                  }
                   onRead={setReading}
                   onPress={() => onOpenChange?.(isOpen ? null : service.id)}
                 />

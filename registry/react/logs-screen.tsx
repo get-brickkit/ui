@@ -207,7 +207,9 @@ export function LogsScreen({
                   setService(ALL);
                   setWindow(null);
                 }
-              : undefined
+              : lines.length > 0 && hidden.length > 0
+                ? () => setHidden([])
+                : undefined
           }
           className={BARE}
         />

@@ -222,6 +222,20 @@ export const LOG_SCENARIOS: Scenario[] = [
     },
   },
   {
+    name: "lines whose levels are all hidden can be brought back",
+    at: item("logs-kit", "paused"),
+    async run({ page, expect }) {
+      const { level, rows, stream } = parts(page);
+      for (const name of ["Error", "Warning", "Info"])
+        await level(name).click();
+      await settle(page);
+      expect((await rows.count()) === 0, "lines are left");
+      await stream.getByRole("button", { name: "Clear the search" }).click();
+      await settle(page);
+      expect((await rows.count()) > 0, "the lines did not come back");
+    },
+  },
+  {
     name: "a stream holds still under the pointer, and says what is new",
     at: item("log-stream", "live"),
     async run({ page, expect }) {

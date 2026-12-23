@@ -458,7 +458,11 @@ export const ServiceList = ServiceListDef.make({
                           service,
                           stateAt(service, now),
                           isOpen,
-                          reading?.id === service.id ? reading.day : null,
+                          // Fewer days can come in while one is read.
+                          reading?.id === service.id &&
+                            reading.day < service.days.length
+                            ? reading.day
+                            : null,
                         ),
                         isOpen
                           ? h.div
