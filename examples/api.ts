@@ -52,7 +52,14 @@ export const CREATED: ApiResponse = {
 
 export const OPENAPI = `import openapi from "./openapi.json";`;
 export const MAKES = {
-  groups: { make: () => "readEndpoints(openapi)" },
+  groups: {
+    make: (groups: ApiGroup[]) =>
+      groups === GROUPS
+        ? "readEndpoints(openapi)"
+        : groups.length === 0
+          ? "readEndpoints({})"
+          : JSON.stringify(groups),
+  },
   operation: {
     make: ({ id }: ApiOperation) => `readOperation(openapi, "${id}")!`,
   },

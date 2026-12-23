@@ -45,7 +45,9 @@ export function schemaFacts(schema: ApiSchema): string[] {
     choices && choices.length > 4
       ? `one of ${choices.map(choiceText).join(", ")}`
       : null,
-    initial === undefined ? null : `${choiceText(initial)} by default`,
+    initial === undefined || schema.secret
+      ? null
+      : `${choiceText(initial)} by default`,
     example === undefined || typeof example === "object" || schema.secret
       ? null
       : `for example ${choiceText(example)}`,

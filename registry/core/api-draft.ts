@@ -534,10 +534,11 @@ export function readDraft(
   if (!body || body.format === "none") return { call, errors };
   let value: JsonValue | undefined;
   if (draft.json === null) {
+    const before = errors.size;
     value = read(body.schema, draft.body, ["body"], errors);
     if (!body.required && isRecord(value) && Object.keys(value).length === 0) {
       // Nothing filled in, and nothing wrong either.
-      if (errors.size === 0) value = undefined;
+      if (errors.size === before) value = undefined;
     }
   } else if (body.format === "text") {
     value = draft.json === "" ? undefined : draft.json;
@@ -562,8 +563,10 @@ export function writeByHand(
   operation: ApiOperation,
   draft: RequestDraft,
 ): RequestDraft {
-  const { body = {} } = readDraft(operation, draft).call;
-  return { ...draft, json: JSON.stringify(body, null, 2) };
+  const { body } = readDraft(operation, draft).call;
+  // A body that is left out stays left out.
+  const json = body === undefined ? "" : JSON.stringify(body, null, 2);
+  return { ...draft, json };
 }
 
 /** Puts what was written by hand into the form, or says why it cannot. */

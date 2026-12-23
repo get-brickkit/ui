@@ -43,6 +43,16 @@ const attribute = (name: string, value: unknown) =>
       ? `${name}="${value}"`
       : `${name}={${literal(value)}}`;
 
+/** Not every state needs every import, and an unused one stops a build. */
+function isUsed(line: string, code: string): boolean {
+  const names = /^import (?:type )?(?:\{([^}]*)\}|(\w+)) from/.exec(line);
+  if (!names) return true;
+  return (names[1] ?? names[2]!)
+    .split(",")
+    .map((name) => name.trim().split(" as ").at(-1)!.replace("type ", ""))
+    .some((name) => new RegExp(`\\b${name}\\b`).test(code));
+}
+
 function sampleOf(
   code: ExampleCode,
   props: object,
@@ -83,7 +93,8 @@ function sampleOf(
   const body = react
     ? `export function Example() { ${code.body(written)} }`
     : code.body(written);
-  return `${[first, ...types].join("\n")}
+  const rest = `${constants.join("\n")}\n${body}`;
+  return `${[...first.split("\n").filter((line) => isUsed(line, rest)), ...types].join("\n")}
 
 ${constants.join("\n")}
 
