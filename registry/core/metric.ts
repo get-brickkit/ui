@@ -73,6 +73,16 @@ export function historyPieces(
   });
 }
 
+/** The history in words, or null when there is none to speak of. */
+export function historyText(
+  history: ReadonlyArray<number | null>,
+  unit: MetricUnit,
+): string | null {
+  const known = history.filter((each) => each !== null);
+  if (known.length < 2) return null;
+  return `Before that it was between ${formatMetric(Math.min(...known), unit)} and ${formatMetric(Math.max(...known), unit)}.`;
+}
+
 export type MetricTone = "neutral" | "bad";
 
 export const metricClass = {

@@ -2,6 +2,7 @@ import { fillStyle } from "@/lib/dither";
 import {
   formatMetric,
   historyPieces,
+  historyText,
   metricClass,
   PLOT,
   type MetricTone,
@@ -56,7 +57,7 @@ export function MetricCard({
   onRetry,
   className,
 }: MetricCardProps) {
-  const known = history.filter((each) => each !== null);
+  const before = historyText(history, unit);
   return (
     <section
       className={cx(metricClass.root, className)}
@@ -114,13 +115,7 @@ export function MetricCard({
               formatMetric(value, unit)
             )}
           </p>
-          {known.length > 1 ? (
-            <p className="sr-only">
-              Before that it was between{" "}
-              {formatMetric(Math.min(...known), unit)} and{" "}
-              {formatMetric(Math.max(...known), unit)}.
-            </p>
-          ) : null}
+          {before ? <p className="sr-only">{before}</p> : null}
         </>
       )}
     </section>

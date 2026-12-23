@@ -1,0 +1,15 @@
+@theme inline {
+  --color-dither-blue: var(--dither-color-blue);
+  --color-dither-purple: var(--dither-color-purple);
+}
+
+:root {
+  --dither-cell: 3px;
+  --dither-color-blue: oklch(0.56 0.18 248);
+  --dither-color-purple: oklch(0.53 0.22 302);
+}
+
+.dark {
+  --dither-color-blue: oklch(0.72 0.14 240);
+  --dither-color-purple: oklch(0.7 0.18 304);
+}

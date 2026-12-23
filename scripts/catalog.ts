@@ -1,12 +1,17 @@
 /*
- * Everything the registry serves. An item with a `group` also has a page, a
- * card in the gallery and a place in the sidebar, in the order of this file.
- * Its npm packages and the items it needs are read from its imports.
+ * Everything the registry serves, for React and for Effect. An item with a
+ * `group` also has a page, a card in the gallery and a place in the sidebar, in
+ * the order of this file. Its npm packages and the items it needs are read from
+ * its imports.
  */
 
 /** Groups in the order the sidebar and the gallery show them. */
 export const GROUPS = { requests: "Requests" } as const;
 export type Group = keyof typeof GROUPS;
+
+/** Every item has a version for each, in a catalog of its own. */
+export const FRAMEWORKS = ["react", "effect"] as const;
+export type Framework = (typeof FRAMEWORKS)[number];
 
 export type CatalogItem = {
   name: string;
@@ -19,8 +24,11 @@ export type CatalogItem = {
   /** One sentence. The page, the gallery, search and llms.txt use it. */
   description: string;
   group?: Group;
-  /** `core/x.ts` is in registry/core, and the rest is in registry/react. */
-  files: string[];
+  /** Its files in registry/core, for both frameworks. */
+  core?: string[];
+  /** Its files in registry/react and registry/effect. Without the list, the item is not in that catalog. */
+  react?: string[];
+  effect?: string[];
 };
 
 export const CATALOG: CatalogItem[] = [
@@ -31,7 +39,8 @@ export const CATALOG: CatalogItem[] = [
     title: "Traffic chart",
     description:
       "Requests over time by outcome, where dragging across the bars chooses a window of time.",
-    files: ["traffic-chart.tsx", "core/traffic.ts", "core/traffic-styles.ts"],
+    core: ["traffic.ts", "traffic-styles.ts"],
+    react: ["traffic-chart.tsx"],
   },
   {
     name: "request-log",
@@ -40,11 +49,8 @@ export const CATALOG: CatalogItem[] = [
     title: "Request log",
     description:
       "A live list of requests that holds still while you are in it, and stays smooth with ten thousand rows.",
-    files: [
-      "request-log.tsx",
-      "core/request-log.ts",
-      "core/request-log-styles.ts",
-    ],
+    core: ["request-log.ts", "request-log-styles.ts"],
+    react: ["request-log.tsx"],
   },
   {
     name: "filter-panel",
@@ -53,7 +59,8 @@ export const CATALOG: CatalogItem[] = [
     title: "Filter panel",
     description:
       "A search and lists of options, each with the number of requests you would get by choosing it.",
-    files: ["filter-panel.tsx", "core/filter-styles.ts"],
+    core: ["filter-styles.ts"],
+    react: ["filter-panel.tsx"],
   },
   {
     name: "trace-waterfall",
@@ -62,7 +69,8 @@ export const CATALOG: CatalogItem[] = [
     title: "Trace waterfall",
     description:
       "The spans of one request on one time axis, nested, with where each one worked and where it waited.",
-    files: ["trace-waterfall.tsx", "core/waterfall-styles.ts"],
+    core: ["waterfall-styles.ts"],
+    react: ["trace-waterfall.tsx"],
   },
   {
     name: "request-details",
@@ -71,7 +79,8 @@ export const CATALOG: CatalogItem[] = [
     title: "Request details",
     description:
       "The facts, the error with its stack and the log lines of one request, ready to copy.",
-    files: ["request-details.tsx", "core/details-styles.ts"],
+    core: ["details-styles.ts"],
+    react: ["request-details.tsx"],
   },
   {
     name: "metric-card",
@@ -79,7 +88,9 @@ export const CATALOG: CatalogItem[] = [
     group: "requests",
     title: "Metric card",
     description: "One number with its label and a small history.",
-    files: ["metric-card.tsx", "core/metric.ts"],
+    core: ["metric.ts"],
+    react: ["metric-card.tsx"],
+    effect: ["metric-card.ts"],
   },
   {
     name: "agent-run-screen",
@@ -87,7 +98,8 @@ export const CATALOG: CatalogItem[] = [
     title: "Agent run screen",
     description:
       "The whole screen for one run: its status and connection, pending approvals, the timeline, and the step you select.",
-    files: ["agent-run-screen.tsx", "core/screen-styles.ts"],
+    core: ["screen-styles.ts"],
+    react: ["agent-run-screen.tsx"],
   },
   {
     name: "approval-card",
@@ -95,7 +107,8 @@ export const CATALOG: CatalogItem[] = [
     title: "Approval card",
     description:
       "A tool call that waits for a person: what it will do, its arguments, its risk, and how long is left to decide.",
-    files: ["approval-card.tsx", "core/approval-styles.ts"],
+    core: ["approval-styles.ts"],
+    react: ["approval-card.tsx"],
   },
   {
     name: "tool-call",
@@ -103,7 +116,8 @@ export const CATALOG: CatalogItem[] = [
     title: "Tool call",
     description:
       "One tool call in full: arguments while they are still being written, every attempt with its error, the output and the time it took.",
-    files: ["tool-call.tsx", "core/tool-call-styles.ts"],
+    core: ["tool-call-styles.ts"],
+    react: ["tool-call.tsx"],
   },
   {
     name: "run-timeline",
@@ -111,7 +125,8 @@ export const CATALOG: CatalogItem[] = [
     title: "Run timeline",
     description:
       "A run on one time axis, with nested tool calls, a bar for each retry, and approval time drawn apart from running time.",
-    files: ["run-timeline.tsx", "core/timeline.ts", "core/timeline-styles.ts"],
+    core: ["timeline.ts", "timeline-styles.ts"],
+    react: ["run-timeline.tsx"],
   },
   {
     name: "eval-table",
@@ -119,7 +134,8 @@ export const CATALOG: CatalogItem[] = [
     title: "Eval table",
     description:
       "Eval cases by run or model, with pass rates that count finished cases only, and regressions against a baseline.",
-    files: ["eval-table.tsx", "core/eval.ts", "core/eval-styles.ts"],
+    core: ["eval.ts", "eval-styles.ts"],
+    react: ["eval-table.tsx"],
   },
   {
     name: "mcp-inspector",
@@ -127,7 +143,8 @@ export const CATALOG: CatalogItem[] = [
     title: "MCP inspector",
     description:
       "MCP servers and their tools, with a form made from each tool's JSON Schema to call it and see what comes back.",
-    files: ["mcp-inspector.tsx", "core/mcp.ts", "core/mcp-styles.ts"],
+    core: ["mcp.ts", "mcp-styles.ts"],
+    react: ["mcp-inspector.tsx"],
   },
   {
     name: "agent-run",
@@ -135,14 +152,14 @@ export const CATALOG: CatalogItem[] = [
     title: "Agent run",
     description:
       "Follows one agent run over any transport, and ends in the same state after lost, repeated or reordered events and page refreshes.",
-    files: [
-      "use-agent-run.ts",
-      "core/run-events.ts",
-      "core/run-state.ts",
-      "core/run-controller.ts",
-      "core/approval.ts",
-      "core/tool-view.ts",
+    core: [
+      "run-events.ts",
+      "run-state.ts",
+      "run-controller.ts",
+      "approval.ts",
+      "tool-view.ts",
     ],
+    react: ["use-agent-run.ts"],
   },
 
   // Parts the items above are made of.
@@ -152,7 +169,8 @@ export const CATALOG: CatalogItem[] = [
     title: "Request data",
     description:
       "The shape of a request, a span and a log line, with the functions that filter, count and nest them.",
-    files: ["core/requests.ts", "core/spans.ts"],
+    core: ["requests.ts", "spans.ts"],
+    react: [],
   },
   {
     name: "brick-lib",
@@ -160,49 +178,55 @@ export const CATALOG: CatalogItem[] = [
     title: "Shared helpers",
     description:
       "Durations, partial JSON, the shared clock and the class names that every Brick UI item uses.",
-    files: [
-      "use-now.ts",
-      "core/format.ts",
-      "core/partial-json.ts",
-      "core/tone.ts",
-      "core/styles.ts",
-      "core/clock.ts",
-    ],
+    core: ["format.ts", "partial-json.ts", "tone.ts", "styles.ts", "clock.ts"],
+    react: ["use-now.ts"],
+    effect: ["now.ts", "icon.ts"],
+  },
+  {
+    name: "dither",
+    type: "registry:lib",
+    title: "Dither",
+    description:
+      "The textures of the charts and bars as CSS masks, after dithercn.",
+    core: ["dither.ts"],
+    effect: [],
   },
   {
     name: "button",
     type: "registry:ui",
     title: "Button",
     description: "A button with three looks and four sizes.",
-    files: ["button.tsx"],
+    react: ["button.tsx"],
+    effect: ["button.ts"],
   },
   {
     name: "status",
     type: "registry:ui",
     title: "Status",
     description: "A state in words with an icon.",
-    files: ["status.tsx"],
+    react: ["status.tsx"],
   },
   {
     name: "notice",
     type: "registry:ui",
     title: "Notice",
     description: "The empty, failed and loading states.",
-    files: ["notice.tsx"],
+    react: ["notice.tsx"],
+    effect: ["notice.ts"],
   },
   {
     name: "input",
     type: "registry:ui",
     title: "Input",
     description: "A text input and a textarea.",
-    files: ["input.tsx"],
+    react: ["input.tsx"],
   },
   {
     name: "choice",
     type: "registry:ui",
     title: "Choice",
     description: "A select, a segmented control and a checkbox.",
-    files: ["choice.tsx"],
+    react: ["choice.tsx"],
   },
   {
     name: "text-block",
@@ -210,18 +234,28 @@ export const CATALOG: CatalogItem[] = [
     title: "Text block",
     description:
       "Untrusted text and JSON arguments as plain text, with copy, for output of any length.",
-    files: ["text-block.tsx", "core/arguments.ts"],
+    core: ["arguments.ts"],
+    react: ["text-block.tsx"],
   },
 ];
 
 /**
- * The npm packages an item may import. UI SDK is a beta whose API can change
- * in any release, so it is exact. The install check runs against these.
+ * The npm packages an item may import. UI SDK is a beta and Effect UI is a
+ * preview, whose APIs can change in any release, so they are exact. The install
+ * check runs against these.
  */
-export const RANGES: Record<string, string> = {
-  "@ui-sdk/core": "0.1.0-beta.26",
-  "@ui-sdk/react": "0.1.0-beta.26",
-  "lucide-react": "^1.95.0",
+export const RANGES: Record<Framework, Record<string, string>> = {
+  react: {
+    "@ui-sdk/core": "0.1.0-beta.26",
+    "@ui-sdk/react": "0.1.0-beta.26",
+    "lucide-react": "^1.95.0",
+  },
+  effect: {
+    "@ui-sdk/core": "0.1.0-beta.26",
+    "@ui-sdk/web": "0.1.0-beta.26",
+    effect: "4.2.1",
+    lucide: "^1.95.0",
+  },
 };
 /** What an item may import from another registry, by the import and its address. */
 export const REGISTRIES: Record<string, string> = {
@@ -230,6 +264,7 @@ export const REGISTRIES: Record<string, string> = {
 /** What a package needs beside it. */
 export const PEERS: Record<string, string[]> = {
   "@ui-sdk/react": ["@ui-sdk/core"],
+  "@ui-sdk/web": ["@ui-sdk/core"],
 };
 
 /** Beside the shadcn tokens, for "done" and "waiting". The site has its own. */
@@ -241,5 +276,31 @@ export const STATUS_COLOURS = {
   dark: {
     "brick-good": "oklch(0.78 0.13 150)",
     "brick-waiting": "oklch(0.8 0.12 75)",
+  },
+};
+
+/**
+ * What `core/dither.ts` needs, under the names that dithercn gives them, so a
+ * project can have both.
+ */
+export const DITHER_TOKENS = {
+  cssVars: {
+    theme: {
+      "color-dither-blue": "var(--dither-color-blue)",
+      "color-dither-purple": "var(--dither-color-purple)",
+    },
+  },
+  css: {
+    "@layer base": {
+      ":root": {
+        "--dither-cell": "3px",
+        "--dither-color-blue": "oklch(0.56 0.18 248)",
+        "--dither-color-purple": "oklch(0.53 0.22 302)",
+      },
+      ".dark": {
+        "--dither-color-blue": "oklch(0.72 0.14 240)",
+        "--dither-color-purple": "oklch(0.7 0.18 304)",
+      },
+    },
   },
 };

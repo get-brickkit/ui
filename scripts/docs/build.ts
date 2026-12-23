@@ -11,8 +11,8 @@ import type {
   Heading,
   SearchEntry,
 } from "../../src/lib/docs-types";
-import { CATALOG, REGISTRIES, type CatalogItem } from "../catalog";
-import { buildItem, ROOT, withNeeds } from "../registry";
+import { REGISTRIES, type CatalogItem } from "../catalog";
+import { buildItem, catalogOf, ROOT, withNeeds } from "../registry";
 import { highlight, languageOf } from "./highlight";
 import { COMPONENTS_PATH, itemsByGroup, PAGES, type PageSource } from "./pages";
 import { propTypes, readProps } from "./props";
@@ -51,8 +51,7 @@ function itemPage(item: CatalogItem, text: string): string {
   const at = text.search(/^### /m);
   const usage = at < 0 ? text : text.slice(0, at);
   const rest = at < 0 ? "" : text.slice(at);
-  const files = item.files.filter((file) => !file.startsWith("core/"));
-  const types = files.flatMap((file) =>
+  const types = item.react!.flatMap((file) =>
     propTypes(`react/${file}`).map(
       (type) =>
         `### ${type.replace(/Props$/, "").replace(/^Use(\w+)Options$/, "use$1")}\n\n::props react/${file} ${type}`,
@@ -102,7 +101,7 @@ async function expand(line: string): Promise<Part[]> {
     }
     case "preview": {
       const { states } = await exampleOf(first);
-      const [code] = (await samplesOf(first)).values();
+      const [code] = (await samplesOf(first, "react")).values();
       return [
         {
           block: { type: "preview", item: first },
@@ -347,9 +346,10 @@ export async function buildDocs(): Promise<{
   const parsed = new Map<string, Parsed>();
   for (const source of PAGES) parsed.set(source.path, await parse(source));
   checkLinks(parsed);
-  const unused = readdirSync(join(CONTENT, "snippets")).filter(
-    (file) => !usedSnippets.has(file),
-  );
+  const unused = readdirSync(join(CONTENT, "snippets"), { recursive: true })
+    .map(String)
+    .filter((file) => file.includes(".") && !file.startsWith("effect/"))
+    .filter((file) => !usedSnippets.has(file));
   if (unused.length > 0) throw new Error(`No page shows ${unused.join(", ")}.`);
 
   const generated = new Map<string, string>();
@@ -367,10 +367,12 @@ export async function buildDocs(): Promise<{
       files: [],
     };
     if (source.item) {
-      for (const [id, code] of await samplesOf(source.item.name)) {
+      for (const [id, code] of await samplesOf(source.item.name, "react")) {
         samples[id] = sample("example.tsx", code);
       }
-      const built = withNeeds(source.item).map((item) => buildItem(item));
+      const built = withNeeds(source.item, "react").map((item) =>
+        buildItem(item, "react"),
+      );
       manual.npm.push(...new Set(built.flatMap((item) => item.dependencies)));
       const registries = Object.values(REGISTRIES);
       manual.registries.push(
@@ -426,8 +428,8 @@ export async function buildDocs(): Promise<{
 
   // The Manual tab loads this when it is opened.
   const files: Record<string, CodeSample> = {};
-  for (const item of CATALOG) {
-    for (const file of buildItem(item).files) {
+  for (const item of catalogOf("react")) {
+    for (const file of buildItem(item, "react").files) {
       const path = file.target.replace("@components/", "");
       files[path] = sample(`components/${path}`, file.content);
     }

@@ -1,0 +1,48 @@
+import { Effect, Exit, Scope } from "effect";
+import type { Component } from "effect/ui";
+import { BrowserHost, type Html } from "effect/ui/html";
+import type { ExampleCode, Mounted } from "../define";
+
+/**
+ * The Effect version of an example. Its states are those of the React one, so
+ * `View` takes the same props.
+ */
+export type EffectExample<Props> = {
+  /** Puts it in an element, until `unmount`. */
+  mount: (element: Element, props: Props) => Mounted<Props>;
+  code: ExampleCode;
+};
+
+let mounts = 0;
+
+export const defineEffectExample = <Name extends string, Props, Model, Msg>({
+  View,
+  code,
+}: {
+  View: Component.Component<
+    Name,
+    Props,
+    Model,
+    Msg,
+    never,
+    never,
+    Html.Elements
+  >;
+  code: ExampleCode;
+}): EffectExample<Props> => ({
+  code,
+  mount(element, props) {
+    const scope = Scope.makeUnsafe();
+    const root = Effect.runSync(
+      BrowserHost.mountEffect(View, Effect.succeed(props), element, {
+        // The page has a head of its own, and more than one example.
+        head: false,
+        key: String(mounts++),
+      }).pipe(Scope.provide(scope)),
+    );
+    return {
+      redraw: (next) => root.setProps(next),
+      unmount: () => void Effect.runFork(Scope.close(scope, Exit.void)),
+    };
+  },
+});

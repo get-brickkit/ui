@@ -33,7 +33,7 @@ Use the route and not the address, so `/api/orders/:id` and not `/api/orders/582
 
 This is a complete screen. It filters and counts in the browser, which is fine for some ten thousand requests.
 
-::code requests-screen.tsx
+::code react/requests-screen.tsx
 
 Keep the requests of the range that the chart holds on to, also when they are older than what you would show live. `filters.window.within` is that range.
 

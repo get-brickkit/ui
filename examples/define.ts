@@ -28,14 +28,27 @@ export type Example<Props> = {
   states: Array<ItemState<Props>>;
   /** Draws the item with the props of a state. */
   View: (props: Props) => ReactNode;
-  code: {
-    /** Import lines of the sample, for a project that has installed the item. */
-    imports: string;
-    /** Props that are data, by name: the type and the file it comes from. */
-    data: Record<string, readonly [type: string, from: string]>;
-    /** The component's body, given the props as JSX attributes. */
-    body: (attributes: string) => string;
-  };
+  code: ExampleCode;
+};
+
+/** The code under a preview, made from the props of the state. */
+export type ExampleCode = {
+  /** Import lines of the sample, for a project that has installed the item. */
+  imports: string;
+  /** Props that are data, by name: the type and the file it comes from. */
+  data: Record<string, readonly [type: string, from: string]>;
+  /**
+   * What comes after the data. In React, the component's body, given the props
+   * as JSX attributes. In Effect, the component, given them as the fields of
+   * an object.
+   */
+  body: (props: string) => string;
+};
+
+/** An example of the Effect version that is in the page. */
+export type Mounted<Props> = {
+  redraw: (props: Props) => void;
+  unmount: () => void;
 };
 
 export const defineExample = <Props>(example: Example<Props>) => example;

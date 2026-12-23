@@ -1,8 +1,9 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { format } from "oxfmt";
-import type { Example } from "../../examples/define";
-import type { CatalogItem } from "../catalog";
+import type { Example, ExampleCode } from "../../examples/define";
+import type { EffectExample } from "../../examples/effect/define";
+import type { CatalogItem, Framework } from "../catalog";
 import { ROOT } from "../registry";
 
 const fileOf = (item: string) => join(ROOT, "examples", `${item}.tsx`);
@@ -10,13 +11,17 @@ const fileOf = (item: string) => join(ROOT, "examples", `${item}.tsx`);
 /** True for a component, and false for a part that others are made of. */
 export const hasExample = ({ name }: CatalogItem) => existsSync(fileOf(name));
 
-export async function exampleOf(item: string): Promise<Example<unknown>> {
-  const file = fileOf(item);
+const load = async <T>(item: string, file: string): Promise<T> => {
   if (!existsSync(file)) {
-    throw new Error(`${item} has a page, so it needs examples/${item}.tsx.`);
+    throw new Error(`${item} needs ${file.slice(ROOT.length + 1)}.`);
   }
-  return ((await import(file)) as { default: Example<unknown> }).default;
-}
+  return ((await import(file)) as { default: T }).default;
+};
+export const exampleOf = (item: string) =>
+  load<Example<unknown>>(item, fileOf(item));
+
+/** What a file of code is called, for each framework. */
+export const SUFFIX: Record<Framework, string> = { react: "tsx", effect: "ts" };
 
 /** A value as TypeScript. Text of many lines is written as one line repeated. */
 function literal(value: unknown): string {
@@ -31,46 +36,72 @@ function literal(value: unknown): string {
   );
 }
 
-/** The code for every state of an item, ready to paste into a project. */
-export async function samplesOf(item: string): Promise<Map<string, string>> {
-  const { states, code } = await exampleOf(item);
-  const samples = new Map<string, string>();
-  for (const state of states) {
-    const imports = new Map<string, Set<string>>();
-    const constants: string[] = [];
-    const attributes: string[] = [];
-    for (const [name, value] of Object.entries(state.props as object)) {
-      if (value === undefined) continue;
-      const known = value === null ? undefined : code.data[name];
-      if (known) {
-        // `ToolCall as Call` for a type that has the name of the component.
-        const [type, from] = known;
-        const imported = type.replace("[]", "");
-        imports.set(from, (imports.get(from) ?? new Set()).add(imported));
-        constants.push(
-          `const ${name}: ${type.split(" as ").at(-1)} = ${literal(value)};`,
-        );
-        attributes.push(`${name}={${name}}`);
-      } else {
-        attributes.push(
-          value === true
-            ? name
-            : typeof value === "string" && !/["\\\n]/.test(value)
-              ? `${name}="${value}"`
-              : `${name}={${literal(value)}}`,
-        );
-      }
+const attribute = (name: string, value: unknown) =>
+  value === true
+    ? name
+    : typeof value === "string" && !/["\\\n]/.test(value)
+      ? `${name}="${value}"`
+      : `${name}={${literal(value)}}`;
+
+function sampleOf(
+  code: ExampleCode,
+  props: object,
+  framework: Framework,
+): string {
+  const imports = new Map<string, Set<string>>();
+  const constants: string[] = [];
+  const given: string[] = [];
+  const react = framework === "react";
+  for (const [name, value] of Object.entries(props)) {
+    if (value === undefined) continue;
+    const known = value === null ? undefined : code.data[name];
+    if (!known) {
+      given.push(react ? attribute(name, value) : `${name}: ${literal(value)}`);
+      continue;
     }
-    const types = [...imports].map(
-      ([from, names]) =>
-        `import type { ${[...names].join(", ")} } from "@/components/brick/${from}";`,
+    // `ToolCall as Call` for a type that has the name of the component.
+    const [type, from] = known;
+    const imported = type.replace("[]", "");
+    imports.set(from, (imports.get(from) ?? new Set()).add(imported));
+    constants.push(
+      `const ${name}: ${type.split(" as ").at(-1)} = ${literal(value)};`,
     );
-    const source = `${[code.imports, ...types].join("\n")}
+    given.push(react ? `${name}={${name}}` : name);
+  }
+  const types = [...imports].map(
+    ([from, names]) =>
+      `import type { ${[...names].join(", ")} } from "@/components/brick/${from}";`,
+  );
+  const body = react
+    ? `export function Example() { ${code.body(given.join(" "))} }`
+    : code.body(given.join(", "));
+  return `${[code.imports, ...types].join("\n")}
 
 ${constants.join("\n")}
 
-export function Example() { ${code.body(attributes.join(" "))} }`;
-    const done = await format("example.tsx", source, { printWidth: 76 });
+${body}`;
+}
+
+/** The code for every state of an item, ready to paste into a project. */
+export async function samplesOf(
+  item: string,
+  framework: Framework,
+): Promise<Map<string, string>> {
+  const { states, code } = await exampleOf(item);
+  const own =
+    framework === "react"
+      ? code
+      : (
+          await load<EffectExample<unknown>>(
+            item,
+            join(ROOT, "examples/effect", `${item}.ts`),
+          )
+        ).code;
+  const samples = new Map<string, string>();
+  for (const state of states) {
+    const file = `example.${SUFFIX[framework]}`;
+    const source = sampleOf(own, state.props as object, framework);
+    const done = await format(file, source, { printWidth: 76 });
     if (done.errors.length > 0) {
       throw new Error(`${item} ${state.id}: ${JSON.stringify(done.errors)}`);
     }
