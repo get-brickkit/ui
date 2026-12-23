@@ -35,6 +35,8 @@ Restart the client and ask it which items `@brick-effect` has.
 
 ::only react
 Say what the screen is for and where its data comes from. Name the component when you know it. For example: "Add @brick/request-log to the admin page, with the requests from `/admin/requests`."
+
+An agent has no terminal in which the CLI could ask it something. [Without a terminal](/docs/installation#without-a-terminal) says what to do then.
 ::end
 ::only effect
 Say what the screen is for and where its data comes from. Name the component when you know it. For example: "Add @brick-effect/request-log to the admin page, with the requests from `/admin/requests`."

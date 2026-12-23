@@ -69,7 +69,16 @@ An item adds files under `brick/`, its npm packages, and two colours to your sty
 ::only react
 Four items draw a texture: the traffic chart, the filter panel, the trace waterfall and the metric card. The texture comes from [dithercn](https://dithercn.dev), a dither engine under the [MIT license](https://github.com/opencoredev/dithercn/blob/main/LICENSE). The CLI gets it from its own registry, and adds `dither/` to your `lib` folder and variables that start with `--dither-` to your stylesheet.
 
-dithercn needs the `cn` function of shadcn, in `lib/utils.ts`. If you have changed that file, the CLI asks whether to replace it. Answer no, which is also the default. Without a terminal to ask in, the CLI stops there and adds nothing.
+dithercn needs the `cn` function of shadcn, in `lib/utils.ts`. The CLI asks whether to replace that file when it is not the one that shadcn writes today. That is so when you have changed it, and also in a project from an older shadcn. Answer no, which is also the default.
+
+### Without a terminal
+
+In CI, or when a coding agent runs the command, the CLI cannot ask about `lib/utils.ts`. It then adds the npm packages and no component, and still ends as if it had worked, also with `--yes`. Give it the answer in the command.
+
+```bash
+yes n | npx shadcn@latest add @brick/traffic-chart --yes
+```
+
 ::end
 ::only effect
 Four items draw a texture: the traffic chart, the filter panel, the trace waterfall and the metric card. The idea and the dots come from [dithercn](https://dithercn.dev), which is under the [MIT license](https://github.com/opencoredev/dithercn/blob/main/LICENSE). Its own engine needs React, so `brick/core/dither.ts` draws the few that the items use. The CLI also adds three variables that start with `--dither-` to your stylesheet.
@@ -81,15 +90,19 @@ If your project has a content security policy, read what [UI SDK needs from it](
 
 ## Update an item
 
-Your copy does not update by itself. Ask the CLI what changed since you copied it, and take the parts you want.
+Your copy does not update by itself. Ask the CLI what is different in the current version, one file at a time, and take the parts you want.
 
 ::only react
-::shadcn add @brick/request-log --diff
+::shadcn add @brick/request-log --diff brick/request-log.tsx
+
+Without the name of a file, `--diff` shows the first five files of the item, and the component is not one of them. To see which files are different, run the command with `--dry-run` in place of `--diff`.
 
 To take the new version as it is, run the command with `--overwrite`. That drops the changes you made to those files, and to `lib/utils.ts` if the item uses dithercn.
 ::end
 ::only effect
-::shadcn add @brick-effect/request-log --diff
+::shadcn add @brick-effect/request-log --diff brick/request-log.ts
+
+Without the name of a file, `--diff` shows the first five files of the item, and the component is not one of them. To see which files are different, run the command with `--dry-run` in place of `--diff`.
 
 To take the new version as it is, run the command with `--overwrite`. That drops the changes you made to those files.
 ::end
