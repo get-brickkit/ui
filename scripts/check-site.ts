@@ -82,7 +82,7 @@ async function open(
 const oneVersion = (page: Page) =>
   page.waitForFunction(
     () =>
-      document.querySelectorAll("article").length === 1 &&
+      document.querySelectorAll("article.docs-body").length === 1 &&
       document.querySelector("[aria-checked=true], .gallery") !== null,
   );
 
@@ -1018,7 +1018,7 @@ const coloursAt = (page: Page, places: Array<readonly [number, number]>) =>
         const context = new OffscreenCanvas(
           image.width,
           image.height,
-        ).getContext("2d")!;
+        ).getContext("2d", { willReadFrequently: true })!;
         context.drawImage(image, 0, 0);
         return all.map(([x, y]) =>
           context.getImageData(x, y, 1, 1).data.slice(0, 3).join(),
