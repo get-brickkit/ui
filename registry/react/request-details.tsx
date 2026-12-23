@@ -10,6 +10,7 @@ import {
   formatDate,
   formatElapsed,
   formatLatency,
+  keysOf,
   plural,
   revealHidden,
 } from "../core/format";
@@ -101,6 +102,8 @@ export function RequestDetails({
 
   const outcome = outcomeOf(request);
   const failed = outcome === "client" || outcome === "server";
+  const lines = logs.slice(0, limit);
+  const keys = keysOf(lines.map((line) => line.id));
   return (
     <section {...root}>
       <header className={panelHead.root}>
@@ -169,8 +172,12 @@ export function RequestDetails({
       </h3>
       {logs.length > 0 ? (
         <div role="list" aria-label="Logs">
-          {logs.slice(0, limit).map((line) => (
-            <div role="listitem" key={line.id} className={detailsClass.line}>
+          {lines.map((line, index) => (
+            <div
+              role="listitem"
+              key={keys[index]}
+              className={detailsClass.line}
+            >
               <span className={detailsClass.time}>
                 +{formatLatency(line.at - request.startedAt)}
               </span>

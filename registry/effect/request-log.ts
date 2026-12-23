@@ -8,6 +8,7 @@ import {
   formatDate,
   formatElapsed,
   formatLatency,
+  keysOf,
   revealHidden,
 } from "../core/format";
 import {
@@ -189,7 +190,7 @@ const row = <M>(
   const outcome = outcomeOf(request);
   const status = statusText(request);
   return h.div
-    .key(request.id)
+    .key(id)
     .id(id)
     .class(logClass.row)
     .style({ height: `${ROW_HEIGHT}px` })
@@ -251,6 +252,7 @@ const list = RequestLogDef.fragment(
     const id = h.id("list");
     const [start, end] = drawnRows(model.view, rows.length);
     const drawn = rows.slice(start, end);
+    const keys = keysOf(drawn.map((each) => each.id));
     return h.div
       .class(logClass.list)
       .style(dated ? DATED : {})
@@ -302,7 +304,7 @@ const list = RequestLogDef.fragment(
                   h.lazy(
                     row,
                     request,
-                    rowId(id, request.id),
+                    rowId(id, keys[index]!),
                     model.now === null
                       ? ""
                       : dated

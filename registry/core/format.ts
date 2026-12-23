@@ -90,6 +90,19 @@ export function plural(count: number, one: string, many = `${one}s`): string {
   return `${formatCount(count)} ${count === 1 ? one : many}`;
 }
 
+/**
+ * A key for each id, to draw a list by. An id that comes again gets a number,
+ * because a list with one key twice loses rows, or stops.
+ */
+export function keysOf(ids: readonly string[]): string[] {
+  const seen = new Map<string, number>();
+  return ids.map((id) => {
+    const count = seen.get(id) ?? 0;
+    seen.set(id, count + 1);
+    return count === 0 ? id : `${id} ${count + 1}`;
+  });
+}
+
 /** A message for anything thrown or passed to an error callback. */
 export function errorMessage(error: unknown): string {
   if (error instanceof Error && error.message) return error.message;

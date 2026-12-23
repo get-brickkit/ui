@@ -10,6 +10,7 @@ import {
   formatDate,
   formatElapsed,
   formatLatency,
+  keysOf,
   plural,
   revealHidden,
 } from "../core/format";
@@ -155,6 +156,8 @@ export const RequestDetails = Html.component({
 
     const outcome = outcomeOf(request);
     const failed = outcome === "client" || outcome === "server";
+    const lines = logs.slice(0, model.limit);
+    const keys = keysOf(lines.map((line) => line.id));
     return root.children(
       h.header.class(panelHead.root).children(
         title,
@@ -243,9 +246,9 @@ export const RequestDetails = Html.component({
         ),
       logs.length > 0
         ? h.div.attrs({ role: "list", "aria-label": "Logs" }).children(
-            logs.slice(0, model.limit).map((line) =>
+            lines.map((line, index) =>
               h.div
-                .key(line.id)
+                .key(keys[index]!)
                 .class(detailsClass.line)
                 .attr("role", "listitem")
                 .children(

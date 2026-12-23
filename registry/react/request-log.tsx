@@ -17,6 +17,7 @@ import {
   formatDate,
   formatElapsed,
   formatLatency,
+  keysOf,
   revealHidden,
 } from "../core/format";
 import {
@@ -155,6 +156,7 @@ export function RequestLog({
 
   const [start, end] = drawnRows(view, rows.length);
   const drawn = rows.slice(start, end);
+  const keys = keysOf(drawn.map((each) => each.id));
   const selectedDrawn = drawn.some((each) => each.id === selectedId);
 
   return (
@@ -185,7 +187,7 @@ export function RequestLog({
               aria-label={`Show ${formatCount(fresh)} new`}
               onClick={showNew}
             >
-              {formatCount(fresh)} new
+              {`${formatCount(fresh)} new`}
             </Button>
           ) : null}
         </h2>
@@ -265,8 +267,8 @@ export function RequestLog({
               {drawn.map((request, index) => (
                 <Row
                   now={now}
-                  key={request.id}
-                  id={rowId(id, request.id)}
+                  key={keys[index]}
+                  id={rowId(id, keys[index]!)}
                   request={request}
                   time={
                     !inBrowser

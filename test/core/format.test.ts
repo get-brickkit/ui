@@ -7,6 +7,7 @@ import {
   formatLatency,
   formatPercent,
   formatRate,
+  keysOf,
   revealHidden,
 } from "~registry/core/format";
 import { parsePartialJson } from "~registry/core/partial-json";
@@ -124,4 +125,8 @@ describe("parsePartialJson", () => {
       "y",
     ]);
   });
+});
+
+it("gives an id that comes again a key of its own", () => {
+  expect(keysOf(["a", "b", "a", "a"])).toEqual(["a", "b", "a 2", "a 3"]);
 });
