@@ -12,7 +12,7 @@ export const FOCUS =
 export const FOCUS_INSIDE =
   "outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
-/** A texture, or one flat colour inside an element with `data-dither="off"`. */
+/** A texture, or one flat colour inside an element with `data-dither="off"`. Bars and areas over time have a gradient there. */
 export const SOLID = "in-data-[dither=off]:mask-none!";
 /** The same for time spent waiting, which stays fainter than work. */
 export const SOLID_FAINT = `${SOLID} in-data-[dither=off]:opacity-35`;

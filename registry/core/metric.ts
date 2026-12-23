@@ -1,5 +1,5 @@
 import { formatCount, formatLatency, formatRate } from "./format";
-import { cx, panelClass, skeletonClass, SOLID } from "./styles";
+import { cx, panelClass, skeletonClass } from "./styles";
 
 /** How a number reads: `12,400`, `640ms` or `1.3%`. A rate is from 0 to 1. */
 export type MetricUnit = "count" | "duration" | "rate";
@@ -91,7 +91,9 @@ export const metricClass = {
   plot: "relative h-14",
   line: "absolute inset-0 size-full overflow-visible fill-none stroke-current stroke-[1.5]",
   area: "absolute inset-0",
-  shade: cx(SOLID, "size-full in-data-[dither=off]:opacity-15"),
+  /** Without a texture it fades out under the line. */
+  shade:
+    "size-full in-data-[dither=off]:[mask:linear-gradient(rgb(0_0_0/0.45),transparent)]!",
   tone: {
     neutral: "text-foreground/85",
     bad: "text-destructive",

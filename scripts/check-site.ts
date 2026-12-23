@@ -455,12 +455,12 @@ await step("every state of every preview can be chosen", async () => {
 });
 
 await step(
-  "solid charts: chosen once, for the site and the next visit",
+  "smooth charts: chosen once, for the site and the next visit",
   async () => {
     const page = await open();
     await page.goto(`${base}/docs/components/traffic-chart`);
     const charts = page.getByRole("group", { name: "Charts" });
-    await charts.getByRole("button", { name: "Solid" }).click();
+    await charts.getByRole("button", { name: "Smooth" }).click();
     await page.getByText('data-dither="off"').waitFor();
     const bar = () =>
       page

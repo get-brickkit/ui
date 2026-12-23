@@ -51,7 +51,7 @@ export const trafficClass = {
  */
 const CALM = cx(
   SOLID,
-  "in-data-[dither=off]:border-transparent in-data-[dither=off]:bg-foreground/45",
+  "in-data-[dither=off]:bg-transparent in-data-[dither=off]:bg-linear-to-b in-data-[dither=off]:from-foreground/60 in-data-[dither=off]:to-foreground/10",
   "border-t-2 border-foreground/85 bg-foreground/85 [mask-image:linear-gradient(#000,#000),var(--calm-image)] [mask-position:left_top,var(--calm-position)] [mask-repeat:no-repeat,var(--calm-repeat)] [mask-size:100%_2px,var(--calm-size)]",
 );
 export const OUTCOME_BAR: Record<Outcome, string> = {

@@ -47,7 +47,7 @@ export const packageManager = createChoice("package-manager", [
 ]);
 export type PackageManager = (typeof packageManager.options)[number];
 
-/** Textures or flat colours in the charts, as `data-dither="off"` has it. */
+/** Textures, or gradients and flat colours, in the charts, as `data-dither="off"` has it. */
 export const dither = createChoice("dither", ["on", "off"]);
 
 /** Which version of the components the docs show. It is in the address too. */

@@ -52,13 +52,13 @@ A texture is never behind text, and never the only sign of a state.
 
 ### Without textures
 
-For solid charts, put `data-dither="off"` on the page. It works on any element, so it can also be around one chart.
+For smooth charts, put `data-dither="off"` on the page. It works on any element, so it can also be around one chart.
 
 ```html
 <html data-dither="off"></html>
 ```
 
-What works is then one calm colour, and time spent waiting is a fainter one.
+Bars and areas over time then have a gradient, and the rest is one flat colour. Time spent waiting is a fainter one.
 
 ## Size and spacing
 

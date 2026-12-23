@@ -2,7 +2,7 @@ import { useState } from "react";
 import { exampleOf } from "@/lib/examples";
 import type { DocPage } from "@/lib/docs-types";
 import { CodeBlock } from "./code";
-import { DitherSwitch, SolidHint } from "./dither-switch";
+import { DitherSwitch, SmoothHint } from "./dither-switch";
 import { ItemView } from "./item-view";
 
 /** An item in any of its states, with the code for the one that shows. */
@@ -37,7 +37,7 @@ export function Preview({ item, page }: { item: string; page: DocPage }) {
           framework={page.framework}
         />
       </div>
-      {page.dithered ? <SolidHint /> : null}
+      {page.dithered ? <SmoothHint /> : null}
       <CodeBlock
         key={`${page.framework} ${id}`}
         sample={page.samples[id]!}
