@@ -93,7 +93,10 @@ it("adds the date to the times over more than a day", () => {
 });
 
 it("makes an id for the page from a broken character", () => {
-  expect(rowId("log", "a\ud800 b")).toBe("log-a%EF%BF%BD%20b");
+  const ids = ["a\ud800", "a\ud801", "a\ufffd", "a\\ud800", "a b"];
+  const made = ids.map((id) => rowId("log", id));
+  expect(new Set(made).size).toBe(ids.length);
+  expect(made.join("")).not.toMatch(/\s/);
 });
 
 describe("the rows in the page", () => {

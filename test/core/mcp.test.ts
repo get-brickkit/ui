@@ -51,6 +51,16 @@ describe("forms from JSON Schema", () => {
     expect(fieldsFromSchema(each as never)).toBeNull();
   });
 
+  it("tells the text 1 from the number 1", () => {
+    const [field] = fieldsFromSchema({
+      type: "object",
+      properties: { level: { enum: ["1", 1, "2"] } },
+    })!;
+    expect(field).toMatchObject({
+      options: [{ label: '"1"' }, { label: "1" }, { label: "2" }],
+    });
+  });
+
   it("reads typed values, and leaves out what was left empty", () => {
     const start = defaultValues(fields, schema);
     expect(start).toEqual([undefined, "5", undefined, undefined, undefined]);

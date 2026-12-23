@@ -7,6 +7,15 @@
 import { existsSync, statSync } from "node:fs";
 import { join, normalize } from "node:path";
 
+/** Null for an address like `/%E0`, which stands for no text. */
+function decoded(pathname: string): string | null {
+  try {
+    return decodeURIComponent(pathname);
+  } catch {
+    return null;
+  }
+}
+
 /**
  * On any free port, unless you name one. The address is a number and not
  * `localhost`, which can lead to somebody else's server on the same port.
@@ -22,9 +31,11 @@ export function serveStatic(dir: string, port = 0) {
     hostname: "127.0.0.1",
     port,
     fetch(request) {
-      const path = decodeURIComponent(new URL(request.url).pathname);
+      const path = decoded(new URL(request.url).pathname);
       const found =
-        file(path === "/" ? "/index.html" : path) ?? file(`${path}.html`);
+        path === null
+          ? null
+          : (file(path === "/" ? "/index.html" : path) ?? file(`${path}.html`));
       if (found) return new Response(found);
       const missing = file("/404.html");
       return new Response(missing ?? "Not found", {

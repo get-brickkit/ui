@@ -9,8 +9,8 @@ export type JsonValue =
 
 /** `850ms`, `4.2s`, `3m 05s`, `2h 14m`. Negative input (clock skew) reads as zero. */
 export function formatDuration(ms: number): string {
-  const safe = Math.max(0, ms);
-  if (safe < 1000) return `${Math.round(safe)}ms`;
+  const safe = Math.max(0, Math.round(ms));
+  if (safe < 1000) return `${safe}ms`;
   const tenths = Math.floor(safe / 100) / 10;
   if (tenths < 60) return `${tenths.toFixed(1)}s`;
   const seconds = Math.floor(safe / 1000);
