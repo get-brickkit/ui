@@ -1,7 +1,7 @@
 import { CATALOG, GROUPS, type CatalogItem, type Group } from "../catalog";
 
 /** Guides in the order of the sidebar. Each is content/docs/<name>.md. */
-export const GUIDES = ["installation", "theming", "mcp"];
+export const GUIDES = ["installation", "requests", "theming", "mcp"];
 
 export type PageSource = {
   path: string;

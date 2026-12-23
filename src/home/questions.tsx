@@ -23,8 +23,9 @@ const QUESTIONS: Array<[question: string, answer: ReactNode]> = [
     "Does it replace my own button?",
     <>
       No. Everything goes into a <code>brick</code> folder, with a button of its
-      own. Outside that folder the command adds the npm packages it needs and
-      two colours in your stylesheet.
+      own. Outside that folder the command adds the npm packages it needs, a few
+      colours in your stylesheet, and for some items a small texture engine in{" "}
+      <code>lib/dither</code>.
     </>,
   ],
   [

@@ -8,12 +8,16 @@ You need React 19, Tailwind CSS 4 and a `components.json`.
 
 ```bash
 npx shadcn@latest registry add @brick=https://ui.brickkit.dev/r/{name}.json
-npx shadcn@latest add @brick/name
+npx shadcn@latest add @brick/request-log
 ```
 
 The files go to `components/brick/` and are yours to change. They use your shadcn colours, and never replace your own `button` or `input`.
 
+Six components for looking at an API's requests: a traffic chart, a request log, a filter panel, a trace waterfall, request details and a metric card.
+
 The items are built on [UI SDK](https://ui-sdk.dev), which is in beta, so they ask for one exact version of it.
+
+The textures come from [dithercn](https://dithercn.dev), under the [MIT license](https://github.com/opencoredev/dithercn/blob/main/LICENSE). Items that draw one get its engine from its own registry. A copy for this site is in `src/lib/dither`.
 
 ## Develop
 

@@ -11,7 +11,8 @@ Brick UI is a shadcn registry of React screens for internal tools. People copy t
 - **Text from outside is text.** Tool names, arguments, output and descriptions are never HTML. Show them through `revealHidden`, which writes out invisible characters.
 - **The server and the first client render agree.** Times and choices that only the browser knows start as null (`useNow`, `useInBrowser`).
 - **Nothing jumps.** Streaming, deciding and reconnecting do not move what is around them. Numbers that tick use `tabular-nums` and a fixed place.
-- **A colour is never the only sign**, and colours are shadcn tokens plus the two in `STATUS_COLOURS`.
+- **A colour or a texture is never the only sign**, and colours are shadcn tokens, the two in `STATUS_COLOURS`, and dithercn's blue and purple.
+- **A texture has a meaning.** Work that goes well and time spent waiting are dithered, failures are solid. Never behind text. The engine is dithercn's, by its registry address in `REGISTRIES`, and never copied into an item.
 - **Items use no shadcn component**, so they never overwrite one. The packages they may use are in `RANGES`.
 
 ## How to work

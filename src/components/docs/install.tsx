@@ -7,7 +7,7 @@ import { CodeBlock, Command } from "./code";
 /** How to get an item: with the CLI, or by copying its files. */
 export function Install({ item, page }: { item: string; page: DocPage }) {
   const [way, setWay] = useState<"command" | "manual">("command");
-  const { npm, files } = page.manual;
+  const { npm, registries, files } = page.manual;
   return (
     <div className="flex flex-col gap-4">
       <div>
@@ -37,6 +37,16 @@ export function Install({ item, page }: { item: string; page: DocPage }) {
               : "Copy the files into your components folder with the same paths."}
           </p>
           {npm.length > 0 ? <Command tool="add" args={npm.join(" ")} /> : null}
+          {registries.map((address) => (
+            <div key={address} className="flex flex-col gap-4">
+              <p className="prose">
+                It draws a texture with{" "}
+                <a href="https://dithercn.dev">dithercn</a>, which its own
+                registry has.
+              </p>
+              <Command tool="shadcn" args={`add ${address}`} />
+            </div>
+          ))}
           <Files files={files} />
           <p className="prose">
             Then add the two status colours from{" "}

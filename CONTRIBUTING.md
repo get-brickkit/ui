@@ -5,7 +5,7 @@
 An item is its source, one entry in the catalog, one example file and a few lines of text. Its page, the sidebar, the gallery, search, the sitemap, `llms.txt` and the Markdown copy are made from those.
 
 1. Write the component in `registry/react/<name>.tsx`. Put logic, wording and class names in `registry/core/`, which imports no framework and no package. Export the props as `export type <Component>Props = { ... }` with a comment on every prop. The props table is made from it.
-2. Add an entry to `scripts/catalog.ts` with a name, a title, one sentence and the files. Give it a `group`, or it gets no page. A new group is one line in `GROUPS`. npm packages and other items are read from the imports.
+2. Add an entry to `scripts/catalog.ts` with a name, a title, one sentence and the files. Give it a `group`, or it gets no page. A new group is one line in `GROUPS`. npm packages, other items and the dither engine are read from the imports.
 3. Write `examples/<name>.tsx` with `defineExample`: every state, what each one means, what leads to it, and the text it has to show. The first state is the one in the gallery.
 4. Write `content/components/<name>.md`: how to use it, then `### Keyboard` and `### Screen readers`. A line `::code file.tsx` shows a file of `content/snippets/`.
 

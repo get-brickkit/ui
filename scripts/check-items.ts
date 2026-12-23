@@ -124,6 +124,14 @@ for (const scheme of ["light", "dark"] as const) {
       await page.goto(address({ item, state: state.id, ...dark }));
       await page.waitForSelector("#root > *");
       await expectState(page, where, state);
+      if (where.startsWith("traffic-chart live")) {
+        const tallest = await page
+          .locator("[data-brick] i[style]")
+          .evaluateAll((all) =>
+            Math.max(...all.map((each) => each.getBoundingClientRect().height)),
+          );
+        if (tallest < 100) problems.push(`${where}: no bar over ${tallest}px`);
+      }
       for (const issue of await runAxe(page)) {
         problems.push(`${where} axe: ${issue}`);
       }

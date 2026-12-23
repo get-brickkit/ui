@@ -7,16 +7,16 @@ The items have no theme of their own. They use the variables that every shadcn p
 
 ## Tokens they use
 
-| Token                            | Used for                                |
-| -------------------------------- | --------------------------------------- |
-| `background`, `card`, `popover`  | Panels, inputs and lists that open      |
-| `foreground`, `muted-foreground` | Text                                    |
-| `border`, `input`                | Lines and the outline of fields         |
-| `muted`, `accent`                | Code, hover, press and the selected row |
-| `primary`                        | The main button and checked boxes       |
-| `destructive`                    | Failures and what cannot be undone      |
-| `ring`                           | The outline of what has the focus       |
-| `radius`                         | Corners                                 |
+| Token                            | Used for                                                                 |
+| -------------------------------- | ------------------------------------------------------------------------ |
+| `background`, `card`, `popover`  | Panels, inputs and lists that open                                       |
+| `foreground`, `muted-foreground` | Text                                                                     |
+| `border`, `input`                | Lines and the outline of fields                                          |
+| `muted`, `accent`                | Code, hover, press and the selected row                                  |
+| `primary`                        | The main button, checked boxes, the chosen row and the window in a chart |
+| `destructive`                    | Failures and what cannot be undone                                       |
+| `ring`                           | The outline of what has the focus                                        |
+| `radius`                         | Corners                                                                  |
 
 Each colour that carries text is used with its `-foreground` partner. Code uses your `font-mono`.
 
@@ -29,6 +29,17 @@ shadcn has a colour for failure and none for success or for waiting. The items a
 Both are used for text, so keep them readable on `background` and `card`. A contrast of 4.5 to 1 is the least to aim for.
 
 A colour is never the only sign of a state. Each state has its own icon and its name in words.
+
+## Textures
+
+Some items use a texture with a meaning: what works is a texture, and what failed is solid. It is drawn in the colours above, by [dithercn](https://dithercn.dev). Its variables are in your stylesheet too. The items use these.
+
+| Variable                                       | Used for                                     |
+| ---------------------------------------------- | -------------------------------------------- |
+| `--dither-cell`                                | The size of one dot, which is 3 pixels       |
+| `--dither-color-blue`, `--dither-color-purple` | Database spans and outgoing calls in a trace |
+
+A texture is never behind text, and never the only sign of a state.
 
 ## Size and spacing
 

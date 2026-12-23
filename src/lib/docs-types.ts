@@ -45,8 +45,8 @@ export type DocPage = {
   next: DocLink | null;
   /** The code under a preview, by state. */
   samples: Record<string, CodeSample>;
-  /** npm packages and files for a manual install. */
-  manual: { npm: string[]; files: string[] };
+  /** npm packages, items of other registries and files for a manual install. */
+  manual: { npm: string[]; registries: string[]; files: string[] };
 };
 
 export type DocLink = { path: string; title: string };

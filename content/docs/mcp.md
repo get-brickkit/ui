@@ -28,7 +28,7 @@ Restart the client and ask it which items `@brick` has.
 
 ## What to ask for
 
-Say what the screen is for and where its data comes from. Name the component when you know it.
+Say what the screen is for and where its data comes from. Name the component when you know it. For example: "Add @brick/request-log to the admin page, with the requests from `/admin/requests`."
 
 ## Give it the docs
 

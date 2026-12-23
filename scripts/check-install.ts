@@ -61,7 +61,11 @@ try {
     `@brick=http://localhost:${PORT}/r/{name}.json`,
   );
   const names = CATALOG.map((item) => `@brick/${item.name}`);
-  run(app, "node", cli, "add", ...names, "--yes", "--overwrite");
+  const utils = readFileSync(join(app, "src/lib/utils.ts"), "utf8");
+  run(app, "node", cli, "add", ...names, "--yes");
+  if (readFileSync(join(app, "src/lib/utils.ts"), "utf8") !== utils) {
+    throw new Error("The CLI changed the project's own lib/utils.ts.");
+  }
 
   for (const file of CATALOG.flatMap((item) => item.files)) {
     if (!existsSync(join(app, "src/components/brick", file))) {
@@ -74,7 +78,7 @@ try {
   }
   // The registry can be listed, which is what the shadcn MCP server does.
   const found = run(app, "node", cli, "search", "@brick", "--limit", "50");
-  if (!found.includes("approval-card")) {
+  if (!found.includes("request-log")) {
     throw new Error("The registry cannot be searched.");
   }
 

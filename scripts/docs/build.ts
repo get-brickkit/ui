@@ -11,7 +11,7 @@ import type {
   Heading,
   SearchEntry,
 } from "../../src/lib/docs-types";
-import { CATALOG, type CatalogItem } from "../catalog";
+import { CATALOG, REGISTRIES, type CatalogItem } from "../catalog";
 import { buildItem, ROOT, withNeeds } from "../registry";
 import { highlight, languageOf } from "./highlight";
 import { COMPONENTS_PATH, itemsByGroup, PAGES, type PageSource } from "./pages";
@@ -361,13 +361,23 @@ export async function buildDocs(): Promise<{
   for (const [index, source] of PAGES.entries()) {
     const page = parsed.get(source.path)!;
     const samples: DocPage["samples"] = {};
-    const manual: DocPage["manual"] = { npm: [], files: [] };
+    const manual: DocPage["manual"] = {
+      npm: [],
+      registries: [],
+      files: [],
+    };
     if (source.item) {
       for (const [id, code] of await samplesOf(source.item.name)) {
         samples[id] = sample("example.tsx", code);
       }
       const built = withNeeds(source.item).map((item) => buildItem(item));
       manual.npm.push(...new Set(built.flatMap((item) => item.dependencies)));
+      const registries = Object.values(REGISTRIES);
+      manual.registries.push(
+        ...registries.filter((address) =>
+          built.some((item) => item.registryDependencies.includes(address)),
+        ),
+      );
       manual.files.push(
         ...built.flatMap((item) =>
           item.files.map((file) => file.target.replace("@components/", "")),

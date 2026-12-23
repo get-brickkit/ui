@@ -4,6 +4,13 @@
  * `scripts/check-browser.ts` renders all of it.
  */
 import type { EvalResult } from "../registry/core/eval";
+import {
+  bucketRequests,
+  filterGroups,
+  NO_FILTERS,
+  type ApiRequest,
+} from "../registry/core/requests";
+import type { TraceSpan } from "../registry/core/spans";
 import type { McpServer } from "../registry/core/mcp";
 import type { RunEvent, RunEventBody } from "../registry/core/run-events";
 import {
@@ -173,7 +180,149 @@ const manyTools: McpServer[] = [
   },
 ];
 
+/** Requests with a bit of everything, the newest first. */
+const manyRequests = (count: number): ApiRequest[] =>
+  Array.from({ length: count }, (_, index) => ({
+    id: `req ${count - index}`,
+    startedAt: T - index * 900,
+    durationMs: index % 97 === 0 ? null : ((index * 7919) % 1400) + 1,
+    method: ["GET", "POST", "PATCH", "DELETE"][index % 4]!,
+    route: `/api/${["orders", "cart", "products"][index % 3]}/:id`,
+    status: index % 97 === 0 ? null : index % 13 === 0 ? 500 : 200,
+    service: ["orders", "cart", "catalog"][index % 3]!,
+    handler: "orders.place",
+    ...(index % 13 === 0 ? { error: { message: "It broke" } } : {}),
+  }));
+const awkwardRequests: ApiRequest[] = NAMES.map((name, index) => ({
+  id: `${index} ${name}`,
+  startedAt: T - index * 86_400_000,
+  durationMs: [0, 0.2, 5, 65_000, 90_000_000, null, 12][index]!,
+  method: ["PROPFIND", "", "GET", "OPTIONS", "x", "DELETE", "POST"][index]!,
+  route: name,
+  status: [200, null, 999, 100, 404, null, 500][index]!,
+  service: name,
+  handler: name,
+  traceId: name,
+  error: { name, message: name, stack: `${UNBROKEN}\n`.repeat(40) },
+}));
+const manySpans = (count: number): TraceSpan[] =>
+  Array.from({ length: count }, (_, index) => ({
+    id: `s${index}`,
+    parentId: index === 0 ? null : `s${Math.floor((index - 1) / 3)}`,
+    name: `step ${index}`,
+    kind: (["db", "fetch", "job", "action"] as const)[index % 4]!,
+    startedAt: T + index,
+    durationMs: count * 2 - index,
+  }));
+const awkwardSpans: TraceSpan[] = [
+  ...NAMES.map((name, index): TraceSpan => ({
+    id: `n${index}`,
+    // Each inside the one before, and the first without its parent.
+    parentId: index === 0 ? "lost" : `n${index - 1}`,
+    name,
+    kind: "db",
+    startedAt: T + index * 10,
+    durationMs: index === 6 ? 0 : 500 - index * 60,
+    error: { name, message: name },
+    attributes: { [UNBROKEN]: UNBROKEN, [ARABIC]: ARABIC },
+  })),
+  ...Array.from({ length: 24 }, (_, index): TraceSpan => ({
+    id: `d${index}`,
+    parentId: index === 0 ? "n0" : `d${index - 1}`,
+    name: `very deep ${index}`,
+    kind: "fetch",
+    startedAt: T + index,
+    durationMs: 200 - index,
+  })),
+];
+const awkwardFilters = {
+  ...NO_FILTERS,
+  search: UNBROKEN,
+  service: [UNBROKEN, "gone"],
+};
+const day = { from: T - 86_400_000, to: T };
+
 export const WORST: Record<string, Record<string, unknown>> = {
+  "traffic-chart": {
+    "300 buckets": {
+      buckets: bucketRequests(manyRequests(10_000), day, 288_000, [
+        { from: day.from, to: day.from + 9e6 },
+      ]),
+      bucketMs: 288_000,
+      firstWindow: { from: T - 9e6, to: T - 3e6 },
+    },
+    "millions of requests": {
+      buckets: Array.from({ length: 48 }, (_, index) => ({
+        at: T + index * 15_000,
+        ok: 12_345_678 + index,
+        client: 1,
+        server: index === 9 ? 1 : 0,
+        running: 0,
+        missing: false,
+      })),
+      bucketMs: 15_000,
+    },
+    "one bucket": {
+      buckets: bucketRequests(awkwardRequests, { from: T, to: T + 1 }, 1),
+      bucketMs: 1,
+    },
+  },
+  "request-log": {
+    "10000 requests": { requests: manyRequests(10_000), total: 10_000 },
+    "awkward text": {
+      requests: awkwardRequests,
+      total: 1_234_567,
+      error: UNBROKEN,
+    },
+  },
+  "filter-panel": {
+    "awkward text": {
+      groups: filterGroups(awkwardRequests, awkwardFilters),
+      first: awkwardFilters,
+    },
+  },
+  "trace-waterfall": {
+    "2000 spans": { spans: manySpans(2000) },
+    "awkward text": {
+      spans: awkwardSpans,
+      label: UNBROKEN,
+      defaultSpanId: "n0",
+    },
+  },
+  "request-details": {
+    "awkward text": {
+      request: awkwardRequests[0],
+      logs: NAMES.map((message, index) => ({
+        id: String(index),
+        at: T + index * 1e7,
+        level: "error",
+        message,
+      })),
+      error: UNBROKEN,
+    },
+    "2000 log lines": {
+      request: awkwardRequests[1],
+      logs: Array.from({ length: 2000 }, (_, index) => ({
+        id: String(index),
+        at: T + index,
+        level: "info",
+        message: `line ${index}`,
+      })),
+    },
+  },
+  "metric-card": {
+    "awkward text": {
+      label: UNBROKEN,
+      value: 123_456_789_012,
+      note: UNBROKEN,
+      history: [null, 5, null, 5, null],
+    },
+    "failed with a long reason": {
+      label: ARABIC,
+      value: null,
+      error: UNBROKEN,
+    },
+  },
   "approval-card": { awkward: { call: awkwardCall, now: T } },
   "tool-call": {
     awkward: { call: awkwardCall, defaultOpen: true, now: T + 9_999_999 },

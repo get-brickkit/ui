@@ -27,6 +27,7 @@ export const CATALOG: CatalogItem[] = [
   {
     name: "traffic-chart",
     type: "registry:component",
+    group: "requests",
     title: "Traffic chart",
     description:
       "Requests over time by outcome, where dragging across the bars chooses a window of time.",
@@ -35,6 +36,7 @@ export const CATALOG: CatalogItem[] = [
   {
     name: "request-log",
     type: "registry:component",
+    group: "requests",
     title: "Request log",
     description:
       "A live list of requests that holds still while you are in it, and stays smooth with ten thousand rows.",
@@ -43,6 +45,7 @@ export const CATALOG: CatalogItem[] = [
   {
     name: "filter-panel",
     type: "registry:component",
+    group: "requests",
     title: "Filter panel",
     description:
       "A search and lists of options, each with the number of requests you would get by choosing it.",
@@ -51,6 +54,7 @@ export const CATALOG: CatalogItem[] = [
   {
     name: "trace-waterfall",
     type: "registry:component",
+    group: "requests",
     title: "Trace waterfall",
     description:
       "The spans of one request on one time axis, nested, with where each one worked and where it waited.",
@@ -59,6 +63,7 @@ export const CATALOG: CatalogItem[] = [
   {
     name: "request-details",
     type: "registry:component",
+    group: "requests",
     title: "Request details",
     description:
       "The facts, the error with its stack and the log lines of one request, ready to copy.",
@@ -67,6 +72,7 @@ export const CATALOG: CatalogItem[] = [
   {
     name: "metric-card",
     type: "registry:component",
+    group: "requests",
     title: "Metric card",
     description: "One number with its label and a small history.",
     files: ["metric-card.tsx", "core/metric.ts"],

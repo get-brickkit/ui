@@ -1,0 +1,23 @@
+Pass the spans of one request, in any order and also while they still arrive. Give the component the id of the request as its `key`, so another request starts with nothing open.
+
+A bar is solid where the span works itself. It is a texture where it waits for spans that it started. A failed span is red and has a mark beside its name.
+
+A span that comes twice counts once, with its last version. A span whose parent is not there stands on the first level with a mark, and moves to its place when the parent arrives. A running span ends at the current time and grows with it.
+
+Set `kind` to what a span does: `http`, `action`, `db`, `fetch` or `job`. The colours are in `core/waterfall-styles.ts`.
+
+### Keyboard
+
+| Key          | What it does                                                           |
+| ------------ | ---------------------------------------------------------------------- |
+| Tab          | Goes to the spans as a whole, and then into the details that are open. |
+| Up, Down     | Move between the spans.                                                |
+| Right        | Opens the spans below, or moves to the bar.                            |
+| Left         | Moves back, then closes the spans below, then goes to the parent.      |
+| Enter, Space | Opens the details of a span, or closes them.                           |
+| Escape       | Closes the details.                                                    |
+| Letters      | Go to the next span that starts with them.                             |
+
+### Screen readers
+
+It is a tree grid. A row says its level and whether it is open. A bar says what kind of span it is, when it starts, how long it takes, and whether it failed.
