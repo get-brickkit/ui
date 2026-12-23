@@ -223,8 +223,34 @@ for (const scenario of scenarios) {
           }
         : { viewport: { width: 1280, height: 1500 } }),
     });
-    // GitHub draws in software, where one change of the whole screen takes seconds.
-    page.setDefaultTimeout(20_000);
+    page.setDefaultTimeout(5000);
+    // What the page was given last, to say when a scenario fails.
+    await page.addInitScript(() => {
+      const last: string[] = [];
+      Object.assign(window, { last });
+      for (const type of [
+        "touchstart",
+        "touchend",
+        "pointerdown",
+        "pointerup",
+        "pointercancel",
+        "contextmenu",
+        "click",
+        "scroll",
+      ]) {
+        document.addEventListener(
+          type,
+          ({ target, timeStamp }) => {
+            const words = target instanceof Element ? target.textContent : "";
+            last.push(
+              `${type} ${Math.round(timeStamp)} ${words?.slice(0, 16)}`,
+            );
+            last.splice(0, last.length - 16);
+          },
+          { capture: true, passive: true },
+        );
+      }
+    });
     page.on("console", (message) => {
       if (message.type() === "error" || message.type() === "warning") {
         problems.push(`${where} logged: ${message.text().slice(0, 300)}`);
@@ -269,7 +295,8 @@ for (const scenario of scenarios) {
     } catch (error) {
       const lines = (error as Error).message.split("\n");
       const what = lines.find((line) => line.includes("waiting for")) ?? "";
-      problems.push(`${where}: ${lines[0]} ${what.trim()}`);
+      const last = await page.evaluate("window.last.join(', ')");
+      problems.push(`${where}: ${lines[0]} ${what.trim()}\n  after ${last}`);
     }
     await page.close();
   }
