@@ -2,13 +2,14 @@ import { useState } from "react";
 import type { ApiRequest, RequestSort } from "../registry/core/requests";
 import { RequestLog } from "../registry/react/request-log";
 import { defineExample } from "./define";
-import { REQUESTS } from "./requests";
+import { AT, REQUESTS } from "./requests";
 
 type Props = {
   requests: ApiRequest[];
   total?: number;
   /** For the state that has filters which leave nothing. */
   filtered?: boolean;
+  now?: number;
   loading?: boolean;
   error?: string;
 };
@@ -40,10 +41,11 @@ export default defineExample<Props>({
       meaning:
         "The newest request is on top. One still runs, and one ended without an answer.",
       cause: "`requests` has requests",
-      props: { requests: REQUESTS },
+      props: { requests: REQUESTS, now: AT },
       shows: [
         "/api/exports",
         "Running",
+        "reports.export4s",
         "payments took too long to answer",
         "1.10s",
         "No answer",

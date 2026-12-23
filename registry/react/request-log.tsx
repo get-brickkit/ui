@@ -60,6 +60,8 @@ export type RequestLogProps = {
   error?: string | null | undefined;
   /** Adds a button to load them again. */
   onRetry?: (() => void) | undefined;
+  /** The time to measure running requests against, in place of the clock. For tests and still pictures. */
+  now?: number | undefined;
   /** Classes for the outer box, for its size or to take its frame away. */
   className?: string | undefined;
 };
@@ -97,6 +99,7 @@ export function RequestLog({
   loading = false,
   error,
   onRetry,
+  now,
   className,
 }: RequestLogProps) {
   const id = useId();
@@ -311,6 +314,7 @@ export function RequestLog({
             >
               {drawn.map((request, index) => (
                 <Row
+                  now={now}
                   key={request.id}
                   id={idOf(id, request.id)}
                   request={request}
@@ -350,6 +354,7 @@ const Row = memo(function Row({
   selected,
   bar,
   slow,
+  now,
   onSelect,
 }: {
   id: string;
@@ -361,6 +366,7 @@ const Row = memo(function Row({
   /** Its length as a share of the longest, or null while it runs. */
   bar: number | null;
   slow: boolean;
+  now: number | undefined;
   onSelect: ((id: string) => void) | undefined;
 }) {
   const outcome = outcomeOf(request);
@@ -415,7 +421,7 @@ const Row = memo(function Row({
         )}
         <span className={logClass.duration}>
           {request.durationMs === null ? (
-            <Elapsed since={request.startedAt} />
+            <Elapsed since={request.startedAt} fixedNow={now} />
           ) : (
             formatLatency(request.durationMs)
           )}
@@ -425,8 +431,14 @@ const Row = memo(function Row({
   );
 });
 
-function Elapsed({ since }: { since: number }) {
-  const now = useNow(true);
+function Elapsed({
+  since,
+  fixedNow,
+}: {
+  since: number;
+  fixedNow: number | undefined;
+}) {
+  const now = useNow(true, fixedNow);
   return now === null ? null : formatElapsed(now - since);
 }
 
