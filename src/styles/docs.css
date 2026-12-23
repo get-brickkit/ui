@@ -225,6 +225,15 @@
   }
 
   /* Code */
+  .sponsor {
+    @apply flex h-8 items-center gap-2 border border-border px-3 text-[13px] font-medium transition-colors hover:border-signal hover:bg-signal hover:text-primary-foreground;
+  }
+  .sponsor svg {
+    @apply text-signal-ink;
+  }
+  .sponsor:hover svg {
+    @apply fill-current text-primary-foreground;
+  }
   .code-block {
     @apply min-w-0 overflow-hidden rounded-lg border border-border bg-card;
   }

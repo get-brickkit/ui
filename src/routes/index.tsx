@@ -7,16 +7,12 @@ import { useRunning } from "@/home/use-running";
 import { Wall } from "@/home/wall";
 import { seo } from "@/lib/seo";
 import { site } from "@/lib/site";
-import { CopyButton } from "~registry/react/text-block";
 
 export const Route = createFileRoute("/")({
   head: () =>
     seo({ title: site.title, description: site.description, path: "/" }),
   component: Home,
 });
-
-/** The whole address, so it works before the registry is set up. */
-const INSTALL = `npx shadcn@latest add ${site.url}/r/request-log.json`;
 
 function Home() {
   const wall = useRef<HTMLDivElement>(null);
@@ -38,10 +34,6 @@ function Home() {
                 installed with the shadcn CLI, and the code is yours to change.
               </p>
               <Start />
-              <div className="command">
-                <code>{INSTALL}</code>
-                <CopyButton text={INSTALL} label="Copy the command" />
-              </div>
               <Field shape="hero" errorRate={errorRate} moving={playing} />
             </div>
           }
@@ -130,8 +122,13 @@ function Opening({
 
 function Start() {
   return (
-    <Link to="/docs/$" params={{ _splat: "installation" }} className="go">
-      Read the docs
-    </Link>
+    <div className="start">
+      <Link to="/docs/$" params={{ _splat: "installation" }} className="go">
+        Get started
+      </Link>
+      <Link to="/docs/$" params={{ _splat: "components" }} className="go plain">
+        Browse components
+      </Link>
+    </div>
   );
 }

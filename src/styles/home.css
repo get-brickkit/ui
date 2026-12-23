@@ -53,13 +53,6 @@
   .field-still {
     @apply absolute inset-x-0 top-[40%] bottom-0;
   }
-  .command {
-    @apply mt-3 flex max-w-full items-center gap-1 font-mono text-xs text-muted-foreground;
-  }
-  .command code {
-    @apply min-w-0 truncate;
-  }
-
   .box {
     @apply grid min-h-60 min-w-0 p-4;
   }
@@ -92,15 +85,14 @@
   .hero > p {
     @apply mt-5 mb-7 max-w-[27em] text-base text-pretty text-muted-foreground;
   }
+  .start {
+    @apply flex flex-wrap gap-2.5;
+  }
   .go {
-    @apply flex h-[46px] w-fit items-center justify-between gap-7 rounded-[4px] bg-foreground px-4 text-[15px] font-semibold text-background transition-opacity hover:opacity-85;
+    @apply flex h-[46px] items-center rounded-[4px] border border-foreground bg-foreground px-5 text-[15px] font-semibold text-background transition-opacity hover:opacity-85;
   }
-  .go::after {
-    content: "\2192" / "";
-    @apply transition-transform duration-150 motion-reduce:transition-none;
-  }
-  .go:hover::after {
-    @apply translate-x-0.5;
+  .go.plain {
+    @apply border-border bg-background font-medium text-foreground transition-colors hover:bg-muted hover:opacity-100;
   }
   /* The sections under the wall. Each lies between two lines. */
   .section {
@@ -190,14 +182,14 @@
     font-size: clamp(40px, 7.2vw, 112px);
     @apply max-w-[9em] px-4 pt-20 pb-6 leading-[0.95] font-medium tracking-[-0.05em] sm:px-6 lg:pt-28;
   }
-  /* The button is solid, so it can stand in the dots. */
+  /* The buttons are solid, so they can stand in the dots. */
   .shore {
     @apply relative;
   }
   .shore .field {
     @apply h-[380px];
   }
-  .shore .go {
-    @apply absolute bottom-20 left-4 w-[min(440px,calc(100%-2rem))] sm:left-6 lg:bottom-28;
+  .shore .start {
+    @apply absolute bottom-20 left-4 sm:left-6 lg:bottom-28;
   }
 }

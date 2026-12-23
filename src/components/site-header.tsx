@@ -1,4 +1,5 @@
 import { Link, useLocation } from "@tanstack/react-router";
+import { Heart } from "lucide-react";
 import { nav } from "@/lib/nav";
 import { site } from "@/lib/site";
 import { DocsMenu } from "./docs/shell";
@@ -35,9 +36,7 @@ export function SiteHeader() {
       {inDocs ? <DocsMenu /> : null}
       <Link to="/" aria-label="Brick UI home" className="home">
         <LogoMark />
-        <span className={inDocs ? "max-sm:sr-only" : "max-[24rem]:sr-only"}>
-          Brick UI
-        </span>
+        <span className="max-sm:sr-only">Brick UI</span>
       </Link>
       <nav aria-label="Main">
         {hasComponents ? (
@@ -65,6 +64,10 @@ export function SiteHeader() {
         >
           GitHub
         </a>
+        <a href={site.sponsor} className="sponsor">
+          <Heart aria-hidden="true" className="size-3.5" />
+          <span className="max-sm:sr-only">Sponsor</span>
+        </a>
         <ThemeToggle />
       </div>
     </header>
@@ -73,6 +76,7 @@ export function SiteHeader() {
 
 const PROJECT = [
   ["GitHub", site.repo],
+  ["Sponsor", site.sponsor],
   ["Brick, the backend framework", "https://www.brickkit.dev"],
   ["llms.txt", "/llms.txt"],
 ] as const;
