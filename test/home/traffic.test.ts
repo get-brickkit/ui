@@ -1,9 +1,6 @@
 import { expect, it } from "vitest";
-import {
-  chartRange,
-  filterRequests,
-  NO_FILTERS,
-} from "~registry/core/requests";
+import { filterRequests, NO_FILTERS } from "~registry/core/requests";
+import { chartRange } from "~registry/core/window";
 import {
   advance,
   BUCKET_MS,

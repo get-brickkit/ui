@@ -170,6 +170,34 @@ export function revealHidden(text: string): string {
   });
 }
 
+export type TextPiece = { text: string; found: boolean };
+
+/** A text in pieces, with every place of these words apart. The words are in lower case. */
+export function markWords(text: string, words: readonly string[]): TextPiece[] {
+  const lower = text.toLowerCase();
+  // Some letters get longer in lower case, and the places would not fit.
+  if (words.length === 0 || lower.length !== text.length) {
+    return [{ text, found: false }];
+  }
+  const found = Array.from({ length: text.length }, () => false);
+  for (const word of words) {
+    for (
+      let at = lower.indexOf(word);
+      at >= 0;
+      at = lower.indexOf(word, at + 1)
+    ) {
+      found.fill(true, at, at + word.length);
+    }
+  }
+  const pieces: TextPiece[] = [];
+  for (const [index, is] of found.entries()) {
+    const last = pieces.at(-1);
+    if (last?.found === is) last.text += text[index]!;
+    else pieces.push({ text: text[index]!, found: is });
+  }
+  return pieces;
+}
+
 export const PREVIEW_CHARS = 10_000;
 
 /**

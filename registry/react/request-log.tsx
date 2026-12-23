@@ -20,11 +20,7 @@ import {
   revealHidden,
 } from "../core/format";
 import {
-  DATED,
   drawnRows,
-  LEFT_TEXT,
-  listRows,
-  logScale,
   NOT_READING,
   readList,
   rowForKey,
@@ -32,8 +28,16 @@ import {
   scrollToRow,
   viewOf,
   type Reading,
+} from "../core/long-list";
+import {
+  DATED,
+  isSameList,
+  LEFT_TEXT,
+  listRows,
+  logScale,
+  type HeldList,
 } from "../core/request-log";
-import { logClass, ROW_HEIGHT } from "../core/request-log-styles";
+import { logClass, ROW_HEIGHT, SIZES } from "../core/request-log-styles";
 import {
   OUTCOME_TONE,
   outcomeOf,
@@ -101,13 +105,13 @@ export function RequestLog({
   const list = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const inBrowser = useInBrowser();
-  const [was, setReading] = useState(NOT_READING);
-  const note = (change: Partial<Reading>) =>
+  const [was, setReading] = useState<Reading<HeldList>>(NOT_READING);
+  const note = (change: Partial<Reading<HeldList>>) =>
     setReading((now) => ({ ...now, ...change }));
 
   const latest = useMemo(() => sortRequests(requests, sort), [requests, sort]);
 
-  const reading = readList(was, { list: latest, sort, resetKey });
+  const reading = readList(was, { list: latest, sort, resetKey }, isSameList);
   if (reading !== was) setReading(reading);
   const { view } = reading;
   const held = reading.held?.list ?? null;
@@ -124,7 +128,7 @@ export function RequestLog({
     const measure = () =>
       setReading((now) => {
         const place = { top: box.scrollTop, height: box.clientHeight };
-        const next = viewOf(place, now.view);
+        const next = viewOf(place, now.view, SIZES);
         return next === now.view ? now : { ...now, view: next };
       });
     const observer = new ResizeObserver(measure);
@@ -159,10 +163,8 @@ export function RequestLog({
     note({ keyboard: true });
     onSelect(rows[index]!.id);
     const box = list.current!;
-    box.scrollTop = scrollToRow(index, {
-      top: box.scrollTop,
-      height: box.clientHeight,
-    });
+    const place = { top: box.scrollTop, height: box.clientHeight };
+    box.scrollTop = scrollToRow(index, place, SIZES);
   };
 
   const [start, end] = drawnRows(view, rows.length);

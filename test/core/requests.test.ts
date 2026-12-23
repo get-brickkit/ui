@@ -3,29 +3,31 @@ import {
   bucketRequests,
   bucketText,
   bucketTotal,
-  chartRange,
   clearFilters,
   errorRate,
   filterGroups,
   filterRequests,
   hasFilters,
   historyOf,
-  lastBuckets,
   medianDuration,
   NO_FILTERS,
   outcomeOf,
-  percentile,
   scaleTop,
   sortRequests,
-  spanText,
   toggleFilter,
   uniqueRequests,
-  wholeWindow,
-  windowIndexes,
-  windowOf,
   type ApiRequest,
   type TrafficBucket,
 } from "~registry/core/requests";
+import { percentile } from "~registry/core/series";
+import {
+  chartRange,
+  lastBuckets,
+  spanText,
+  wholeWindow,
+  windowIndexes,
+  windowOf,
+} from "~registry/core/window";
 
 const request = (id: string, over: Partial<ApiRequest> = {}): ApiRequest => ({
   id,

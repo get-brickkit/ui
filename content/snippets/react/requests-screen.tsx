@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import {
   bucketRequests,
-  chartRange,
   clearFilters,
   errorRate,
   filterGroups,
@@ -14,6 +13,7 @@ import {
   type RequestLogLine,
   type RequestSort,
 } from "@/components/brick/core/requests";
+import { chartRange } from "@/components/brick/core/window";
 import type { TraceSpan } from "@/components/brick/core/spans";
 import { FilterPanel } from "@/components/brick/filter-panel";
 import { MetricCard } from "@/components/brick/metric-card";

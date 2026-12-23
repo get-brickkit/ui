@@ -2,6 +2,7 @@ import { cx, FOCUS_INSIDE, panelClass, skeletonClass } from "./styles";
 
 /** The height of a row in pixels. The list counts on it, so change it here only. */
 export const ROW_HEIGHT = 34;
+export const SIZES = { row: ROW_HEIGHT };
 
 export const logClass = {
   root: cx(panelClass, "@container flex h-154 flex-col overflow-hidden"),

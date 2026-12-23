@@ -2,7 +2,6 @@ import { Pause, Play } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   bucketRequests,
-  chartRange,
   clearFilters,
   errorRate,
   filterGroups,
@@ -15,6 +14,7 @@ import {
   type ApiRequest,
   type RequestSort,
 } from "~registry/core/requests";
+import { chartRange } from "~registry/core/window";
 import { Button } from "~registry/react/button";
 import { FilterPanel } from "~registry/react/filter-panel";
 import { MetricCard } from "~registry/react/metric-card";

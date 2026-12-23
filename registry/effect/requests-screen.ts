@@ -4,7 +4,6 @@ import { Html } from "effect/ui/html";
 import { errorMessage } from "../core/format";
 import {
   bucketRequests,
-  chartRange,
   clearFilters,
   errorRate,
   filterGroups,
@@ -18,6 +17,7 @@ import {
   type ApiRequest as Request,
   type RequestFilters as Filters,
 } from "../core/requests";
+import { chartRange } from "../core/window";
 import type { RequestSnapshot } from "../core/request-feed";
 import { requestFeed } from "../core/requests-example";
 import { BARE, requestsScreenClass } from "../core/requests-screen-styles";
@@ -28,12 +28,12 @@ import { RequestDetails } from "./request-details";
 import { RequestLog } from "./request-log";
 import {
   ApiRequest,
-  ChosenWindow,
   RequestFilters,
   RequestLogLine,
   RequestSort,
   TraceSpan,
 } from "./request-schema";
+import { ChosenWindow } from "./window-schema";
 import { TraceWaterfall } from "./trace-waterfall";
 import { TrafficChart } from "./traffic-chart";
 

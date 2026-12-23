@@ -1,5 +1,6 @@
 import { useState } from "react";
-import type { ChosenWindow, TrafficBucket } from "../registry/core/requests";
+import type { TrafficBucket } from "../registry/core/requests";
+import type { ChosenWindow } from "../registry/core/window";
 import { TrafficChart } from "../registry/react/traffic-chart";
 import { defineExample } from "./define";
 import { AT, BUCKETS, MINUTE } from "./requests";
@@ -143,7 +144,7 @@ export default defineExample<Props>({
   View,
   code: {
     imports: `import { useState } from "react";
-import type { ChosenWindow } from "@/components/brick/core/requests";
+import type { ChosenWindow } from "@/components/brick/core/window";
 import { TrafficChart } from "@/components/brick/traffic-chart";`,
     data: { buckets: ["TrafficBucket[]", "core/requests"] },
     body: (props) => {

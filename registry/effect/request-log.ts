@@ -11,19 +11,22 @@ import {
   revealHidden,
 } from "../core/format";
 import {
-  DATED,
   drawnRows,
-  LEFT_TEXT,
-  listRows,
-  logScale,
   NOT_READING,
   readList,
   rowForKey,
   rowId,
   scrollToRow,
   viewOf,
+} from "../core/long-list";
+import {
+  DATED,
+  isSameList,
+  LEFT_TEXT,
+  listRows,
+  logScale,
 } from "../core/request-log";
-import { logClass, ROW_HEIGHT } from "../core/request-log-styles";
+import { logClass, ROW_HEIGHT, SIZES } from "../core/request-log-styles";
 import {
   OUTCOME_TONE,
   outcomeOf,
@@ -141,7 +144,8 @@ const FollowList = Mount.makeStream(
         );
         yield* Stream.runForEach(changes, ({ row, id }) =>
           Effect.sync(() => {
-            if (id !== first.id) node.scrollTop = scrollToRow(row, box());
+            if (id !== first.id)
+              node.scrollTop = scrollToRow(row, box(), SIZES);
           }),
         ).pipe(Effect.forkScoped);
       }),
@@ -160,7 +164,7 @@ const latestOf = (props: Props) => ({
 
 /** Holds on to the list while somebody reads it. */
 function settle(model: Model, props: Props): Model {
-  const reading = readList(model, latestOf(props));
+  const reading = readList(model, latestOf(props), isSameList);
   return reading === model ? model : { ...model, ...reading };
 }
 
@@ -380,7 +384,7 @@ export const RequestLog = RequestLogDef.make({
     return RequestLogMessage.match(message, {
       TickedClock: ({ now }) => $.evolve({ now }),
       MovedBox: ({ box }) => {
-        const view = viewOf(box, model.view);
+        const view = viewOf(box, model.view, SIZES);
         return view === model.view ? model : next({ view });
       },
       EnteredPointer: () => next({ pointer: true }),

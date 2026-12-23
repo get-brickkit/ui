@@ -1,5 +1,7 @@
 import { formatCount, formatLatency } from "./format";
+import { percentile, roundTop } from "./series";
 import type { Tone } from "./tone";
+import type { ChosenWindow, TimeBucket, TimeWindow } from "./window";
 
 /** What went wrong, for a request or a span. */
 export type RequestError = {
@@ -35,15 +37,6 @@ export type RequestLogLine = {
   at: number;
   level: LogLevel;
   message: string;
-};
-
-/** From a moment up to, and without, another one. Epoch milliseconds. */
-export type TimeWindow = { from: number; to: number };
-
-/** A window somebody chose in a chart. */
-export type ChosenWindow = TimeWindow & {
-  /** What the chart showed then. `chartRange` keeps it there until the window is cleared. */
-  within?: TimeWindow;
 };
 
 /**
@@ -280,57 +273,12 @@ export function sortRequests(
 
 // Buckets
 
-export type TrafficBucket = {
-  /** When it starts. Epoch milliseconds. */
-  at: number;
+export type TrafficBucket = TimeBucket & {
   ok: number;
   client: number;
   server: number;
   running: number;
-  /** Part of this time was not recorded, so the counts are too low. */
-  missing: boolean;
 };
-
-/** The last `count` buckets, on whole multiples of `bucketMs`, with `now` in the last. */
-export function lastBuckets(
-  now: number,
-  bucketMs: number,
-  count: number,
-): TimeWindow {
-  const to = (Math.floor(now / bucketMs) + 1) * bucketMs;
-  return { from: to - bucketMs * count, to };
-}
-
-/**
- * What a chart of `count` buckets shows. It moves on with `now`, and holds
- * still while a window is chosen, so the window cannot slide out of it.
- */
-export function chartRange(
-  now: number,
-  bucketMs: number,
-  count: number,
-  window: ChosenWindow | null = null,
-): TimeWindow {
-  const live = lastBuckets(now, bucketMs, count);
-  if (window === null) return live;
-  if (window.within) return window.within;
-  // It came from somewhere else, like an address, so the chart ends with it.
-  const to = Math.min(live.to, Math.ceil(window.to / bucketMs) * bucketMs);
-  return { from: to - bucketMs * count, to };
-}
-
-/**
- * A window from somewhere else, like an address, made as wide as the buckets it
- * touches. The chart counts whole buckets and the filters exact times, so both
- * count the same requests in it.
- */
-export const wholeWindow = (
-  { from, to }: TimeWindow,
-  bucketMs: number,
-): ChosenWindow => ({
-  from: Math.floor(from / bucketMs) * bucketMs,
-  to: Math.ceil(to / bucketMs) * bucketMs,
-});
 
 /** Counts requests by time. `gaps` are the times that nobody recorded. */
 export function bucketRequests(
@@ -376,77 +324,11 @@ export function bucketText(bucket: TrafficBucket): string {
     .join(", ");
 }
 
-/** The top of the scale: a round number, so the bars do not move on every request. */
-export function scaleTop(buckets: readonly TrafficBucket[]): number {
-  const most = buckets.reduce(
-    (max, each) => Math.max(max, bucketTotal(each)),
-    0,
-  );
-  if (most <= 8) return 8;
-  const size = 10 ** Math.floor(Math.log10(most));
-  return [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]
-    .map((step) => step * size)
-    .find((step) => step >= most)!;
-}
-
-/** The buckets of a window as indexes, the second one not included. */
-export function windowIndexes(
-  buckets: readonly TrafficBucket[],
-  bucketMs: number,
-  window: TimeWindow | null,
-): [start: number, end: number] {
-  const from = buckets[0]?.at ?? 0;
-  if (window === null) return [0, buckets.length];
-  const index = (at: number, round: (value: number) => number) =>
-    Math.min(buckets.length, Math.max(0, round((at - from) / bucketMs)));
-  return [index(window.from, Math.floor), index(window.to, Math.ceil)];
-}
-
-/** The window over these buckets, or null when it is all of them or none. */
-export function windowOf(
-  buckets: readonly TrafficBucket[],
-  bucketMs: number,
-  start: number,
-  end: number,
-): ChosenWindow | null {
-  if (end <= start || (start <= 0 && end >= buckets.length)) return null;
-  const from = buckets[0]!.at;
-  return {
-    from: from + start * bucketMs,
-    to: from + end * bucketMs,
-    within: { from, to: from + buckets.length * bucketMs },
-  };
-}
-
-/** `12 minutes`, for a length of time that is a round number of something. */
-export function spanText(ms: number): string {
-  for (const [size, unit] of [
-    [86_400_000, "day"],
-    [3_600_000, "hour"],
-    [60_000, "minute"],
-    [1000, "second"],
-  ] as const) {
-    if (ms >= size) {
-      const count = Math.round((ms / size) * 10) / 10;
-      return `${formatCount(count)} ${unit}${count === 1 ? "" : "s"}`;
-    }
-  }
-  return formatLatency(ms);
-}
+/** The top of the scale. */
+export const scaleTop = (buckets: readonly TrafficBucket[]): number =>
+  roundTop(buckets.reduce((max, each) => Math.max(max, bucketTotal(each)), 0));
 
 // Totals. All of them are null when no request has finished.
-
-/** The value below which `fraction` of the list lies. The list is ascending. */
-export function percentile(
-  ascending: readonly number[],
-  fraction: number,
-): number | null {
-  if (ascending.length === 0) return null;
-  const position = (ascending.length - 1) * fraction;
-  const low = ascending[Math.floor(position)]!;
-  const high = ascending[Math.ceil(position)]!;
-  return low + (high - low) * (position - Math.floor(position));
-}
 
 /** Server errors as a share of the finished requests. */
 export function errorRate(requests: readonly ApiRequest[]): number | null {

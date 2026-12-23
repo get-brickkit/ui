@@ -3,7 +3,6 @@ import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import {
   bucketRequests,
-  chartRange,
   clearFilters,
   errorRate,
   filterGroups,
@@ -13,18 +12,19 @@ import {
   NO_FILTERS,
   uniqueRequests,
 } from "@/components/brick/core/requests";
+import { chartRange } from "@/components/brick/core/window";
 import { FilterPanel } from "@/components/brick/filter-panel";
 import { MetricCard } from "@/components/brick/metric-card";
 import { RequestDetails } from "@/components/brick/request-details";
 import { RequestLog } from "@/components/brick/request-log";
 import {
   ApiRequest,
-  ChosenWindow,
   RequestFilters,
   RequestLogLine,
   RequestSort,
   TraceSpan,
 } from "@/components/brick/request-schema";
+import { ChosenWindow } from "@/components/brick/window-schema";
 import { TraceWaterfall } from "@/components/brick/trace-waterfall";
 import { TrafficChart } from "@/components/brick/traffic-chart";
 

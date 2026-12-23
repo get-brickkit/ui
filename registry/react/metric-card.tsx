@@ -2,13 +2,12 @@ import { fillStyle } from "@/lib/dither";
 import { revealHidden } from "../core/format";
 import {
   formatMetric,
-  historyPieces,
   historyText,
   metricClass,
-  PLOT,
   type MetricTone,
   type MetricUnit,
 } from "../core/metric";
+import { historyPieces, PLOT } from "../core/series";
 import { cx, panelHead } from "../core/styles";
 import { Button } from "./button";
 

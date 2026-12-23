@@ -291,7 +291,27 @@ export const CATALOG: CatalogItem[] = [
       "api-styles.ts",
     ],
     react: [],
-    effect: ["api-schema.ts", "attach.ts"],
+    effect: ["api-schema.ts"],
+  },
+  {
+    name: "chart-parts",
+    type: "registry:lib",
+    title: "Chart parts",
+    description:
+      "Bars over time with a window to choose by pointer, finger or key, and the space under a line.",
+    core: ["window.ts", "series.ts", "chart-styles.ts"],
+    react: ["window-plot.tsx", "textures.ts"],
+    effect: ["window-plot.ts", "window-schema.ts", "textures.ts"],
+  },
+  {
+    name: "long-list",
+    type: "registry:lib",
+    title: "Long list",
+    description:
+      "Which rows of a long list are in the page, and holding it still while somebody reads.",
+    core: ["long-list.ts"],
+    react: [],
+    effect: [],
   },
   {
     name: "brick-lib",
@@ -301,7 +321,7 @@ export const CATALOG: CatalogItem[] = [
       "Durations, partial JSON, the shared clock and the class names that every Brick UI item uses.",
     core: ["format.ts", "partial-json.ts", "tone.ts", "styles.ts", "clock.ts"],
     react: ["use-now.ts"],
-    effect: ["now.ts", "icon.ts", "remember.ts"],
+    effect: ["now.ts", "icon.ts", "remember.ts", "attach.ts"],
   },
   {
     name: "dither",

@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import { formatMetric, historyPieces } from "~registry/core/metric";
+import { formatMetric } from "~registry/core/metric";
+import { historyPieces } from "~registry/core/series";
 
 it("draws a hole as a hole", () => {
   expect(historyPieces([0, 10, null, 5, null]).map(({ line }) => line)).toEqual(

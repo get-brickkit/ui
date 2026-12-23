@@ -1,10 +1,8 @@
 import { Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
-import {
-  ChosenWindow,
-  TrafficBucket,
-} from "../../registry/effect/request-schema";
+import { TrafficBucket } from "../../registry/effect/request-schema";
+import { ChosenWindow } from "../../registry/effect/window-schema";
 import { TrafficChart } from "../../registry/effect/traffic-chart";
 import { defineEffectExample } from "./define";
 
@@ -46,7 +44,7 @@ export default defineEffectExample({
     imports: `import { Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
-import { ChosenWindow } from "@/components/brick/request-schema";
+import { ChosenWindow } from "@/components/brick/window-schema";
 import { TrafficChart } from "@/components/brick/traffic-chart";`,
     data: { buckets: ["TrafficBucket[]", "core/requests"] },
     body: (props) => {

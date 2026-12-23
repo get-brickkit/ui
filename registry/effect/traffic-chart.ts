@@ -1,36 +1,20 @@
-import { Effect, Queue, Schema, Stream } from "effect";
-import { Component, Mount, UiSchema } from "effect/ui";
+import { Schema } from "effect";
+import { Component, UiSchema } from "effect/ui";
 import { Html, HtmlCommand } from "effect/ui/html";
-import { fade, hatched } from "../core/dither";
+import { plotClass } from "../core/chart-styles";
 import { formatMoment } from "../core/format";
-import {
-  bucketText,
-  OUTCOME_LABEL,
-  windowOf,
-  type ChosenWindow as Window,
-} from "../core/requests";
+import { bucketText, OUTCOME_LABEL } from "../core/requests";
 import { panelHead } from "../core/styles";
-import {
-  bucketAt,
-  DENSE,
-  EDGE_LABEL,
-  edgeText,
-  isOther,
-  legendOf,
-  moveDrag,
-  moveEdge,
-  placeIn,
-  readTraffic,
-  STACK,
-  startDrag,
-  tapped,
-  type WindowEdge,
-} from "../core/traffic";
+import { legendOf, readTraffic, STACK } from "../core/traffic";
 import { OUTCOME_BAR, trafficClass } from "../core/traffic-styles";
+import { followPlot, PLOT_AT_REST } from "../core/window";
 import { Button } from "./button";
 import { Notice } from "./notice";
 import { nowWhile } from "./now";
-import { ChosenWindow, TrafficBucket } from "./request-schema";
+import { TrafficBucket } from "./request-schema";
+import { calmTexture } from "./textures";
+import { windowPlot } from "./window-plot";
+import { ChosenWindow, PlotInput, plotFields } from "./window-schema";
 
 export const TrafficChartProps = Schema.Struct({
   /** The counts for each stretch of time, oldest first. `bucketRequests` makes them. */
@@ -63,21 +47,10 @@ export const TrafficChartEvents = UiSchema.TaggedEnum({
   RequestedRetry: {},
 });
 
-const Edge = Schema.Literals(["start", "end"]);
-/** What a pointer does on the bars. `at` is where, in buckets from the left. */
-const Gesture = Schema.Struct({
-  type: Schema.Literals(["down", "move", "up", "cancel", "leave"]),
-  at: Schema.Number,
-  mouse: Schema.Boolean,
-  edge: Schema.NullOr(Edge),
-});
-
 const TrafficChartMessage = UiSchema.TaggedEnum({
   TickedClock: { now: Schema.Number },
-  MovedPointer: { gesture: Gesture },
-  PressedKey: { edge: Edge, key: Schema.String },
-  FocusedEdge: { edge: Edge },
-  BlurredEdge: {},
+  /** Somebody did something on the bars. */
+  TouchedPlot: { input: PlotInput },
   RemovedBars: {},
   ClickedBack: {},
   ClearedWindow: {},
@@ -86,83 +59,13 @@ const TrafficChartMessage = UiSchema.TaggedEnum({
 
 const TrafficChartModel = Schema.Struct({
   now: Schema.NullOr(Schema.Number),
-  /** The bucket to read out. */
-  active: Schema.NullOr(Schema.Number),
-  /** The buckets that were there when the press began. They stay until it ends. */
-  pressed: Schema.NullOr(Schema.Array(TrafficBucket)),
-  drag: Schema.NullOr(
-    Schema.Struct({
-      from: Schema.Number,
-      grabbed: Schema.Boolean,
-      moved: Schema.Boolean,
-      before: Schema.NullOr(ChosenWindow),
-    }),
-  ),
+  ...plotFields(TrafficBucket),
   /** The button that clears the window was pressed. */
   cleared: Schema.Boolean,
 });
 type Model = typeof TrafficChartModel.Type;
 
 const EndEdge = Html.ref("TrafficChartEnd", "div");
-
-/** Reports pointers as places on the bars, and keeps a press to itself. */
-const FollowPointer = Mount.makeStream(
-  "FollowPointer",
-  { args: { count: Schema.Number, canChoose: Schema.Boolean } },
-  (node: HTMLElement, first, changes) =>
-    Stream.callback<typeof Gesture.Type>(
-      Effect.fnUntraced(function* (queue) {
-        let { count, canChoose } = first;
-        const listen = (event: PointerEvent) => {
-          const type = event.type.replace("pointer", "");
-          if (count === 0) return;
-          if (type === "down") {
-            if (!canChoose || event.button !== 0) return;
-            node.setPointerCapture(event.pointerId);
-          }
-          if (type === "up" && event.pointerType !== "mouse") {
-            // Now, and not after the tap, when it would put the readout away again.
-            node.querySelector<HTMLElement>(":focus")?.blur();
-          }
-          const { edge } = (event.target as HTMLElement).dataset;
-          Queue.offerUnsafe(queue, {
-            type: type as (typeof Gesture.Type)["type"],
-            at: placeIn(node.getBoundingClientRect(), event.clientX, count),
-            mouse: event.pointerType === "mouse",
-            edge: (edge as WindowEdge | undefined) ?? null,
-          });
-        };
-        const events = [
-          "pointerdown",
-          "pointermove",
-          "pointerup",
-          "pointercancel",
-          "pointerleave",
-        ] as const;
-        yield* Effect.acquireRelease(
-          Effect.sync(() =>
-            events.forEach((name) => node.addEventListener(name, listen)),
-          ),
-          () =>
-            Effect.sync(() =>
-              events.forEach((name) => node.removeEventListener(name, listen)),
-            ),
-        );
-        yield* Stream.runForEach(changes, (next) =>
-          Effect.sync(() => ({ count, canChoose } = next)),
-        ).pipe(Effect.forkScoped);
-      }),
-    ),
-);
-
-/** Dense at the top of a bar, and thinner below, however tall the bar is. */
-const calm = fade(0.86, 0.14, 86);
-const texture = {
-  "--calm-image": calm.maskImage,
-  "--calm-position": calm.maskPosition,
-  "--calm-repeat": calm.maskRepeat,
-  "--calm-size": calm.maskSize,
-};
 
 const TrafficChartDef = Html.component({
   name: "TrafficChart",
@@ -175,115 +78,22 @@ const TrafficChartDef = Html.component({
   restore: false,
 });
 
-/** The buckets on the chart, and what they say. */
-const read = (props: Props, model: Model) => {
-  const buckets = model.pressed ?? props.buckets;
-  const window = props.window ?? null;
-  return {
-    buckets,
-    window,
-    traffic: readTraffic(buckets, props.bucketMs, window),
-  };
-};
-
-const ask = (window: Window | null) =>
-  TrafficChartEvents.RequestedWindow({ window });
-
-/** Asks for the window over these buckets, unless it is the one there is. */
-const choose = (
-  props: Props,
-  model: Model,
-  chosen: readonly [start: number, end: number] | null,
-) => {
-  if (!chosen) return [];
-  const { buckets, window } = read(props, model);
-  const next = windowOf(buckets, props.bucketMs, ...chosen);
-  return isOther(next, window) ? [ask(next)] : [];
-};
-
-const follow = TrafficChartDef.update("MovedPointer", ($, { gesture }) => {
-  const { model, props } = $;
-  const { type, at, mouse, edge } = gesture;
-  const { traffic, window } = read(props, model);
-  const here = bucketAt(at, traffic.count);
-  switch (type) {
-    case "down":
-      return $.evolve({
-        drag: startDrag(at, edge, traffic, window),
-        pressed: props.buckets,
-      });
-    case "move": {
-      const active = mouse || model.drag ? here : model.active;
-      if (!model.drag) return $.evolve({ active });
-      const { drag, chosen } = moveDrag(model.drag, at);
-      return $.evolve({ active, drag }).emit(...choose(props, model, chosen));
-    }
-    case "up":
-      return $.evolve({
-        drag: null,
-        pressed: null,
-        active: mouse ? model.active : tapped(model.drag, here, model.active),
-      });
-    case "cancel": {
-      // The finger went on to scroll the page.
-      const step = $.evolve({ drag: null, pressed: null, active: null });
-      return model.drag?.moved ? step.emit(ask(model.drag.before)) : step;
-    }
-    case "leave":
-      return mouse && !model.drag ? $.evolve({ active: null }) : model;
-  }
+const chartOf = ({ buckets, bucketMs, window = null }: Props) => ({
+  buckets,
+  bucketMs,
+  window,
 });
-
-const thumb = TrafficChartDef.fragment(
-  (h, model: Model, edge: WindowEdge, time: (at: number) => string) => {
-    const { buckets, window, traffic } = read(h.props, model);
-    const { start, end, count, outside } = traffic;
-    const at = edge === "start" ? start : end;
-    const slider = h.div.key(edge);
-    return (edge === "end" ? slider.ref(EndEdge) : slider)
-      .class(trafficClass.thumb)
-      .style({ left: `${(at / count) * 100}%` })
-      .attrs({
-        role: "slider",
-        tabindex: "0",
-        "aria-label": EDGE_LABEL[edge],
-        "aria-valuemin": "0",
-        "aria-valuemax": String(count),
-        "aria-valuenow": String(at),
-        "aria-valuetext": edgeText(
-          edge,
-          buckets,
-          h.props.bucketMs,
-          traffic,
-          time,
-        ),
-        "data-edge": edge,
-        "data-idle": window === null || outside ? "true" : undefined,
-      })
-      .on(
-        "keydown",
-        ({ key, alt, ctrl, meta }) =>
-          // Alt and Left is the way back in the browser.
-          !(alt || ctrl || meta) &&
-          (moveEdge(key, edge, traffic) || (key === "Escape" && window))
-            ? TrafficChartMessage.PressedKey({ edge, key })
-            : undefined,
-        { preventDefault: true },
-      )
-      .on("focus", ({ focusVisible }) =>
-        focusVisible ? TrafficChartMessage.FocusedEdge({ edge }) : undefined,
-      )
-      .on("blur", TrafficChartMessage.BlurredEdge());
-  },
-);
-
-const percent = (part: number, whole: number) => `${(part / whole) * 100}%`;
+const ask = (window: typeof ChosenWindow.Type | null) =>
+  TrafficChartEvents.RequestedWindow({ window });
+const BARS = STACK.map((outcome) => [outcome, OUTCOME_BAR[outcome]] as const);
 
 const chart = TrafficChartDef.fragment((h, model: Model) => {
   const { canChoose = false, live = false } = h.props;
-  const { buckets, window, traffic } = read(h.props, model);
-  const { count, axisMs, first, start, end } = traffic;
+  const { bucketMs, window } = chartOf(h.props);
   const { active, pressed } = model;
+  const buckets = pressed ?? h.props.buckets;
+  const traffic = readTraffic(buckets, bucketMs, window);
+  const { count, axisMs, first } = traffic;
   const inBrowser = model.now !== null;
   const time = (at: number) => (inBrowser ? formatMoment(at, axisMs) : "");
   // While somebody draws a window, its own times matter and not one bucket.
@@ -298,60 +108,20 @@ const chart = TrafficChartDef.fragment((h, model: Model) => {
         `${traffic.total} `,
         h.span.class(trafficClass.caption).children(traffic.caption),
       ),
-    h.div
-      .key("bars")
-      .class(trafficClass.plot, !canChoose && "cursor-default")
-      .onMount(
-        FollowPointer({ count, canChoose }).pipe(
-          Mount.map((gesture) => TrafficChartMessage.MovedPointer({ gesture })),
-        ),
-      )
-      .children(
-        h.div
-          .class(trafficClass.bars)
-          .attr("data-dense", count > DENSE ? "true" : undefined)
-          .children(
-            buckets.map((bucket, index) =>
-              h.div
-                .key(String(bucket.at))
-                .class(trafficClass.column)
-                .attrs({
-                  "aria-hidden": "true",
-                  "data-active": index === active ? "true" : undefined,
-                  "data-out":
-                    index < start || index >= end ? "true" : undefined,
-                })
-                .children(
-                  bucket.missing
-                    ? h.i.class(trafficClass.noData).style(hatched)
-                    : null,
-                  STACK.map((outcome) =>
-                    bucket[outcome] > 0
-                      ? h.i
-                          .key(outcome)
-                          .class(trafficClass.bar, OUTCOME_BAR[outcome])
-                          .style({
-                            height: percent(bucket[outcome], traffic.top),
-                          })
-                      : null,
-                  ),
-                ),
-            ),
-          ),
-        traffic.empty
-          ? h.p.class(trafficClass.empty).children("No requests in this time")
-          : null,
-        window && end > start
-          ? h.div.class(trafficClass.window).style({
-              left: percent(start, count),
-              width: percent(end - start, count),
-            })
-          : null,
-        canChoose && count > 0
-          ? [thumb(h, model, "start", time), thumb(h, model, "end", time)]
-          : null,
-      ),
-    h.div.class(trafficClass.axis).children(
+    windowPlot(h, {
+      chart: chartOf(h.props),
+      state: model,
+      canChoose,
+      stack: BARS,
+      top: traffic.top,
+      textOf: bucketText,
+      time,
+      empty: traffic.empty ? "No requests in this time" : null,
+      className: trafficClass.plot,
+      endRef: EndEdge,
+      onInput: (input) => TrafficChartMessage.TouchedPlot({ input }),
+    }),
+    h.div.class(plotClass.axis).children(
       h.span
         .class(trafficClass.readout)
         .children(
@@ -391,20 +161,14 @@ const placeholder = <M>(h: Html.H<M>) =>
         .class(trafficClass.total)
         .children(h.span.class(trafficClass.totalLoading)),
       h.div
-        .class(trafficClass.plot, "cursor-default")
-        .children(h.span.class(trafficClass.plotLoading)),
-      h.div.class(trafficClass.axis),
+        .class(plotClass.root, plotClass.still, trafficClass.plot)
+        .children(h.span.class(plotClass.loading)),
+      h.div.class(plotClass.axis),
     );
 
 /** Requests over time by outcome, and the window of time to look at. */
 export const TrafficChart = TrafficChartDef.make({
-  init: () => ({
-    now: null,
-    active: null,
-    pressed: null,
-    drag: null,
-    cleared: false,
-  }),
+  init: () => ({ now: null, ...PLOT_AT_REST, cleared: false }),
   // The bars are gone with the press on them, which then never ends.
   onPropsChange: ({ loading, error, window }, before) =>
     loading || error
@@ -414,31 +178,18 @@ export const TrafficChart = TrafficChartDef.make({
         : undefined,
   update: {
     TickedClock: ($, { now }) => $.evolve({ now }),
-    MovedPointer: follow,
-    PressedKey: ($, { edge, key }) => {
-      const { model, props } = $;
-      const moved = moveEdge(key, edge, read(props, model).traffic);
-      if (!moved) return $.emit(ask(null));
-      return $.evolve({ active: moved.active }).emit(
-        ...choose(props, model, moved.chosen),
-      );
+    TouchedPlot: ($, { input }) => {
+      const next = followPlot($.model, input, chartOf($.props));
+      if (!next) return $.model;
+      const step = $.set({ ...$.model, ...next.state });
+      return next.asked === undefined ? step : step.emit(ask(next.asked));
     },
-    FocusedEdge: ($, { edge }) => {
-      const { start, end } = read($.props, $.model).traffic;
-      return $.evolve({ active: edge === "start" ? start : end - 1 });
-    },
-    BlurredEdge: ($) => $.evolve({ active: null }),
     RemovedBars: ($) => {
       const { pressed, active, cleared } = $.model;
       // Without a window it is done, and the next one that goes is not this one.
       const done = cleared && !$.props.window;
       return pressed || active !== null || done
-        ? $.evolve({
-            pressed: null,
-            drag: null,
-            active: null,
-            cleared: cleared && !done,
-          })
+        ? $.set({ ...$.model, ...PLOT_AT_REST, cleared: cleared && !done })
         : $.model;
     },
     ClickedBack: ($) => $.evolve({ cleared: true }).emit(ask(null)),
@@ -467,7 +218,7 @@ export const TrafficChart = TrafficChartDef.make({
     } = h.props;
     return h.section
       .class(trafficClass.root, className)
-      .style(texture)
+      .style(calmTexture)
       .attrs({ "data-brick": "traffic-chart", "aria-label": title })
       .children(
         h.header

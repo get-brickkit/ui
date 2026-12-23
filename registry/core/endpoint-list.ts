@@ -1,4 +1,5 @@
 import type { ApiGroup } from "./api";
+import { markWords, type TextPiece } from "./format";
 
 const wordsOf = (query: string) =>
   query.toLowerCase().split(/\s+/).filter(Boolean);
@@ -21,34 +22,9 @@ export function findEndpoints(
     .filter(({ endpoints }) => endpoints.length > 0);
 }
 
-export type TextPiece = { text: string; found: boolean };
-
 /** A text in pieces, with what was searched for apart. */
-export function markFound(text: string, query: string): TextPiece[] {
-  const words = wordsOf(query);
-  const lower = text.toLowerCase();
-  // Some letters get longer in lower case, and the places would not fit.
-  if (words.length === 0 || lower.length !== text.length) {
-    return [{ text, found: false }];
-  }
-  const found = Array.from({ length: text.length }, () => false);
-  for (const word of words) {
-    for (
-      let at = lower.indexOf(word);
-      at >= 0;
-      at = lower.indexOf(word, at + 1)
-    ) {
-      found.fill(true, at, at + word.length);
-    }
-  }
-  const pieces: TextPiece[] = [];
-  for (const [index, is] of found.entries()) {
-    const last = pieces.at(-1);
-    if (last?.found === is) last.text += text[index]!;
-    else pieces.push({ text: text[index]!, found: is });
-  }
-  return pieces;
-}
+export const markFound = (text: string, query: string): TextPiece[] =>
+  markWords(text, wordsOf(query));
 
 const MOVES: Record<string, (at: number, count: number) => number> = {
   ArrowDown: (at, count) => Math.min(at + 1, count - 1),

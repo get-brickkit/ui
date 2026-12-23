@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 import type * as Requests from "../core/requests";
 import type * as Spans from "../core/spans";
+import { ChosenWindow } from "./window-schema";
 
 /*
  * The data of the request items as Schemas, for the props of your own
@@ -39,12 +40,6 @@ export const RequestSort: Schema.Codec<Requests.RequestSort> = Schema.Literals([
   "newest",
   "slowest",
 ]);
-
-const TimeWindow = Schema.Struct({ from: Schema.Number, to: Schema.Number });
-export const ChosenWindow: Schema.Codec<Requests.ChosenWindow> = Schema.Struct({
-  ...TimeWindow.fields,
-  within: Schema.optionalKey(TimeWindow),
-});
 
 export const TrafficBucket: Schema.Codec<Requests.TrafficBucket> =
   Schema.Struct({

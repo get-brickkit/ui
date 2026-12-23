@@ -8,12 +8,8 @@
  */
 import { formatLatency } from "./format";
 import type { RequestFeed } from "./request-feed";
-import {
-  lastBuckets,
-  type ApiRequest,
-  type RequestLogLine,
-  type TimeWindow,
-} from "./requests";
+import { type ApiRequest, type RequestLogLine } from "./requests";
+import { lastBuckets, type TimeWindow } from "./window";
 import type { SpanKind, TraceSpan } from "./spans";
 
 export const BUCKET_MS = 15_000;

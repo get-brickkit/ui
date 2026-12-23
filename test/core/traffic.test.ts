@@ -1,17 +1,16 @@
 import { describe, expect, it } from "vitest";
-import type { TrafficBucket } from "~registry/core/requests";
+import { bucketText, type TrafficBucket } from "~registry/core/requests";
+import { legendOf, readTraffic } from "~registry/core/traffic";
 import {
   bucketAt,
   edgeText,
   isOther,
-  legendOf,
   moveDrag,
   moveEdge,
   placeIn,
-  readTraffic,
   startDrag,
   tapped,
-} from "~registry/core/traffic";
+} from "~registry/core/window";
 
 const MINUTE = 60_000;
 const buckets = Array.from({ length: 10 }, (_, index): TrafficBucket => ({
@@ -59,7 +58,7 @@ describe("readTraffic", () => {
   it("names the time of an edge and the bucket beside it", () => {
     const time = (at: number) => `${at / MINUTE}m`;
     const text = (edge: "start" | "end", from: number, to: number) =>
-      edgeText(edge, buckets, MINUTE, read(from, to), time);
+      edgeText(edge, buckets, MINUTE, read(from, to), time, bucketText);
     expect(text("start", 2, 5)).toMatch(/^2m, next to it 1 succeeded/);
     expect(text("end", 2, 5)).toMatch(/^5m, next to it 1 succeeded/);
     expect(text("start", 20, 30)).toBe("Outside of the chart");

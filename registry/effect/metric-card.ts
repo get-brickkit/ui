@@ -3,13 +3,8 @@ import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { fade } from "../core/dither";
 import { revealHidden } from "../core/format";
-import {
-  formatMetric,
-  historyPieces,
-  historyText,
-  metricClass,
-  PLOT,
-} from "../core/metric";
+import { formatMetric, historyText, metricClass } from "../core/metric";
+import { historyPieces, PLOT } from "../core/series";
 import { panelHead } from "../core/styles";
 import { Button } from "./button";
 

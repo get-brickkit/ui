@@ -7,12 +7,8 @@ import {
 } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import {
-  bucketRequests,
-  chartRange,
-  type ApiRequest,
-  type ChosenWindow,
-} from "~registry/core/requests";
+import { bucketRequests, type ApiRequest } from "~registry/core/requests";
+import { chartRange, type ChosenWindow } from "~registry/core/window";
 import { TrafficChart } from "~registry/react/traffic-chart";
 
 const SECOND = 1000;

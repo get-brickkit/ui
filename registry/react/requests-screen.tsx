@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { errorMessage } from "../core/format";
 import {
   bucketRequests,
-  chartRange,
   clearFilters,
   errorRate,
   filterGroups,
@@ -19,6 +18,7 @@ import {
   type RequestLogLine,
   type RequestSort,
 } from "../core/requests";
+import { chartRange } from "../core/window";
 import { requestFeed } from "../core/requests-example";
 import { BARE, requestsScreenClass } from "../core/requests-screen-styles";
 import type { TraceSpan } from "../core/spans";
