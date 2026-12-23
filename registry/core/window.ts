@@ -1,10 +1,5 @@
 import { formatCount, formatLatency } from "./format";
 
-/*
- * A window of time on a chart of buckets: which time the chart shows, and how
- * somebody chooses a part of it with a pointer, a finger or the keys.
- */
-
 /** From a moment up to, and without, another one. Epoch milliseconds. */
 export type TimeWindow = { from: number; to: number };
 
@@ -92,7 +87,6 @@ export function windowOf(
   };
 }
 
-/** What a chart knows about its buckets and the window in them. */
 export function readWindow(
   buckets: readonly TimeBucket[],
   bucketMs: number,
@@ -105,13 +99,11 @@ export function readWindow(
   return {
     count,
     axisMs,
-    /** When the first bucket starts, and when the last one ends. */
     first,
     last: first + axisMs,
     /** The window as indexes, the end not included. */
     start,
     end,
-    /** The window is not on the chart. */
     outside: window !== null && start === end,
   };
 }
@@ -257,10 +249,7 @@ export const isOther = (
   window: ChosenWindow | null,
 ): boolean => next?.from !== window?.from || next?.to !== window?.to;
 
-// All of it together: what somebody does on a chart, and what comes of it.
-
 export type PlotState<Bucket> = {
-  /** The bucket to read out. */
   readonly active: number | null;
   /** The buckets that were there when the press began. They stay until it ends. */
   readonly pressed: readonly Bucket[] | null;
@@ -287,10 +276,7 @@ export type PlotChart<Bucket> = {
   readonly window: ChosenWindow | null;
 };
 
-/**
- * What comes next on a chart, and the window to ask for when there is one.
- * Null when it is nothing, like a key that does not move an edge.
- */
+/** Null when it is nothing, like a key that does not move an edge. */
 export function followPlot<Bucket extends TimeBucket>(
   state: PlotState<Bucket>,
   input: PlotInput,

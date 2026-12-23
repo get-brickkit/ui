@@ -56,7 +56,6 @@ export const UP: Service[] = [
   service("sign-in", "Sign in", "auth.shop.dev", 57),
   service("images", "Images", "img.shop.dev", 31, {}, 62),
 ];
-/** The same services with some of them changed. */
 export const change = (changes: Record<string, Partial<Service>>): Service[] =>
   UP.map((each) => ({ ...each, ...changes[each.id] }));
 
@@ -74,14 +73,12 @@ export const TWO_DOWN = change({
   payments: down,
   orders: { state: "down", since: NOW - 60_000, durationMs: null },
 });
-/** The checks stopped twelve minutes ago. */
 export const STOPPED = change(
   Object.fromEntries(
     UP.map(({ id }) => [id, { checkedAt: NOW - 12 * MINUTE }]),
   ),
 );
 
-/** A day of answers, one for each quarter of an hour. */
 export const POINTS: ResponsePoint[] = Array.from(
   { length: 96 },
   (_, index) => ({

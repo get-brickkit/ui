@@ -1,8 +1,6 @@
 import { Schema } from "effect";
 import type * as Window from "../core/window";
 
-/* The data of `core/window.ts` as Schemas. */
-
 const TimeWindow = Schema.Struct({ from: Schema.Number, to: Schema.Number });
 export const ChosenWindow: Schema.Codec<Window.ChosenWindow> = Schema.Struct({
   ...TimeWindow.fields,
@@ -16,7 +14,6 @@ const PlotGesture: Schema.Codec<Window.PlotGesture> = Schema.Struct({
   mouse: Schema.Boolean,
   edge: Schema.NullOr(Edge),
 });
-/** What somebody does on a chart. */
 export const PlotInput: Schema.Codec<Window.PlotInput> = Schema.Union([
   PlotGesture,
   Schema.Struct({
@@ -28,7 +25,6 @@ export const PlotInput: Schema.Codec<Window.PlotInput> = Schema.Union([
   Schema.Struct({ type: Schema.Literal("blur") }),
 ]);
 
-/** What the Model of a chart holds, for buckets of one kind. */
 export const plotFields = <Bucket>(bucket: Schema.Codec<Bucket>) => ({
   active: Schema.NullOr(Schema.Number),
   pressed: Schema.NullOr(Schema.Array(bucket)),

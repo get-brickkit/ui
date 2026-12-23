@@ -85,7 +85,6 @@ type Model = typeof ServiceListModel.Type;
 
 const FollowKeys = attach("FollowServiceKeys", walkServices);
 
-/** Which day a pointer is on, null when it left, or a press of a mouse. */
 const Touch = Schema.Struct({
   day: Schema.NullOr(Schema.Number),
   press: Schema.Boolean,

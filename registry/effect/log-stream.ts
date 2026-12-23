@@ -146,7 +146,6 @@ const LogStreamModel = Schema.Struct({
 });
 type Model = typeof LogStreamModel.Type;
 
-/** Says where the list is and how tall its rows are, and goes where it is told. */
 const FollowList = Mount.makeStream(
   "FollowLines",
   { args: goalFields },
@@ -186,7 +185,6 @@ const shownIn = (model: Model, { lines, openId = null }: Props) =>
 const focusedIn = ({ focusedKey }: Model, rows: readonly LogRow[]) =>
   focusedKey === null ? -1 : rows.findIndex(({ key }) => key === focusedKey);
 
-/** Holds on to the lines while somebody reads them. */
 const settle = (model: Model, props: Props): Model => {
   const reading = readStream(
     model,
@@ -214,7 +212,6 @@ const marked = <M>(h: Html.H<M>, text: string, search: string) =>
       : piece.text,
   );
 
-/** One line, drawn again only when something in it changed. */
 const rowButton = <M>(
   h: Html.H<M>,
   line: Line,

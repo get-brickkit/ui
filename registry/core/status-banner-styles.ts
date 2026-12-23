@@ -4,7 +4,6 @@ import type { Tone } from "./tone";
 export const bannerClass = {
   root: cx(panelClass, "@container relative overflow-clip"),
   field: "absolute inset-0 overflow-hidden",
-  /** The dots and nothing else are in the colour of the state. */
   dots: (tone: Tone) => cx("block", TONE_TEXT[tone]),
   words:
     "relative flex min-h-74 flex-col justify-center px-4 py-14 @3xl:min-h-90 @3xl:px-8 @3xl:py-22",

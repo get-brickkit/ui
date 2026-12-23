@@ -17,7 +17,6 @@ import {
   type WindowEdge,
 } from "../core/window";
 
-/** Reports pointers as places on the bars, and keeps a press to itself. */
 const FollowPointer = Mount.makeStream(
   "FollowPointer",
   { args: { count: Schema.Number, canChoose: Schema.Boolean } },
@@ -69,7 +68,6 @@ const FollowPointer = Mount.makeStream(
 
 const percent = (part: number, whole: number) => `${(part / whole) * 100}%`;
 
-/** The bars of a chart over time, and the window in them. */
 export function windowPlot<M, Bucket extends TimeBucket, Ref>(
   h: Html.H<M>,
   options: {

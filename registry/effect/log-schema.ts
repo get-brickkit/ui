@@ -1,11 +1,6 @@
 import { Schema } from "effect";
 import type * as Logs from "../core/logs";
 
-/*
- * The data of the log items as Schemas, for the props of your own components
- * and to read what your server sends. The types are those of `core/logs.ts`.
- */
-
 export const LogLevel: Schema.Codec<Logs.LogLevel> = Schema.Literals([
   "error",
   "warn",

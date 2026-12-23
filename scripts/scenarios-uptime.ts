@@ -30,7 +30,6 @@ const parts = (page: Page) => {
   };
 };
 type Props = { services: Array<{ id: string } & Record<string, unknown>> };
-/** Draws the services of the example again, with some of them changed. */
 const change = async (
   page: Page,
   changes: Record<string, Record<string, unknown>>,
@@ -49,7 +48,6 @@ const change = async (
   );
   await settle(page);
 };
-/** How many dots there are in each half of the banner, and behind its words. */
 const dots = (page: Page) =>
   page.evaluate(() => {
     const canvas = document.querySelector("canvas")!;

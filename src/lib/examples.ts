@@ -8,7 +8,6 @@ const examples = import.meta.glob<Example<object>>("../../examples/*.tsx", {
 });
 const loading = new Map<string, Promise<Example<object>>>();
 
-/** Loads one example, so a page has only the ones that it shows. */
 export function loadExample(item: string): Promise<Example<object>> {
   let example = loading.get(item);
   if (!example) {
@@ -23,10 +22,8 @@ export function loadExample(item: string): Promise<Example<object>> {
   }
   return example;
 }
-/** An example of the page. The page has loaded it, or waits for it here. */
 export const useExample = (item: string) => use(loadExample(item));
 
-/** Loads what a page shows before it is drawn, on the server too. */
 export const loadExamplesOf = ({ blocks, item }: DocPage) =>
   Promise.all(
     [

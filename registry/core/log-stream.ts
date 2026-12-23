@@ -10,11 +10,8 @@ import {
 } from "./long-list";
 import { ROW, ROWS_AT_ONCE } from "./log-stream-styles";
 
-/** What a stream showed when somebody began to read it. */
 export type HeldLines = {
-  /** The lines of the stream, newest first. */
   readonly list: readonly LogLine[];
-  /** Every line there was, for what came just before and after. */
   readonly all: readonly LogLine[];
   readonly resetKey: unknown;
 };
@@ -23,10 +20,8 @@ export type StreamReading = Reading<HeldLines> & {
   /** Lines after this moment are new, and arrive in colour. */
   readonly seen: number;
   readonly resetKey: unknown;
-  /** In pixels: a row, and what the open one shows. */
   readonly row: number;
   readonly openHeight: number;
-  /** How many rows there are before "Show more". */
   readonly limit: number;
 };
 export const STREAM_AT_REST: StreamReading = {
@@ -64,7 +59,6 @@ export function readStream(
   return { ...was, ...next, seen, resetKey, limit };
 }
 
-/** The rows to show, and how many lines are new since it holds still. */
 export function streamRows(
   latest: readonly LogLine[],
   held: readonly LogLine[] | null,
@@ -75,7 +69,6 @@ export function streamRows(
   fresh: number;
   /** The row that is open, or -1. */
   open: number;
-  /** Lines below the rows that there are. */
   left: number;
 } {
   const all = foldLines(held ?? latest, openId);
@@ -104,7 +97,6 @@ export const sizesOf = (
   open: open < 0 ? null : { index: open, height: openHeight },
 });
 
-/** Which rows are in the page, in the order of the list. */
 export function placeRows(
   { view }: Pick<StreamReading, "view">,
   length: number,
@@ -142,32 +134,24 @@ export function placeRows(
   };
 }
 
-/** A length in the page: so many rows, of a height that the width decides, and more. */
 export const rowsHigh = (rows: number, more = 0): string =>
   `calc(var(--row) * ${rows} + ${more}px)`;
-/** Where a row starts, whatever the height of a row is. */
 export const topOf = (index: number, open: number, openHeight: number) =>
   rowsHigh(index, open >= 0 && index > open ? openHeight : 0);
 
 // Times. Only call these in the browser.
 
-/** `.891`, for after a clock time. */
 export const millisOf = (at: number): string =>
   `.${String(Math.floor(at) % 1000).padStart(3, "0")}`;
-/** `23 Dec, 20:10:36.145` */
 export const momentText = (at: number): string =>
   `${formatDate(at)}${millisOf(at)}`;
 
-// The browser
-
-/** The index of the row that something happened on, or null beside the rows. */
 export function lineOf(target: EventTarget | null): number | null {
   const row =
     target instanceof Element && target.closest<HTMLElement>("[data-line]");
   return row ? Number(row.dataset.line) : null;
 }
 
-/** What a list says about itself. */
 export type ListBox = {
   /** How much of it is above the window, and how high the window is. */
   readonly top: number;
@@ -176,7 +160,6 @@ export type ListBox = {
   readonly openHeight: number;
 };
 
-/** The reading with where the list is now. The same object when nothing changed. */
 export function measured(
   was: StreamReading,
   box: ListBox,
@@ -189,11 +172,7 @@ export function measured(
     : { ...was, view, row, openHeight };
 }
 
-/**
- * Reports the list now, whenever the page or a box around it scrolls, and when
- * something in it gets another size. The list is a part of the page and never
- * scrolls by itself, so a wheel or a finger on it moves the page.
- */
+/** The list never scrolls by itself, so a wheel or a finger on it moves the page. */
 export function watchList(
   list: HTMLElement,
   report: (box: ListBox) => void,
@@ -232,14 +211,10 @@ export function watchList(
   };
 }
 
-/** Something to do in the list once it is drawn. `id` tells two of them apart. */
 export type ListGoal = {
   readonly id: number;
-  /** Goes to the top of the list, when that is above the window. */
   readonly top: boolean;
-  /** How far to scroll. */
   readonly by: number;
-  /** The row that gets the focus, and comes into view. */
   readonly focus: number | null;
 };
 export const NO_GOAL: ListGoal = { id: 0, top: false, by: 0, focus: null };
@@ -251,14 +226,12 @@ export const keepPlace = (
   open: number,
 ): number => (open >= 0 && open < index ? -openHeight : 0);
 
-/** Goes to where an element begins, when that is above the window or under a header of the page. */
 export function showTop(element: HTMLElement): void {
   const margin = parseFloat(getComputedStyle(element).scrollMarginTop) || 0;
   if (element.getBoundingClientRect().top >= margin) return;
   element.scrollIntoView({ block: "start", behavior: "instant" });
 }
 
-/** What scrolls when a wheel is over an element. */
 function scrollerOf(element: HTMLElement): Element {
   for (let box = element.parentElement; box; box = box.parentElement) {
     const { overflowY } = getComputedStyle(box);
@@ -283,10 +256,7 @@ export function reachGoal(list: HTMLElement, goal: ListGoal): void {
   row.scrollIntoView({ block: "nearest", behavior: "instant" });
 }
 
-/**
- * A button can go away with what it was for, and the focus with it. The box
- * takes the focus then, so the keys go on from here.
- */
+/** A button can go away with what it was for. The box takes the focus then, so the keys go on from here. */
 export function keepFocus(box: HTMLElement): () => void {
   let last: Element | null = null;
   const enter = ({ target }: FocusEvent) => (last = target as Element);
@@ -312,7 +282,6 @@ export function keepFocus(box: HTMLElement): () => void {
   };
 }
 
-/** Lets the arrow keys walk from a search in `root` into its lines, and back. */
 export function walkIntoLines(root: HTMLElement): () => void {
   const listen = (event: KeyboardEvent) => {
     const { key, altKey, ctrlKey, metaKey, shiftKey, target } = event;

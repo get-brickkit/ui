@@ -46,7 +46,6 @@ const FieldTone: Schema.Codec<Tone> = Schema.Literals([
   "muted",
 ]);
 
-/** Dots beside the words, in the colour of the state. */
 const RunField = Mount.makeStream(
   "RunField",
   { args: { tone: FieldTone, still: Schema.Boolean } },

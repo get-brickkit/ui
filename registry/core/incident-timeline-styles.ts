@@ -11,7 +11,6 @@ export const incidentClass = {
     "text-2xl leading-[1.12] font-medium tracking-[-0.035em] text-balance [overflow-wrap:anywhere]",
   when: "mt-1.75 min-h-5 text-[0.8125rem] leading-5 text-muted-foreground tabular-nums",
   steps: "mt-5",
-  /** The line goes from one square to the next. */
   step: "relative grid grid-cols-[3.25rem_0.6875rem_minmax(0,1fr)] gap-3 pb-4.5 text-[0.8125rem] leading-5 last:pb-0 not-last:after:absolute not-last:after:top-3.5 not-last:after:-bottom-1.25 not-last:after:left-17 not-last:after:w-px not-last:after:bg-border",
   time: "text-muted-foreground tabular-nums",
   square: "relative z-1 mt-1.25 size-2.25",

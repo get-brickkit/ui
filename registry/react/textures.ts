@@ -20,5 +20,4 @@ export const calmTexture = {
 } as CSSProperties;
 
 const { backgroundColor: _, ...lines } = fillStyle("hatched");
-/** Diagonal lines, for what nobody recorded. */
 export const hatched = lines;

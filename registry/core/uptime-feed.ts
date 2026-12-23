@@ -1,6 +1,5 @@
 import type { Incident, ResponsePoint, Service } from "./uptime";
 
-/** A service with how long its answers took, over the last day. */
 export type WatchedService = Service & {
   /** Oldest first, one for each `stepMs`. `responsePoints` makes them from checks. */
   readonly points: readonly ResponsePoint[];
@@ -13,7 +12,6 @@ export type UptimeSnapshot = {
   readonly incidents: readonly Incident[];
 };
 
-/** Where the uptime screen gets everything from. */
 export type UptimeFeed = {
   /** What to draw before the first checks are here, and on a server. */
   readonly first: UptimeSnapshot;

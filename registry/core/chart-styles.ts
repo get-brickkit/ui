@@ -5,7 +5,6 @@ export const DENSE = 96;
 /** From this many on, there is little of it on a phone. */
 export const MANY = 48;
 
-/** Bars over time, and the window somebody chooses in them. */
 export const plotClass = {
   /**
    * The browser keeps what goes up and down, to scroll the page, and the chart
@@ -30,24 +29,18 @@ export const plotClass = {
     "data-idle:pointer-events-none data-idle:opacity-0 data-idle:focus-visible:opacity-100",
   ),
   loading: cx(skeletonClass, "absolute inset-0"),
-  /** The line of words under a chart. */
   axis: "flex min-h-8 items-center justify-between gap-3 pt-2 text-xs whitespace-nowrap text-muted-foreground tabular-nums",
 };
 
 const SMOOTH =
   "in-data-[dither=off]:bg-transparent in-data-[dither=off]:bg-linear-to-b in-data-[dither=off]:from-foreground/60 in-data-[dither=off]:to-foreground/10";
 
-/**
- * What works is a texture, and what failed is solid, so the eye goes there.
- * The texture is a mask that the chart sets once, for all of its bars. Each
- * bar has a line at its top.
- */
+/** What works is a texture, and what failed is solid, so the eye goes there. */
 export const CALM = cx(
   SOLID,
   SMOOTH,
   "border-t-2 border-foreground/85 bg-foreground/85 [mask-image:linear-gradient(#000,#000),var(--calm-image)] [mask-position:left_top,var(--calm-position)] [mask-repeat:no-repeat,var(--calm-repeat)] [mask-size:100%_2px,var(--calm-size)]",
 );
-/** The same for the space under a line, which has a line of its own. */
 export const CALM_AREA = cx(
   SOLID,
   SMOOTH,

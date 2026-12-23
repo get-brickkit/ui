@@ -12,7 +12,6 @@ export const volumeClass = {
     "group/level flex shrink-0 grow basis-[45%] cursor-pointer @md:min-w-34 @md:grow-0 @md:basis-auto disabled:cursor-default items-baseline gap-2 py-0.5 text-left text-[0.8125rem] leading-5 text-muted-foreground hover:text-foreground pointer-coarse:py-1.5",
   ),
   swatch: "size-2.25 shrink-0 self-center",
-  /** A level that is off is an outline. */
   off: "border border-muted-foreground",
   count:
     "text-[1.3125rem] leading-7 font-medium tracking-[-0.03em] text-foreground tabular-nums group-aria-[pressed=false]/level:text-muted-foreground",

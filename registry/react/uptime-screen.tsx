@@ -19,7 +19,6 @@ export type UptimeScreenProps = {
 };
 
 const never = () => () => {};
-/** The service that needs somebody, to have something to look at. */
 const firstOpen = (): string | null =>
   sortServices(uptimeFeed.first.services, uptimeFeed.first.now)[0]?.id ?? null;
 

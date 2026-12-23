@@ -41,7 +41,6 @@ export type LogsScreenProps = {
 /** The chart shows the last 60 of these, which is fifteen minutes. */
 const BUCKET_MS = 15_000;
 const BUCKETS = 60;
-/** The choice of all services, which is no name of one. */
 const ALL = "*";
 
 const never = () => () => {};

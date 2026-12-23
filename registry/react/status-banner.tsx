@@ -111,7 +111,6 @@ export function StatusBanner({
 const threshold = (column: number, row: number) =>
   thresholdAt("bayer8", column, row);
 
-/** Dots beside the words, in the colour of the state. */
 function Field({ tone, still }: { tone: Tone; still: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const latest = useRef({ tone, still });

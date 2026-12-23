@@ -1,29 +1,22 @@
 import { cx, FOCUS, FOCUS_INSIDE, panelClass, skeletonClass } from "./styles";
 
-/** The height of a row in pixels, on a wide list. */
 export const ROW = 36;
 /** Rows before "Show more". Each press shows twice as many. */
 export const ROWS_AT_ONCE = 40;
 
 export const streamClass = {
   root: cx(panelClass, "@container relative overflow-clip outline-none"),
-  /**
-   * The list counts on `--row`, so all rows have one height. On a phone the
-   * message is on a line of its own. `--brick-top` is the height of what stays
-   * at the top of your page, such as a header.
-   */
+  /** The list counts on one height for all rows. `--brick-top` is the height of what stays at the top of your page. */
   list: "scroll-mt-(--brick-top,0px) [--row:62px] [overflow-anchor:none] @3xl:[--row:36px]",
   all: "relative",
   item: "relative",
   apart: "absolute inset-x-0",
-  /** One edge along the row and what it opened. */
   opened:
     "before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:z-1 before:w-0.5 before:bg-primary",
   row: cx(
     FOCUS_INSIDE,
     "grid h-(--row) w-full scroll-mt-(--brick-top,0px) scroll-mb-4 cursor-pointer grid-cols-[3.875rem_3.125rem_minmax(0,1fr)_auto] content-center items-center gap-x-2.5 gap-y-1 border-b border-border/60 px-4 text-left font-mono text-xs leading-4.5 transition-colors duration-300 hover:bg-muted/50 aria-expanded:border-transparent aria-expanded:bg-muted/50 motion-reduce:transition-none @3xl:grid-cols-[6.5rem_3.875rem_6rem_minmax(0,1fr)_auto] @3xl:gap-x-3.5 @3xl:px-8",
   ),
-  /** A line that has just come. */
   fresh: "starting:bg-primary/12",
   time: "text-muted-foreground tabular-nums",
   part: "@max-3xl:hidden",
@@ -44,7 +37,6 @@ export const streamClass = {
   fact: "grid grid-cols-[6.5rem_minmax(0,1fr)] border-b border-border py-1.75 font-mono text-xs leading-4.5",
   name: "pr-3 text-muted-foreground [overflow-wrap:anywhere]",
   value: "min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]",
-  /** Pressing a value looks for it. */
   pick: cx(
     FOCUS,
     "cursor-pointer text-left whitespace-pre-wrap decoration-muted-foreground underline-offset-4 [overflow-wrap:anywhere] hover:underline",

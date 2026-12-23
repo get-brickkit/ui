@@ -17,7 +17,6 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 export const DAY = 24 * HOUR;
 
-/** What the last check found. */
 export type ServiceState = "up" | "slow" | "down";
 /** What a screen can say: when the checks stopped, nobody knows. */
 export type KnownState = ServiceState | "unknown";
@@ -51,10 +50,7 @@ export type Service = {
 
 /** So many checks can be missing before nobody knows any more. */
 const MISSED = 3;
-/**
- * The state as far as somebody can know it at `now`. A connection that was lost
- * leaves the last state there is, and that one is not true for ever.
- */
+/** A lost connection leaves the last state there is, and that one is not true for ever. */
 export const stateAt = (service: Service, now: number | null): KnownState =>
   service.checkedAt === null ||
   (now !== null && now - service.checkedAt > MISSED * service.everyMs)
@@ -71,7 +67,6 @@ export const sortServices = (
     (a, b) => ORDER.indexOf(stateAt(a, now)) - ORDER.indexOf(stateAt(b, now)),
   );
 
-/** The services in an order that somebody has in front of them, and new ones after. */
 export function keepOrder(
   services: readonly Service[],
   ids: readonly string[],
@@ -83,9 +78,6 @@ export function keepOrder(
   );
 }
 
-// Uptime
-
-/** A check that somebody made. */
 export type Check = {
   at: number;
   ok: boolean;
@@ -96,11 +88,7 @@ export type Check = {
 const inOrder = (checks: readonly Check[]) =>
   checks.toSorted((a, b) => a.at - b.at);
 
-/**
- * The days up to `now` from the checks. Each check stands until the next one.
- * When that one is too late, nobody knows what was in between, and the time is
- * not counted at all.
- */
+/** When the next check is too late, nobody knows what was in between, and that time is not counted. */
 export function uptimeDays(
   checks: readonly Check[],
   {
@@ -131,10 +119,7 @@ export function uptimeDays(
   return days;
 }
 
-/**
- * `99.94%`, of the time that somebody checked. Null when nobody did. It is
- * rounded down, so one second of downtime is never "100%".
- */
+/** Rounded down, so one second of downtime is never "100%". Null when nobody checked. */
 export function uptimeText(days: readonly UptimeDay[]): string | null {
   let checked = 0;
   let down = 0;
@@ -151,7 +136,6 @@ export function uptimeText(days: readonly UptimeDay[]): string | null {
     : `${(hundredths / 100).toFixed(2)}%`;
 }
 
-/** `38 minutes`, `1 hour 12 minutes`, for a time that is over. */
 export function lengthText(ms: number): string {
   if (ms < MINUTE) return "less than a minute";
   const minutes = Math.floor(ms / MINUTE);
@@ -162,7 +146,7 @@ export function lengthText(ms: number): string {
   return `${plural(hours, "hour")}${rest ? ` ${plural(rest, "minute")}` : ""}`;
 }
 
-/** `29 October`. Days are those of UTC, so everybody sees the same ones. */
+/** Days are those of UTC, so everybody sees the same ones. */
 export const dayName = (at: number): string =>
   new Date(at).toLocaleDateString("en-GB", {
     day: "numeric",
@@ -170,7 +154,7 @@ export const dayName = (at: number): string =>
     timeZone: "UTC",
   });
 
-/** `29 October: down for 38 minutes`. The last day is not over yet. */
+/** The last day is not over yet, so it does not say how much of it was checked. */
 export function dayText(day: UptimeDay, isLast: boolean): string {
   const { checkedMs, downMs } = day;
   const says =
@@ -188,7 +172,6 @@ export function dayText(day: UptimeDay, isLast: boolean): string {
 /** From this much downtime on, a day is all red. Less is still easy to see. */
 const ALL_RED = 90 * MINUTE;
 const LEAST_RED = 0.18;
-/** How much of a day is drawn as down, from 0 to 1. Null when nobody checked. */
 export const downShare = ({ checkedMs, downMs }: UptimeDay): number | null =>
   checkedMs <= 0
     ? null
@@ -196,7 +179,6 @@ export const downShare = ({ checkedMs, downMs }: UptimeDay): number | null =>
       ? 0
       : Math.max(LEAST_RED, Math.min(1, downMs / ALL_RED));
 
-/** Moves along the days with a key. Null for a key that does not. */
 export function dayForKey(key: string, at: number, count: number) {
   const to = new Map([
     ["ArrowLeft", at - 1],
@@ -210,8 +192,6 @@ export function dayForKey(key: string, at: number, count: number) {
   ]).get(key);
   return to === undefined ? null : Math.min(count - 1, Math.max(0, to));
 }
-
-// The one sentence
 
 const WORDS =
   "no one two three four five six seven eight nine ten eleven twelve".split(
@@ -236,14 +216,9 @@ export type Status = {
 /** Longer names than this do not fit in one large sentence. */
 const LONGEST_NAMES = 40;
 
-/**
- * What to say about all the services in one sentence. `now` is null until a
- * browser knows the time.
- */
 export function statusOf(
   services: readonly Service[],
   now: number | null,
-  /** When the last outage ended, for when there is none. */
   lastOutageAt: number | null = null,
 ): Status {
   const all = uniqueById(services);
@@ -352,21 +327,15 @@ export function statusOf(
   };
 }
 
-/** Time that still passes: `4m 13s`, and `3 days` once seconds say nothing. */
 export const passingText = (ms: number): string =>
   ms >= 2 * DAY ? lengthText(ms) : formatElapsed(ms);
 
-// How long an answer takes
-
 /** One stretch of time on the chart. Without a time and without an outage, nobody checked. */
 export type ResponsePoint = {
-  /** What an answer took in it, in milliseconds, or null without one. */
   ms: number | null;
-  /** Nobody got an answer. */
   down?: boolean;
 };
 
-/** The answers in stretches of `stepMs`, up to `to`. The middle one of each counts. */
 export function responsePoints(
   checks: readonly Check[],
   { from, to, stepMs }: { from: number; to: number; stepMs: number },
@@ -392,7 +361,6 @@ export function responsePoints(
   });
 }
 
-/** What the chart draws and says about its points. */
 export function readResponse(points: readonly ResponsePoint[]) {
   const last = points.length - 1;
   const x = (index: number) => (last === 0 ? 100 : (index / last) * 100);
@@ -417,7 +385,6 @@ export function readResponse(points: readonly ResponsePoint[]) {
     latest: points.findLast(({ ms }) => ms !== null)?.ms ?? null,
     usual: percentile(times, 0.5),
     slow: percentile(times, 0.95),
-    /** The chart for who cannot see it. */
     words(stepMs: number): string {
       if (times.length === 0 && outages.length === 0) return "";
       const count = (is: (point: ResponsePoint) => boolean) =>
@@ -441,7 +408,6 @@ export function readResponse(points: readonly ResponsePoint[]) {
 }
 export type ResponseView = ReturnType<typeof readResponse>;
 
-/** The large number, and what is beside it. `clock` is when the state began, as `20:09`. */
 export function responseText(
   state: KnownState,
   { latest }: Pick<ResponseView, "latest">,
@@ -450,7 +416,6 @@ export function responseText(
   headline: string;
   tone: "bad" | "muted" | null;
   note: string;
-  /** Where the axis ends. */
   end: string;
 } {
   const since = clock ? `since ${clock}` : "";
@@ -478,21 +443,17 @@ export function responseText(
   };
 }
 
-/** `24 hours ago`, where the chart begins. */
 export const beganText = (ms: number): string =>
   ms <= 0
     ? ""
     : `${ms >= HOUR && ms < 2 * DAY ? plural(Math.round(ms / HOUR), "hour") : spanText(ms)} ago`;
 
-/** `30s`, `5m`, for how often something is checked. */
 export const everyText = (ms: number): string =>
   ms < MINUTE
     ? `${Math.round(ms / 1000)}s`
     : ms % MINUTE === 0 && ms < HOUR
       ? `${ms / MINUTE}m`
       : formatDuration(ms);
-
-// Incidents
 
 export type IncidentStep = {
   id: string;
@@ -534,7 +495,6 @@ export const sortIncidents = (incidents: readonly Incident[]): Incident[] =>
         .sort(latestFirst((step) => step.at)),
     }));
 
-/** What a list says about a state: how long the answer took, or what is wrong. */
 export function stateWord(
   state: KnownState,
   durationMs: number | null,
@@ -545,7 +505,7 @@ export function stateWord(
   return durationMs === null ? "Up" : formatLatency(durationMs);
 }
 
-/** `Since 20:09, for 4m 13s`, or `29 October, for 38 minutes`. Only call it in the browser. */
+/** Only call it in the browser. */
 export function incidentText(
   { startedAt, endedAt }: Incident,
   now: number | null,
@@ -564,7 +524,7 @@ export function incidentText(
   return `Since ${at}${now === null ? "" : `, for ${passingText(now - startedAt)}`}`;
 }
 
-/** `20:09`, with its date when the incident began on another day. Only call it in the browser. */
+/** Only call it in the browser. */
 export const stepTime = (at: number, startedAt: number): string =>
   new Date(at).toDateString() === new Date(startedAt).toDateString()
     ? formatClock(at).slice(0, 5)

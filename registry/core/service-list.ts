@@ -1,4 +1,3 @@
-/** Lets the up and down arrows walk through the services, and Escape close one. */
 export function walkServices(root: HTMLElement): () => void {
   const listen = (event: KeyboardEvent) => {
     const { key, altKey, ctrlKey, metaKey, shiftKey, target } = event;

@@ -26,7 +26,6 @@ import {
 import { hatched } from "./textures";
 import { useInBrowser } from "./use-now";
 
-/** What a chart over time shows, and what somebody does with it. */
 export function useWindowPlot<Bucket extends TimeBucket>({
   buckets: latest,
   bucketMs,
@@ -102,7 +101,6 @@ export function useWindowPlot<Bucket extends TimeBucket>({
   };
 }
 
-/** The bars of a chart over time, and the window in them. */
 export function WindowPlot<Bucket extends TimeBucket>({
   chart,
   stack,

@@ -1,11 +1,6 @@
 import { Schema } from "effect";
 import type * as Uptime from "../core/uptime";
 
-/*
- * The data of the uptime items as Schemas, for the props of your own components
- * and to read what your server sends. The types are those of `core/uptime.ts`.
- */
-
 export const UptimeDay: Schema.Codec<Uptime.UptimeDay> = Schema.Struct({
   at: Schema.Number,
   checkedMs: Schema.Number,

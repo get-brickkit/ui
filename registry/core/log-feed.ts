@@ -7,7 +7,6 @@ export type LogSnapshot = {
   readonly lines: readonly LogLine[];
 };
 
-/** Where the logs screen gets everything from. */
 export type LogFeed = {
   /** What to draw before the first lines are here, and on a server. */
   readonly first: LogSnapshot;

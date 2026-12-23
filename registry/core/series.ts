@@ -1,5 +1,3 @@
-/* Numbers over time: a line with the space under it, and what they say. */
-
 /** The size that a history is drawn in. The picture stretches to its box. */
 export const PLOT = { width: 100, height: 34 };
 const HIGHEST = 2;

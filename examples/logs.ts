@@ -17,7 +17,6 @@ const line = (
   fields,
 });
 
-/** What the shop said while its payments failed, the newest first. */
 export const LINES: LogLine[] = [
   line(16, 1.109, "info", "orders", "order placed", {
     order: "ord_58241",

@@ -1,8 +1,3 @@
-/*
- * A list that is longer than its box and grows at its top. Only the rows in
- * view are in the page, and nothing moves while somebody reads it.
- */
-
 /** How far down the list somebody is, and how many rows they see. */
 export type LogView = { readonly first: number; readonly count: number };
 /** The server does not know the height, so it draws enough for a tall list. */
@@ -31,7 +26,6 @@ export function readList<Held extends { readonly list: readonly unknown[] }>(
   reading: Reading<Held>,
   latest: Held,
   isSame: (held: Held, latest: Held) => boolean,
-  /** Something else holds it still, like a row that is open. */
   busy = false,
 ): Reading<Held> {
   const { view, pointer, keyboard } = reading;
@@ -46,10 +40,8 @@ export function readList<Held extends { readonly list: readonly unknown[] }>(
   return held === reading.held ? reading : { ...reading, held };
 }
 
-/** How tall the rows are, and what else takes room between them. */
 export type RowSizes = {
   readonly row: number;
-  /** A row that is open, and how tall what it opened is. */
   readonly open?: { readonly index: number; readonly height: number } | null;
 };
 /** Where a row starts, in pixels from the top of the list. */

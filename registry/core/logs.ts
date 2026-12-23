@@ -37,18 +37,11 @@ export type LogLine = {
   fields?: { readonly [name: string]: JsonValue };
 };
 
-// Text. A line can come from anywhere, so nothing in it may act.
-
-/*
- * What a terminal takes as a command: colours, links, titles, a moved cursor.
- * They are left out. One that has no end loses only its start, so the words
- * after it stay in view.
- */
+// What a terminal takes as a command. One without an end loses only its start, so it hides no words.
 const TERMINAL =
   // eslint-disable-next-line no-control-regex
   /\u001b(?:\[[0-?]*[ -/]*[@-~]|[\]PX^_][^\u0007\u001b]*(?:\u0007|\u001b\\)|[ -/]*[0-~])|\u009b[0-?]*[ -/]*[@-~]/g;
 
-/** The text without the commands of a terminal, and with what is invisible written out. */
 export const plainText = (text: string): string =>
   revealHidden(text.replace(TERMINAL, ""));
 
@@ -60,12 +53,11 @@ export type ShownLine = {
   readonly message: string;
   readonly service: string;
   readonly fields: readonly ShownField[];
-  /** All of it in lower case, to search in. */
   readonly search: string;
 };
 const shown = new WeakMap<LogLine, ShownLine>();
 
-/** The texts of a line as they are drawn. Search looks in the same ones. */
+/** Search looks in the texts as they are drawn. */
 export function shownLine(line: LogLine): ShownLine {
   const known = shown.get(line);
   if (known) return known;
@@ -92,20 +84,13 @@ export function shownLine(line: LogLine): ShownLine {
   return made;
 }
 
-// Search
-
-/** A word, a phrase or a field and how its value starts, in lower case. */
 export type SearchTerm = {
   readonly key: string | null;
   readonly value: string;
-  /** As it was typed. */
   readonly raw: string;
 };
 
-/**
- * Reads `payments "too long" level:error order:"ord 5"`: words, phrases in
- * quotes, and fields with a value. A line has to match all of them.
- */
+/** Reads `payments "too long" level:error order:"ord 5"`. A line has to match all of it. */
 export function readSearch(text: string): SearchTerm[] {
   return [
     ...text
@@ -142,7 +127,6 @@ function matches(line: LogLine, { key, value, raw }: SearchTerm): boolean {
 export function findLines(
   lines: readonly LogLine[],
   search: string,
-  /** Only the lines of this service. */
   service: string | null = null,
 ): readonly LogLine[] {
   const terms = readSearch(search);
@@ -155,13 +139,10 @@ export function findLines(
   );
 }
 
-/** What to mark in a text. A field is found by its value, and its line says so already. */
 export const wordsIn = (search: string): string[] =>
   readSearch(search).flatMap(({ key, value }) => (key === null ? [value] : []));
 
-/** Long enough to tell values apart, and short enough for an input. */
 const LONGEST_VALUE = 120;
-/** The search for a value of a field, as somebody would type it. */
 export function searchFor(name: string, text: string): string {
   // A quote or a new line cannot be typed inside of quotes. The start is enough.
   const start = clipText(text.split(/["\n\r]/, 1)[0]!, LONGEST_VALUE).text;
@@ -169,25 +150,20 @@ export function searchFor(name: string, text: string): string {
   return /[\s":]/.test(name) || name === "" ? value : `${name}:${value}`;
 }
 
-/** The field that says which request a line belongs to. */
 export const traceOf = (line: LogLine): ShownField | null =>
   shownLine(line).fields.find(
     ({ name, text }) => text !== "" && /^trace(_?id)?$/i.test(name),
   ) ?? null;
-/** `/traces/{trace}` with the id of a trace, whatever is in it. */
 export const traceUrlOf = (template: string, trace: string): string =>
   template.replaceAll("{trace}", () =>
     // Half of a character pair cannot be encoded.
     encodeURIComponent(trace.replace(/\p{Surrogate}/gu, "\ufffd")),
   );
 
-// Which lines, and in what order
-
 /** Newest first. Of two at the same moment, the one that came last. */
 export const newestFirst = (lines: readonly LogLine[]): LogLine[] =>
   [...uniqueById(lines)].reverse().sort((a, b) => b.at - a.at);
 
-/** The lines to list: those in the window, of the levels that are on. */
 export const showLines = (
   lines: readonly LogLine[],
   window: TimeWindow | null,
@@ -199,22 +175,15 @@ export const showLines = (
       (window === null || (at >= window.from && at < window.to)),
   );
 
-/** One row of the stream: a line, or the same line again and again. */
 export type LogRow = {
-  /** The newest of them. */
   readonly line: LogLine;
   readonly times: number;
-  /** When it was logged first, of the ones in this row. */
   readonly firstAt: number;
   /** Stays while the line repeats, so the row stays too. */
   readonly key: string;
 };
 
-/**
- * Warnings and errors that repeat become one row. An info line never does,
- * because it is there for its fields. A line that is open starts its own row.
- * The lines are the newest first.
- */
+/** An info line never folds, because it is there for its fields. The lines are the newest first. */
 export function foldLines(
   lines: readonly LogLine[],
   openId: string | null = null,
@@ -238,7 +207,6 @@ export function foldLines(
 }
 
 export type NearLine = { readonly line: LogLine; readonly offset: string };
-/** What was logged just before and after a line, newest first, with the line itself. */
 export function linesAround(
   lines: readonly LogLine[],
   line: LogLine,
@@ -256,9 +224,6 @@ export function linesAround(
   }));
 }
 
-// What a row and an open line say
-
-/** Longer than any row is wide. */
 const ROW_CHARS = 400;
 export const rowText = (text: string): string => clipText(text, ROW_CHARS).text;
 
@@ -267,7 +232,6 @@ const NOT_IN_ROW = /^(trace|span)(_?id)?$|^(error|stack)$/i;
 const IS_DURATION = /^(ms|duration_?ms)$/i;
 const IN_ROW = 3;
 
-/** The first fields for the row: `order=ord_58211`, `240ms`. */
 export function summaryOf(line: LogLine): string[] {
   return shownLine(line)
     .fields.filter(({ name }) => !NOT_IN_ROW.test(name))
@@ -281,7 +245,6 @@ export function summaryOf(line: LogLine): string[] {
 }
 
 const HEADING_CHARS = 200;
-/** The message as a heading, and all of it when that is more. */
 export function headingOf(line: LogLine): {
   heading: string;
   rest: string | null;
@@ -300,15 +263,12 @@ export function headingOf(line: LogLine): {
 }
 
 const VALUE_CHARS = 2000;
-/** A value to show. A long one is cut, and says so. */
 export function fieldText(text: string): string {
   const { text: start, hidden } = clipText(text, VALUE_CHARS);
   return hidden > 0
     ? `${start}… and ${formatCount(hidden)} more characters`
     : start;
 }
-
-// Counts
 
 export type LogBucket = TimeBucket & { readonly [Level in LogLevel]: number };
 
@@ -338,7 +298,6 @@ export function bucketLines(
   return buckets;
 }
 
-/** What the chart says about its buckets, the window and the levels that are on. */
 export function readVolume(
   buckets: readonly LogBucket[],
   bucketMs: number,
@@ -355,7 +314,6 @@ export function readVolume(
     ...view,
     levels,
     top: roundTop(most),
-    /** How many lines each level has in the window, also when it is off. */
     counts: LEVELS.map((level) => ({
       level,
       on: !hidden.includes(level),
@@ -364,7 +322,6 @@ export function readVolume(
         : formatCount(inside.reduce((sum, each) => sum + each[level], 0)),
     })),
     empty: most === 0 && buckets.every((each) => !each.missing),
-    /** `12 lines, 3 errors`, of the levels that are on. */
     textOf: (bucket: LogBucket): string => {
       const total = totalOf(bucket);
       if (bucket.missing && total === 0) return "No data";

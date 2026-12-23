@@ -33,7 +33,6 @@ const parts = (page: Page) => {
   };
 };
 type Line = { id: string; at: number; level: string; message: string };
-/** Passes the lines of the example again, with some new ones. */
 const say = (page: Page, count: number, more: Partial<Line> = {}) =>
   page.evaluate(
     ([many, other]) => {
@@ -49,7 +48,6 @@ const say = (page: Page, count: number, more: Partial<Line> = {}) =>
     },
     [count, more] as const,
   );
-/** Whether all of what has the focus is in the window. */
 const inWindow = (page: Page) =>
   page.evaluate(() => {
     const { top, bottom } = document.activeElement!.getBoundingClientRect();

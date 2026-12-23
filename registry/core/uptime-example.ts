@@ -1,10 +1,6 @@
 /*
- * What the uptime screen shows until you give it your own: a small shop, whose
- * payments stop answering for ten minutes and then come back. Put your own
- * `uptimeFeed` here, under the same name.
- *
- * All of it follows from the time, so a server and a browser draw the same
- * page, and a test can ask for any moment.
+ * The services of a small shop, until you put your own `uptimeFeed` here. All of
+ * it follows from the time, so a server and a browser draw the same page.
  */
 import {
   DAY,
@@ -22,7 +18,6 @@ const EVERY_MS = 30 * SECOND;
 const STEP_MS = 15 * MINUTE;
 const STEPS = DAY / STEP_MS;
 
-/** The first render, before anybody knows what time it is. */
 export const FIRST_UPTIME_AT = 1_766_447_999_000;
 /** Payments are down this long, and again after this long. */
 const DOWN_FOR = 10 * MINUTE;
@@ -30,19 +25,15 @@ const DOWN_EVERY = 40 * MINUTE;
 /** How long they are down already when somebody comes. */
 const DOWN_SINCE = 252 * SECOND;
 
-/** Minutes of downtime, by how many days ago. */
 type Downtime = Readonly<Record<number, number>>;
 type Shop = {
   id: string;
   name: string;
   address: string;
-  /** How long it takes to answer, and how much that varies. */
   usual: number;
   varies: number;
   downtime: Downtime;
-  /** Checked for so many days. */
   days?: number;
-  /** Slow while payments are down. */
   waits?: boolean;
 };
 const PAYMENTS = "payments";
@@ -99,7 +90,6 @@ const SHOP: readonly Shop[] = [
   },
 ];
 
-/** A number from 0 up to 1 that is always the same for the same two. */
 function chance(seed: number, index: number): number {
   const mixed = Math.imul(seed * 7919 + index + 1, 2_654_435_761) >>> 0;
   return (Math.imul(mixed ^ (mixed >>> 15), 2_246_822_519) >>> 0) / 2 ** 32;
@@ -119,7 +109,6 @@ function daysOf(shop: Shop, now: number, downNow: number): UptimeDay[] {
 function pointsOf(
   shop: Shop,
   seed: number,
-  /** What is wrong with it now, and for how long. */
   trouble: "down" | "slow" | null,
 ): ResponsePoint[] {
   return Array.from({ length: STEPS }, (_, index) => {
@@ -264,15 +253,12 @@ export function uptimeAt(now: number, origin: number): UptimeSnapshot {
   };
 }
 
-// The feed
-
 const first = uptimeAt(FIRST_UPTIME_AT, FIRST_UPTIME_AT);
 let origin: number | null = null;
 let current = first;
 let timer: ReturnType<typeof setInterval> | undefined;
 const listeners = new Set<() => void>();
 
-/** What can be another one at another moment. The rest is only the time. */
 const sayAll = ({ services, incidents }: UptimeSnapshot) =>
   [
     services[0]!.checkedAt,

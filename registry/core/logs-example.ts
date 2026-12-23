@@ -1,18 +1,12 @@
 /*
- * What the logs screen shows until you give it your own: the lines of a small
- * shop, whose payments answer too slowly for a while and then recover.
- * Put your own `logFeed` here, under the same name.
- *
- * The lines are state in, state out. Their clock and their chance are part of
- * the state, so a server and a browser draw the same page, and a test can
- * replay it.
+ * The lines of a small shop, until you put your own `logFeed` here. The clock and
+ * the chance are part of the state, so a server and a browser draw the same page.
  */
 import type { JsonValue } from "./format";
 import type { LogFeed } from "./log-feed";
 import type { LogLevel, LogLine } from "./logs";
 
 const MINUTE = 60_000;
-/** The first render, before anybody knows what time it is. */
 export const FIRST_LINES_AT = 1_766_447_999_000;
 /** Lines stay this long, so a window that is held keeps what it shows. */
 const KEPT_MS = 60 * MINUTE;
@@ -23,17 +17,14 @@ const BREAKS_EVERY = 12 * MINUTE;
 
 export type ShopLog = {
   readonly now: number;
-  /** When payments broke for the first time. */
   readonly origin: number;
   readonly nextAt: number;
   readonly nextId: number;
   readonly seed: number;
-  /** Oldest first. */
   readonly lines: readonly LogLine[];
 };
 
 type Chance = {
-  /** A whole number from `from` up to and with `to`. */
   readonly number: (from: number, to: number) => number;
   readonly pick: <Item>(items: readonly Item[]) => Item;
 };
@@ -48,7 +39,6 @@ const order = ({ number }: Chance) => `ord_${number(58_000, 58_399)}`;
 const user = ({ number }: Chance) => `usr_${number(100, 999)}`;
 const PRODUCTS = ["plate", "bowl", "cup", "linen"];
 
-/** What a shop says all day. The ones that come first come most. */
 const CALM: ReadonlyArray<(chance: Chance) => Said> = [
   (chance) => [
     "info",
@@ -152,7 +142,6 @@ const BROKEN: ReadonlyArray<(chance: Chance) => Said> = [
   ],
 ];
 
-/** The same shop, some time later. Nothing changes until it says something. */
 export function advanceLog(log: ShopLog, now: number): ShopLog {
   if (now < log.nextAt) return log;
   let { nextId, seed } = log;
@@ -198,7 +187,6 @@ export function advanceLog(log: ShopLog, now: number): ShopLog {
 }
 
 const before = FIRST_LINES_AT - SHOWN_MS;
-/** Fifteen full minutes, the same for everybody. */
 export const firstLog: ShopLog = advanceLog(
   {
     now: before,
@@ -222,8 +210,6 @@ export function moveLogTo(log: ShopLog, now: number, step: number): ShopLog {
     lines: log.lines.map((each) => ({ ...each, at: each.at + by })),
   };
 }
-
-// The feed
 
 const EVERY_MS = 500;
 /** As long as a bar on the screen. */

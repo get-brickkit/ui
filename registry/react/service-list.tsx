@@ -59,7 +59,6 @@ export type ServiceListProps = {
   className?: string | undefined;
 };
 
-/** A day of a service that somebody reads. */
 type Reading = { id: string; day: number };
 
 /** The services with their last days, uptime and state. */

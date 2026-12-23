@@ -1,19 +1,12 @@
 import type { Tone } from "./tone";
 
-/*
- * A slow field of dots beside a few words, and never behind them. The dots
- * appear in the order of an ordered dither. Inside an element with
- * `data-dither="off"` it is a soft light, and has no dots.
- */
+/* The dots appear in the order of an ordered dither. With `data-dither="off"` it is a soft light. */
 const DOT = 4;
 const EVERY_MS = 80;
-/** Room around the words, in pixels. */
 const ASIDE = 28;
 const ABOVE = 6;
-/** How far the light fades out before it reaches the words, in dots. */
 const FADES = 26;
 
-/** How dense it is at a place from 0 to 1, after so many seconds. */
 const trouble = (x: number, y: number, s: number) =>
   Math.max(0, (x - 0.5) * 1.5) *
   (0.42 +
@@ -34,7 +27,6 @@ const DENSITY: Record<Tone, typeof calm> = {
 
 type Box = readonly [left: number, top: number, right: number, bottom: number];
 
-/** The lines of text in `words`, in dots from the corner of the canvas. */
 function boxesOf(canvas: HTMLElement, words: Iterable<Element>): Box[] {
   const { left, top } = canvas.getBoundingClientRect();
   return [...words].flatMap((element) => {
@@ -48,7 +40,6 @@ function boxesOf(canvas: HTMLElement, words: Iterable<Element>): Box[] {
     ]);
   });
 }
-/** How far a dot is from the nearest words. Zero when it would be behind them. */
 const distanceTo = (boxes: readonly Box[], x: number, y: number) =>
   boxes.reduce(
     (least, [left, top, right, bottom]) =>
@@ -62,14 +53,12 @@ const distanceTo = (boxes: readonly Box[], x: number, y: number) =>
     Infinity,
   );
 
-/** What to draw: how dense each dot is, or how bright without dots. */
 export function dotField(
   size: { columns: number; rows: number },
   options: {
     tone: Tone;
     seconds: number;
     boxes: readonly Box[];
-    /** From which density on a dot is there. Null for a light without dots. */
     threshold: ((column: number, row: number) => number) | null;
   },
 ): Uint8ClampedArray<ArrayBuffer> {
@@ -94,11 +83,7 @@ export function dotField(
   return pixels;
 }
 
-/**
- * Draws in the text colour of the canvas until the returned function runs.
- * `words` finds what has to stay clear. A field that is `still` is drawn again
- * only when something around it changes.
- */
+/** Draws in the text colour of the canvas until the returned function runs. */
 export function runDotField(
   canvas: HTMLCanvasElement,
   options: {

@@ -3,7 +3,6 @@ import { cx, FOCUS } from "./styles";
 /** The screen fits the box it is in, and not the window. */
 export const logsScreenClass = {
   root: "@container scroll-mt-(--brick-top,0px) overflow-clip rounded-lg border border-border bg-border",
-  /** The gaps between the panels are the lines. */
   grid: "grid gap-px [&>*]:min-w-0 [&>*]:bg-card",
   find: "relative flex items-center gap-4.5 pr-4 focus-within:shadow-[inset_0_-1px_var(--primary)] @3xl:pr-8",
   search:
@@ -18,5 +17,4 @@ export const logsScreenClass = {
   /** It says how to get here, so it goes once somebody is. */
   key: "order-last @max-3xl:hidden peer-focus:invisible peer-[:not(:placeholder-shown)]:invisible",
 };
-/** The lines between the panels are the only frames. */
 export const BARE = "rounded-none border-0";
