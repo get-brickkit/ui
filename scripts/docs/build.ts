@@ -5,6 +5,7 @@ import { REGISTRY_ORIGIN } from "../../registry/origin";
 import type {
   Block,
   CodeSample,
+  DocLink,
   DocNav,
   DocPage,
   GalleryItem,
@@ -12,6 +13,7 @@ import type {
   SearchEntry,
 } from "../../src/lib/docs-types";
 import {
+  CATALOG,
   DITHER_TOKENS,
   FRAMEWORKS,
   NEEDS_DITHER_TOKENS,
@@ -28,7 +30,14 @@ import {
   withNeeds,
 } from "../registry";
 import { highlight, languageOf } from "./highlight";
-import { COMPONENTS_PATH, itemsByGroup, PAGES, type PageSource } from "./pages";
+import {
+  COMPONENTS_PATH,
+  itemsByGroup,
+  KITS,
+  KITS_PATH,
+  PAGES,
+  type PageSource,
+} from "./pages";
 import { propTypes, readProps, readSchema, schemaNames } from "./props";
 import { exampleOf, samplesOf, SUFFIX } from "./samples";
 
@@ -128,6 +137,27 @@ const cardOf = (item: CatalogItem): GalleryItem => ({
   title: item.title,
   description: item.description,
 });
+
+/** The components on the screen of a kit, in the order of the catalog. */
+const partsOf = (kit: CatalogItem): GalleryItem[] => {
+  const needs = withNeeds(kit, "react");
+  return itemsByGroup
+    .filter(({ key }) => key !== "basics")
+    .flatMap(({ items }) => items)
+    .filter((item) => needs.includes(item))
+    .map(cardOf);
+};
+const itemNamed = (name: string) => {
+  const item = CATALOG.find((each) => each.name === name);
+  if (!item) throw new Error(`There is no item ${name}.`);
+  return item;
+};
+const listOf = (items: GalleryItem[]) =>
+  items
+    .map(
+      ({ title, path, description }) => `- [${title}](${path}): ${description}`,
+    )
+    .join("\n");
 
 const usedSnippets = new Set<string>();
 
@@ -232,6 +262,40 @@ async function expand(line: string, framework: Framework): Promise<Part[]> {
           ]
         : [table];
     }
+    case "kits":
+      return [
+        {
+          // The page draws them as pictures.
+          block: { type: "html", html: "" },
+          markdown: listOf(
+            KITS.map(({ name: kit, kit: path, title, description }) => ({
+              name: kit,
+              path: `${KITS_PATH}/${path}`,
+              title,
+              description,
+            })),
+          ),
+        },
+      ];
+    case "parts":
+      return [
+        {
+          // The page has them above the screen.
+          block: { type: "html", html: "" },
+          markdown: `The components on it:\n\n${listOf(partsOf(itemNamed(first)))}`,
+        },
+      ];
+    case "screen": {
+      const { files } = buildItem(itemNamed(first), framework);
+      const { target, content } = files[0]!;
+      const title = target.replace("@components/", "components/");
+      return [
+        {
+          block: { type: "code", sample: sample(title, content), fold: "peek" },
+          markdown: fence(content, languageOf(title), title),
+        },
+      ];
+    }
     case "group": {
       const { items } = itemsByGroup.find((group) => group.key === first)!;
       return [
@@ -240,12 +304,7 @@ async function expand(line: string, framework: Framework): Promise<Part[]> {
             type: "gallery",
             items: items.map(cardOf),
           },
-          markdown: items
-            .map(
-              (item) =>
-                `- [${item.title}](${COMPONENTS_PATH}/${item.name}): ${item.description}`,
-            )
-            .join("\n"),
+          markdown: listOf(items.map(cardOf)),
         },
       ];
     }
@@ -274,7 +333,7 @@ async function parse(
   let description: string;
   if (source.item) {
     ({ title, description } = source.item);
-    text = itemPage(source.item, text, framework);
+    if (source.item.group) text = itemPage(source.item, text, framework);
   } else {
     const head = /^---\ntitle: (.+)\ndescription: (.+)\n---\n/.exec(text);
     if (!head) throw new Error(`${source.file} has no title and description.`);
@@ -363,7 +422,7 @@ function checkLinks(pages: ReadonlyMap<string, Parsed>) {
   for (const [path, page] of pages) {
     const text = page.parts.map((part) => part.markdown).join("\n");
     for (const [, to, hash] of text.matchAll(
-      /\]\((\/docs[^)#\s]*)?(?:#([^)\s]+))?\)/g,
+      /\]\((\/(?:docs|kits)[^)#\s]*)?(?:#([^)\s]+))?\)/g,
     )) {
       const target = pages.get(to ?? path);
       if (!target) throw new Error(`${path} links to ${to}, which is no page.`);
@@ -381,7 +440,7 @@ const toMarkdown = (
   `${[`# ${title}`, description, ...parts.map((part) => part.markdown)].join("\n\n")}\n`
     // Links work wherever the file is read.
     .replaceAll(
-      /\]\((\/docs\/[^)#\s]*)(?:#[^)\s]*)?\)/g,
+      /\]\((\/(?:docs\/|kits)[^)#\s]*)(?:#[^)\s]*)?\)/g,
       (_, path: string) => `](${url(markdownPath(path, framework))})`,
     );
 
@@ -437,10 +496,13 @@ async function writePages(
   served: Map<string, string>,
 ) {
   const parsed = versions.get(framework)!;
-  const links = [...parsed].map(([path, { title }]) => ({ path, title }));
   const search: SearchEntry[] = [];
-  for (const [index, source] of PAGES.entries()) {
+  for (const source of PAGES) {
     const page = parsed.get(source.path)!;
+    const beside = PAGES.filter(({ part }) => part === source.part);
+    const index = beside.indexOf(source);
+    const linkTo = (other: PageSource | undefined) =>
+      other ? { path: other.path, title: parsed.get(other.path)!.title } : null;
     const samples: DocPage["samples"] = {};
     let manual: DocPage["manual"] = null;
     if (source.item) {
@@ -479,10 +541,11 @@ async function writePages(
         description: page.description,
         headings: page.headings,
         blocks: page.parts.map((part) => part.block),
-        previous: links[index - 1] ?? null,
-        next: links[index + 1] ?? null,
+        previous: linkTo(beside[index - 1]),
+        next: linkTo(beside[index + 1]),
         samples,
         manual,
+        parts: source.item?.kit ? partsOf(source.item) : null,
       } satisfies DocPage),
     );
     served.set(
@@ -536,13 +599,19 @@ export async function buildDocs(): Promise<{
   if (unused.length > 0) throw new Error(`No page shows ${unused.join(", ")}.`);
 
   const nav: DocNav = [];
-  for (const { path, group: title } of PAGES) {
+  const kits: DocLink[] = [];
+  for (const { path, group: title, part } of PAGES) {
     const link = { path, title: parsed.get(path)!.title };
+    if (part === "kits") {
+      kits.push(link);
+      continue;
+    }
     const group = nav.find((each) => each.title === title);
     if (group) group.pages.push(link);
     else nav.push({ title, pages: [link] });
   }
   generated.set("nav.json", JSON.stringify(nav));
+  generated.set("kits.json", JSON.stringify(kits));
 
   served.set(
     "sitemap.xml",
@@ -563,7 +632,7 @@ ${["/", ...PAGES.map((page) => page.path)].map((path) => `  <url><loc>${url(path
 > Components for observability, devops and internal tools, as a shadcn registry. Every component has a version for React 19 and one for Effect UI, the preview in \`effect\` 4. They look and behave the same.
 
 ${FRAMEWORKS.flatMap((framework) =>
-  nav.map(
+  [...nav, { title: "Kits", pages: kits }].map(
     (group) =>
       `## ${NAME[framework]}: ${group.title}\n\n${group.pages
         .map(

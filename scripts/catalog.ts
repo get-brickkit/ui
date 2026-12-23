@@ -28,6 +28,8 @@ export type CatalogItem = {
   /** One sentence. The page, the gallery, search and llms.txt use it. */
   description: string;
   group?: Group;
+  /** Makes it a kit, with a page at `/kits/<kit>`. */
+  kit?: string;
   /** Its files in registry/core, for both frameworks. */
   core?: string[];
   /** Its files in registry/react and registry/effect. Without the list, the item is not in that catalog. */
@@ -235,6 +237,33 @@ export const CATALOG: CatalogItem[] = [
       "tool-view.ts",
     ],
     react: ["use-agent-run.ts"],
+  },
+
+  // Kits: a whole screen of the components above, with data to begin with.
+  {
+    name: "requests-kit",
+    type: "registry:block",
+    kit: "requests",
+    title: "Requests",
+    description:
+      "See what your API is doing, and find the request that failed.",
+    core: [
+      "requests-example.ts",
+      "request-feed.ts",
+      "requests-screen-styles.ts",
+    ],
+    react: ["requests-screen.tsx"],
+    effect: ["requests-screen.ts"],
+  },
+  {
+    name: "api-kit",
+    type: "registry:block",
+    kit: "api",
+    title: "API explorer",
+    description: "A reference for your API that people can call from the page.",
+    core: ["api-example.ts", "api-screen-styles.ts"],
+    react: ["api-screen.tsx"],
+    effect: ["api-screen.ts"],
   },
 
   // Parts the items above are made of.

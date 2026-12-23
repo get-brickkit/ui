@@ -15,14 +15,16 @@ const registry = new Map(
 
 writeTree(join(ROOT, "src/generated"), generated);
 writeTree(join(ROOT, "public/r"), registry);
-writeTree(
-  join(ROOT, "public/docs"),
-  new Map(
-    [...served]
-      .filter(([path]) => path.startsWith("docs/"))
-      .map(([path, content]) => [path.slice("docs/".length), content]),
-  ),
-);
+for (const folder of ["docs/", "kits/"]) {
+  writeTree(
+    join(ROOT, "public", folder),
+    new Map(
+      [...served]
+        .filter(([path]) => path.startsWith(folder))
+        .map(([path, content]) => [path.slice(folder.length), content]),
+    ),
+  );
+}
 for (const [path, content] of served) {
   if (!path.includes("/")) await Bun.write(join(ROOT, "public", path), content);
 }

@@ -20,7 +20,12 @@ function Content({ block, page }: { block: Block; page: DocPage }) {
         />
       );
     case "code":
-      return <CodeBlock sample={block.sample} />;
+      return (
+        <CodeBlock
+          sample={block.sample}
+          {...(block.fold ? { fold: block.fold } : {})}
+        />
+      );
     case "command":
       return <Command tool={block.tool} args={block.args} />;
     case "preview":

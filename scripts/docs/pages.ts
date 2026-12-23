@@ -9,6 +9,8 @@ export type PageSource = {
   file: string;
   group: string;
   item: CatalogItem | null;
+  /** The kits are beside the docs, without their sidebar. */
+  part: "docs" | "kits";
 };
 
 export const COMPONENTS_PATH = "/docs/components";
@@ -19,8 +21,10 @@ export const itemsByGroup = (Object.keys(GROUPS) as Group[]).map((group) => ({
   items: CATALOG.filter((item) => item.group === group),
 }));
 
-/** Every docs page, in reading order. */
-export const PAGES: PageSource[] = [
+export const KITS_PATH = "/kits";
+export const KITS = CATALOG.filter((item) => item.kit);
+
+const DOCS: Array<Omit<PageSource, "part">> = [
   ...GUIDES.map((name) => ({
     path: `/docs/${name}`,
     file: `docs/${name}.md`,
@@ -46,4 +50,16 @@ export const PAGES: PageSource[] = [
       item,
     })),
   ),
+];
+
+/** Every page made from Markdown, in reading order. */
+export const PAGES: PageSource[] = [
+  ...DOCS.map((page) => ({ ...page, part: "docs" as const })),
+  ...[null, ...KITS].map((item) => ({
+    path: item ? `${KITS_PATH}/${item.kit}` : KITS_PATH,
+    file: item ? `kits/${item.kit}.md` : "kits.md",
+    group: "Kits",
+    item,
+    part: "kits" as const,
+  })),
 ];

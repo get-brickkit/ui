@@ -21,7 +21,7 @@ export const formClass = {
   section: "border-b border-border px-4 py-5 @lg:px-7",
   sectionHead: "mb-1.5 flex min-h-7 items-center justify-between gap-3",
   sectionTitle: "font-medium",
-  row: "-mx-2.5 grid items-start gap-x-5 gap-y-2 border-t border-border px-2.5 py-3 transition-colors duration-100 first-of-type:border-t-0 data-marked:bg-primary/8 data-marked:shadow-[inset_2px_0_var(--primary)] motion-reduce:transition-none @lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]",
+  row: "-mx-2.5 grid items-start gap-x-5 gap-y-2 border-t border-border px-2.5 py-3 transition-colors duration-100 first-of-type:border-t-0 data-marked:bg-primary/6 data-marked:shadow-[inset_2px_0_var(--primary)] motion-reduce:transition-none @lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]",
   /** Each level is a step to the right, up to where a phone still has room. */
   nested: (depth: number) => ({
     marginLeft: `${Math.min(depth, 5) * 0.875 - 0.625}rem`,

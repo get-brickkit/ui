@@ -137,9 +137,9 @@ export function buildItem(
     $schema: "https://ui.shadcn.com/schema/registry-item.json",
     name: item.name,
     type: item.type,
-    title: item.title,
+    title: item.kit ? `${item.title} kit` : item.title,
     description: item.description,
-    ...(item.group ? { categories: [item.group] } : {}),
+    ...(item.group || item.kit ? { categories: [item.group ?? "kits"] } : {}),
     dependencies: needs.npm,
     // Full addresses, so an item also installs in a project that has not set
     // up the namespace.
