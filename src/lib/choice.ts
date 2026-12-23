@@ -98,10 +98,14 @@ try{if(!a.includes(v))v=localStorage.getItem("framework")}catch{}
 if(a.includes(v))document.documentElement.dataset.framework=v}`;
 /**
  * Goes to the heading in the address, at the end of the body. The browser finds
- * the one of the first version, which is hidden when the choice is another.
+ * the one of the first version, which is hidden when the choice is another. It
+ * goes there again when the font is here, unless somebody has moved on.
  */
 export const headingScript = `{const f=document.documentElement.dataset.framework;
-if(f&&location.hash)document.querySelector("[data-version="+f+"] #"+CSS.escape(location.hash.slice(1)))?.scrollIntoView()}`;
+if(f&&location.hash){let still=true;
+for(const e of ["wheel","touchmove","keydown","pointerdown"])addEventListener(e,()=>{still=false},{once:true,passive:true});
+const go=()=>{if(still)document.querySelector("[data-version="+f+"] #"+CSS.escape(location.hash.slice(1)))?.scrollIntoView()};
+go();document.fonts.ready.then(go)}}`;
 
 const SHADCN: Record<PackageManager, string> = {
   pnpm: "pnpm dlx shadcn@latest",

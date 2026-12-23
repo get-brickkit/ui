@@ -512,6 +512,8 @@ await step(
       const last = `tab ${right}, checked ${right}, text ${right}, item ${hasItem ? right : ""}`;
       expect(all.at(-1) === last, `${where} ends with "${all.at(-1)}"`);
       expect(moves.length === 0, `${where} jumps by ${moves}`);
+      const read = await page.locator(".toc [aria-current]").count();
+      expect(read === 0, `${where} marks a heading at the top of the page`);
     };
     const slow = async () => {
       const page = await open();
@@ -550,7 +552,12 @@ await step(
     }
 
     // A heading in the address does not wait for the scripts either.
+    // The font comes after the jump, and makes the text above it shorter.
     const deep = await slow();
+    await deep.route("**/*.woff2", async (route) => {
+      await new Promise((done) => setTimeout(done, 400));
+      await route.continue();
+    });
     const id = "add-it-to-an-existing-project";
     await deep.goto(`${base}/docs/installation?framework=effect#${id}`, {
       waitUntil: "commit",
@@ -559,7 +566,7 @@ await step(
     const top = () =>
       heading.evaluate((each) => each.getBoundingClientRect().top);
     await deep.locator(".page-foot").waitFor();
-    await deep.waitForTimeout(500);
+    await deep.waitForTimeout(1200);
     const early = await top();
     expect(early >= 56 && early < 120, `the heading starts at ${early}px`);
     await oneVersion(deep);

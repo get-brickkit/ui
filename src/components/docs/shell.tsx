@@ -115,9 +115,11 @@ export function OnThisPage({
 }) {
   const [active, setActive] = useState<string | null>(null);
   useEffect(() => {
+    // The server's HTML has the headings of the other version too.
+    const scope = version ? `[data-version=${version}] ` : "";
     const mark = () => {
       const passed = headings.filter(({ id }) => {
-        const heading = document.getElementById(id);
+        const heading = document.querySelector(`${scope}#${CSS.escape(id)}`);
         return heading !== null && heading.getBoundingClientRect().top < 140;
       });
       const atEnd =
@@ -128,7 +130,7 @@ export function OnThisPage({
     mark();
     document.addEventListener("scroll", mark, { passive: true });
     return () => document.removeEventListener("scroll", mark);
-  }, [headings]);
+  }, [headings, version]);
   if (headings.length === 0) {
     return <div className="toc" data-version={version} />;
   }
