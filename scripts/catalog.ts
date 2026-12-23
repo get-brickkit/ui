@@ -505,7 +505,7 @@ export const CATALOG: CatalogItem[] = [
     description:
       "A segmented control, a checkbox and a select that can have a search.",
     react: ["choice.tsx"],
-    effect: ["choice.ts"],
+    effect: ["choice.ts", "select.ts"],
   },
   {
     name: "text-block",

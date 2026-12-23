@@ -13,7 +13,7 @@ import {
 import { copyTypeClass } from "../core/copy-type-styles";
 import { ApiSchema } from "./api-schema";
 import { Button } from "./button";
-import { Select } from "./choice";
+import { Select } from "./select";
 import {
   COPIED_FOR,
   COPY_WORD,

@@ -12,8 +12,8 @@ import { barClass, markedClass, TOKEN } from "../core/api-styles";
 import { sampleClass } from "../core/code-samples-styles";
 import { revealHidden } from "../core/format";
 import { ApiCall, ApiOperation, SampleLanguage } from "./api-schema";
-import { Select } from "./choice";
 import { remember } from "./remember";
+import { Select } from "./select";
 import { CopyButton } from "./text-block";
 
 export const CodeSamplesProps = Schema.Struct({
