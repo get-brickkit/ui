@@ -42,7 +42,7 @@
   }
   /* The head knows the system before React does, so the key is there at once. */
   .search-button kbd.invisible {
-    @apply visible;
+    @apply visible!;
   }
   :root:not([data-mac]) .search-button kbd.invisible > * {
     @apply hidden;

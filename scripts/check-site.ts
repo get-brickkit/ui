@@ -263,22 +263,56 @@ await step(
   },
 );
 
-await step("search shows the keys of the system", async () => {
-  for (const [platform, keys] of [
-    ["Win32", '"Ctrl K"'],
-    ["Linux x86_64", '"Ctrl K"'],
-    ["MacIntel", '"⌘K"'],
+await step("search shows the keys of the system, from the start", async () => {
+  for (const [platform, key] of [
+    ["Win32", "Ctrl"],
+    ["Linux x86_64", "Ctrl"],
+    ["MacIntel", "⌘"],
   ] as const) {
     const page = await open();
     await page.addInitScript(
       (name) => Object.defineProperty(navigator, "platform", { value: name }),
       platform,
     );
-    await page.goto(`${base}/docs/theming`);
-    const drawn = await page
-      .locator(".search-button [data-keys]")
-      .evaluate((each) => getComputedStyle(each, "::after").content);
-    expect(drawn.startsWith(keys), `${platform} shows ${drawn}`);
+    // The page as it is before React, and then with it.
+    await page.route("**/*.js", async (route) => {
+      await new Promise((done) => setTimeout(done, 1500));
+      await route.continue();
+    });
+    const look = () =>
+      page
+        .locator(".search-button kbd")
+        .first()
+        .evaluate((each) => {
+          const after = getComputedStyle(each, "::after").content;
+          const icon = each.querySelector("svg");
+          const { left, width } = each.getBoundingClientRect();
+          return {
+            key: icon?.checkVisibility()
+              ? "⌘"
+              : after.startsWith('"Ctrl"')
+                ? "Ctrl"
+                : each.textContent,
+            seen: getComputedStyle(each).visibility,
+            place: `${Math.round(left)} ${Math.round(width)}`,
+          };
+        });
+    await page.goto(`${base}/docs/theming`, { waitUntil: "commit" });
+    await page.locator(".site-footer").waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    const first = await look();
+    expect(
+      first.key === key && first.seen === "visible",
+      `${platform} starts with ${first.key}, ${first.seen}`,
+    );
+    await page.locator(".search-button kbd.invisible").waitFor({
+      state: "detached",
+    });
+    const then = await look();
+    expect(
+      JSON.stringify(then) === JSON.stringify(first),
+      `${platform} goes from ${JSON.stringify(first)} to ${JSON.stringify(then)}`,
+    );
     await page.close();
   }
 });
