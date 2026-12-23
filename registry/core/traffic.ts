@@ -39,13 +39,19 @@ export function readTraffic(
   const outside = window !== null && start === end;
   const cut =
     window !== null && (window.from < first || window.to > first + axisMs);
+  // The chart cannot count a part of a bucket.
+  const uneven =
+    window !== null &&
+    [window.from, window.to].some((at) => (at - first) % bucketMs !== 0);
   const covers = outside
     ? "this window is not on the chart"
     : cut
       ? "in the part of this window that is on the chart"
-      : window
-        ? "in this window"
-        : `in ${spanText(axisMs)}`;
+      : uneven
+        ? "in the whole bars of this window"
+        : window
+          ? "in this window"
+          : `in ${spanText(axisMs)}`;
   return {
     count,
     axisMs,
@@ -97,6 +103,7 @@ export type WindowDrag = {
   readonly from: number;
   /** It holds an edge, and not the bars. */
   readonly grabbed: boolean;
+  /** It has chosen something, so cancelling it has something to take back. */
   readonly moved: boolean;
   /** The window to go back to when the drag is cancelled. */
   readonly before: ChosenWindow | null;
@@ -137,10 +144,10 @@ export function moveDrag(
   const { from } = drag;
   if (drag.grabbed) {
     const edge = Math.round(at);
+    if (edge === from) return { drag, chosen: null };
     return {
-      drag,
-      chosen:
-        edge === from ? null : [Math.min(edge, from), Math.max(edge, from)],
+      drag: drag.moved ? drag : { ...drag, moved: true },
+      chosen: [Math.min(edge, from), Math.max(edge, from)],
     };
   }
   if (!drag.moved && Math.abs(at - from) <= DRAG) return { drag, chosen: null };

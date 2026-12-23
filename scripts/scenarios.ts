@@ -268,6 +268,77 @@ export const SCENARIOS: Scenario[] = [
     },
   },
   {
+    name: "a readout goes with the bars when the chart loads under the pointer",
+    at: item("traffic-chart", "live"),
+    async run({ page }) {
+      const { chart } = parts(page);
+      const box = await plotOf(page);
+      await page.mouse.move(box.x + box.width / 2, box.y + 30);
+      await chart.getByText(/succeeded, /).waitFor();
+      await redraw(page, { loading: true });
+      await away(page);
+      await redraw(page, {});
+      await chart.getByText("Drag to zoom in").waitFor();
+    },
+  },
+  {
+    name: "a touch on an edge that is cancelled brings the window back",
+    at: screen,
+    phone: true,
+    async run({ page, expect }) {
+      const { chart, start, end } = parts(page);
+      await swipe(page, 120, 6);
+      await chart.getByText("in this window").waitFor();
+      const values = async () =>
+        [
+          await start.getAttribute("aria-valuenow"),
+          await end.getAttribute("aria-valuenow"),
+        ].join();
+      const before = await values();
+      const box = (await end.boundingBox())!;
+      const at = { x: box.x + box.width / 2, y: box.y + 20 };
+      const touch = await page.context().newCDPSession(page);
+      const send = (type: "touchStart" | "touchMove", x: number) =>
+        touch.send("Input.dispatchTouchEvent", {
+          type,
+          touchPoints: [{ x, y: at.y }],
+        });
+      await send("touchStart", at.x);
+      for (const by of [10, 30, 60]) await send("touchMove", at.x + by);
+      await settle(page);
+      expect((await values()) !== before, "the edge does not move");
+      await touch.send("Input.dispatchTouchEvent", {
+        type: "touchCancel",
+        touchPoints: [],
+      });
+      await settle(page);
+      expect((await values()) === before, `it stays at ${await values()}`);
+    },
+  },
+  {
+    name: "an edge leaves the keys of the browser alone, and gets the focus back",
+    at: screen,
+    async run({ page, expect }) {
+      const { chart, start, end } = parts(page);
+      await start.focus();
+      await page.keyboard.press("PageUp");
+      const at = await start.getAttribute("aria-valuenow");
+      for (const key of ["Alt+ArrowRight", "Meta+ArrowRight"]) {
+        await page.keyboard.press(key);
+        await settle(page);
+        const now = await start.getAttribute("aria-valuenow");
+        expect(now === at, `${key} moves it to ${now}`);
+      }
+      await chart.getByRole("button", { name: "Back to live" }).focus();
+      await page.keyboard.press("Enter");
+      await settle(page);
+      expect(
+        await end.evaluate((each) => each === document.activeElement),
+        "the focus is not on the end of the window",
+      );
+    },
+  },
+  {
     name: "a filter changes every panel, and can be cleared",
     at: screen,
     async run({ page, expect }) {
@@ -730,6 +801,17 @@ export const SCENARIOS: Scenario[] = [
       expect((await lines.count()) === 100, `${await lines.count()} lines`);
       await details.getByRole("button", { name: /1,900 lines left/ }).click();
       expect((await lines.count()) === 600, `${await lines.count()} lines`);
+      await page.evaluate(() => {
+        const props = window.initialProps as { request: object };
+        const request = { ...props.request, id: "another" };
+        window.redraw({ ...props, request });
+      });
+      await settle(page);
+      expect(
+        (await lines.count()) === 100,
+        `another request starts with ${await lines.count()} lines`,
+      );
+      await away(page);
     },
   },
   {

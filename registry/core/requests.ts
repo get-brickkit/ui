@@ -319,6 +319,19 @@ export function chartRange(
   return { from: to - bucketMs * count, to };
 }
 
+/**
+ * A window from somewhere else, like an address, made as wide as the buckets it
+ * touches. The chart counts whole buckets and the filters exact times, so both
+ * count the same requests in it.
+ */
+export const wholeWindow = (
+  { from, to }: TimeWindow,
+  bucketMs: number,
+): ChosenWindow => ({
+  from: Math.floor(from / bucketMs) * bucketMs,
+  to: Math.ceil(to / bucketMs) * bucketMs,
+});
+
 /** Counts requests by time. `gaps` are the times that nobody recorded. */
 export function bucketRequests(
   requests: readonly ApiRequest[],

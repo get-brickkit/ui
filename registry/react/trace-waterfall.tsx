@@ -189,7 +189,7 @@ export function TraceWaterfall({
           {rows.length > limit ? (
             <div className="flex justify-center border-t border-border p-2">
               <Button onClick={() => setLimit(limit + SPANS_AT_ONCE)}>
-                Show more of the {plural(rows.length - limit, "span")} left
+                {`Show more of the ${plural(rows.length - limit, "span")} left`}
               </Button>
             </div>
           ) : null}

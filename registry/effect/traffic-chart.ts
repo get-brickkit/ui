@@ -1,6 +1,6 @@
 import { Effect, Queue, Schema, Stream } from "effect";
-import { Mount, UiSchema } from "effect/ui";
-import { Html } from "effect/ui/html";
+import { Component, Mount, UiSchema } from "effect/ui";
+import { Html, HtmlCommand } from "effect/ui/html";
 import { fade, hatched } from "../core/dither";
 import { formatMoment } from "../core/format";
 import {
@@ -80,6 +80,7 @@ const TrafficChartMessage = UiSchema.TaggedEnum({
   BlurredEdge: {},
   RemovedBars: {},
   ClickedBack: {},
+  ClearedWindow: {},
   ClickedRetry: {},
 });
 
@@ -97,8 +98,12 @@ const TrafficChartModel = Schema.Struct({
       before: Schema.NullOr(ChosenWindow),
     }),
   ),
+  /** The button that clears the window was pressed. */
+  cleared: Schema.Boolean,
 });
 type Model = typeof TrafficChartModel.Type;
+
+const EndEdge = Html.ref("TrafficChartEnd", "div");
 
 /** Reports pointers as places on the bars, and keeps a press to itself. */
 const FollowPointer = Mount.makeStream(
@@ -114,6 +119,10 @@ const FollowPointer = Mount.makeStream(
           if (type === "down") {
             if (!canChoose || event.button !== 0) return;
             node.setPointerCapture(event.pointerId);
+          }
+          if (type === "up" && event.pointerType !== "mouse") {
+            // Now, and not after the tap, when it would put the readout away again.
+            node.querySelector<HTMLElement>(":focus")?.blur();
           }
           const { edge } = (event.target as HTMLElement).dataset;
           Queue.offerUnsafe(queue, {
@@ -230,8 +239,8 @@ const thumb = TrafficChartDef.fragment(
     const { buckets, window, traffic } = read(h.props, model);
     const { start, end, count, outside } = traffic;
     const at = edge === "start" ? start : end;
-    return h.div
-      .key(edge)
+    const slider = h.div.key(edge);
+    return (edge === "end" ? slider.ref(EndEdge) : slider)
       .class(trafficClass.thumb)
       .style({ left: `${(at / count) * 100}%` })
       .attrs({
@@ -253,8 +262,10 @@ const thumb = TrafficChartDef.fragment(
       })
       .on(
         "keydown",
-        ({ key }) =>
-          moveEdge(key, edge, traffic) || (key === "Escape" && window)
+        ({ key, alt, ctrl, meta }) =>
+          // Alt and Left is the way back in the browser.
+          !(alt || ctrl || meta) &&
+          (moveEdge(key, edge, traffic) || (key === "Escape" && window))
             ? TrafficChartMessage.PressedKey({ edge, key })
             : undefined,
         { preventDefault: true },
@@ -387,10 +398,20 @@ const placeholder = <M>(h: Html.H<M>) =>
 
 /** Requests over time by outcome, and the window of time to look at. */
 export const TrafficChart = TrafficChartDef.make({
-  init: () => ({ now: null, active: null, pressed: null, drag: null }),
+  init: () => ({
+    now: null,
+    active: null,
+    pressed: null,
+    drag: null,
+    cleared: false,
+  }),
   // The bars are gone with the press on them, which then never ends.
-  onPropsChange: ({ loading, error }) =>
-    loading || error ? TrafficChartMessage.RemovedBars() : undefined,
+  onPropsChange: ({ loading, error, window }, before) =>
+    loading || error
+      ? TrafficChartMessage.RemovedBars()
+      : before.window && !window
+        ? TrafficChartMessage.ClearedWindow()
+        : undefined,
   update: {
     TickedClock: ($, { now }) => $.evolve({ now }),
     MovedPointer: follow,
@@ -408,8 +429,19 @@ export const TrafficChart = TrafficChartDef.make({
     },
     BlurredEdge: ($) => $.evolve({ active: null }),
     RemovedBars: ($) =>
-      $.model.pressed ? $.evolve({ pressed: null, drag: null }) : $.model,
-    ClickedBack: ($) => $.emit(ask(null)),
+      $.model.pressed || $.model.active !== null
+        ? $.evolve({ pressed: null, drag: null, active: null })
+        : $.model,
+    ClickedBack: ($) => $.evolve({ cleared: true }).emit(ask(null)),
+    // The button that cleared it went away, and the focus would go with it.
+    ClearedWindow: ($) =>
+      $.model.cleared
+        ? $.evolve({ cleared: false }).run(
+            HtmlCommand.focus(EndEdge, () => Component.noop, {
+              preventScroll: true,
+            }),
+          )
+        : $.model,
     ClickedRetry: ($) => $.emit(TrafficChartEvents.RequestedRetry()),
   },
   // Once, because only a browser knows what time a moment is there.

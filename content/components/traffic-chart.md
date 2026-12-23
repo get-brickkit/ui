@@ -14,7 +14,11 @@ const range = chartRange(now, bucketMs, 48, window);
 const buckets = bucketRequests(requests, range, bucketMs);
 ```
 
-A window can also come from somewhere else, such as the address of the page. The chart then ends with it. A window that is partly outside is cut off at the edge, and the text says so.
+A window can also come from somewhere else, such as the address of the page. Make it as wide as the buckets it touches first, so the chart and your list count the same requests in it. The chart then ends with it. A window that is partly outside is cut off at the edge, and the text says so.
+
+```ts
+const window = wholeWindow({ from, to }, bucketMs);
+```
 
 The scale ends on a round number, so a new request does not move all the bars. A bucket with `missing` is hatched, because nothing recorded is not the same as no requests. [Build a requests screen](/docs/requests) connects the chart to the other components.
 

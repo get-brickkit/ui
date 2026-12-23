@@ -54,6 +54,7 @@ export const RequestDetailsEvents = UiSchema.TaggedEnum({
 
 const RequestDetailsMessage = UiSchema.TaggedEnum({
   TickedClock: { now: Schema.Number },
+  ChangedRequest: {},
   ClickedMore: {},
   ClickedRetry: {},
 });
@@ -97,8 +98,13 @@ export const RequestDetails = Html.component({
   events: RequestDetailsEvents,
 }).make({
   init: () => ({ now: null, limit: LINES_AT_ONCE }),
+  onPropsChange: (props, before) =>
+    props.request?.id === before.request?.id
+      ? undefined
+      : RequestDetailsMessage.ChangedRequest(),
   update: {
     TickedClock: ($, { now }) => $.evolve({ now }),
+    ChangedRequest: ($) => $.evolve({ limit: LINES_AT_ONCE }),
     ClickedMore: ($) =>
       $.evolve({ limit: (limit) => limit + LINES_AT_ONCE * 5 }),
     ClickedRetry: ($) => $.emit(RequestDetailsEvents.RequestedRetry()),
@@ -166,7 +172,7 @@ export const RequestDetails = Html.component({
           .children(statusText(request)),
         h.span.class("-mx-1.5").children(
           CopyButton(h, {
-            key: "request",
+            key: `request ${request.id}`,
             props: {
               text: requestReport(request, logs),
               label: "Copy the request",
@@ -196,7 +202,7 @@ export const RequestDetails = Html.component({
               revealHidden(request.traceId),
               h.span.class(detailsClass.copy).children(
                 CopyButton(h, {
-                  key: "trace",
+                  key: `trace ${request.id}`,
                   props: { text: request.traceId, label: "Copy the trace id" },
                 }),
               ),
@@ -226,16 +232,20 @@ export const RequestDetails = Html.component({
             )
         : null,
       request.error?.stack
-        ? h.details.class(detailsClass.stack).children(
-            h.summary.class(detailsClass.stackTitle).children("Stack trace"),
-            TextBlock(h, {
-              props: {
-                title: "Stack",
-                tone: "error",
-                text: request.error.stack,
-              },
-            }),
-          )
+        ? h.details
+            .key(`stack ${request.id}`)
+            .class(detailsClass.stack)
+            .children(
+              h.summary.class(detailsClass.stackTitle).children("Stack trace"),
+              TextBlock(h, {
+                key: `stack ${request.id}`,
+                props: {
+                  title: "Stack",
+                  tone: "error",
+                  text: request.error.stack,
+                },
+              }),
+            )
         : null,
       h.h3
         .class(detailsClass.logs)

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   bucketRequests,
   bucketText,
+  bucketTotal,
   chartRange,
   clearFilters,
   errorRate,
@@ -19,6 +20,7 @@ import {
   spanText,
   toggleFilter,
   uniqueRequests,
+  wholeWindow,
   windowIndexes,
   windowOf,
   type ApiRequest,
@@ -227,6 +229,19 @@ describe("buckets", () => {
       chartRange(100_500, 1000, 5, { from, to });
     expect(range(20_000, 22_400)).toEqual({ from: 18_000, to: 23_000 });
     expect(range(99_000, 200_000)).toEqual({ from: 96_000, to: 101_000 });
+  });
+
+  it("counts the same as the filters in a window from an address", () => {
+    const window = wholeWindow({ from: 1500, to: 2100 }, 1000);
+    expect(window).toEqual({ from: 1000, to: 3000 });
+    const range = chartRange(3500, 1000, 4, window);
+    const buckets = bucketRequests(LIST, range, 1000);
+    const [start, end] = windowIndexes(buckets, 1000, window);
+    const inside = buckets.slice(start, end).map(bucketTotal);
+    expect(inside.reduce((sum, each) => sum + each)).toBe(
+      filterRequests(LIST, { ...NO_FILTERS, window }).length,
+    );
+    expect(wholeWindow(window, 1000)).toEqual(window);
   });
 
   it("turns a window into indexes and back", () => {
