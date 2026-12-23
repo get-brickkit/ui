@@ -296,7 +296,7 @@ await step("search shows the keys of the system, from the start", async () => {
       platform,
     );
     // The page as it is before React, and then with it.
-    await page.route("**/*.js", async (route) => {
+    await page.route(`${base}/**/*.js`, async (route) => {
       await new Promise((done) => setTimeout(done, 1500));
       await route.continue();
     });
@@ -660,7 +660,7 @@ await step(
       const page = await open();
       // Four seconds of it are ours, and a busy computer adds its own.
       page.setDefaultTimeout(30_000);
-      await page.route("**/*.js", async (route) => {
+      await page.route(`${base}/**/*.js`, async (route) => {
         await new Promise((done) => setTimeout(done, 2000));
         await route.continue();
       });
@@ -917,7 +917,7 @@ await step("effect: a version that does not load says so", async () => {
   const page = await open();
   await page.goto(`${base}/docs/components/metric-card`);
   await page.waitForTimeout(500);
-  await page.route("**/*.js", (route) =>
+  await page.route(`${base}/**/*.js`, (route) =>
     route.fulfill({ contentType: "text/javascript", body: "throw 1" }),
   );
   await page.getByRole("radio", { name: "Effect" }).click();
