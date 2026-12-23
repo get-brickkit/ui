@@ -76,18 +76,16 @@ export function EvalTable({
   defaultFilter = "all",
   defaultCaseId = null,
 }: EvalTableProps) {
-  const [ownBaseline, setOwnBaseline] = useState<string | null>(
-    columns[0]?.id ?? null,
-  );
+  const [ownBaseline, setOwnBaseline] = useState<string | null>();
+  // The columns can come later than the table.
+  if (ownBaseline === undefined && columns[0]) setOwnBaseline(columns[0].id);
   const [filter, setFilter] = useState<EvalFilter>(defaultFilter);
   const [sort, setSort] = useState<EvalSort | null>(null);
   const [openCase, setOpenCase] = useState(defaultCaseId);
   const [limit, setLimit] = useState(ROWS_AT_ONCE);
   const wanted = givenBaseline === undefined ? ownBaseline : givenBaseline;
   // A column can go away while it is the baseline.
-  const baselineId = columns.some((column) => column.id === wanted)
-    ? wanted
-    : null;
+  const baselineId = columns.find(({ id }) => id === wanted)?.id ?? null;
 
   const cellOf = useMemo(() => indexResults(results), [results]);
   const summaries = useMemo(

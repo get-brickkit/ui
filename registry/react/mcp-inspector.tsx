@@ -475,7 +475,7 @@ function Field({
           placeholder="Choose one"
           describedBy={hintId}
           invalid={error !== null}
-          value={words === "" ? null : words}
+          value={value === undefined ? null : words}
           onValueChange={onChange}
           options={[
             ...(field.required ? [] : [{ value: "", label: "Leave out" }]),

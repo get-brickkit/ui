@@ -86,6 +86,27 @@ describe("forms from JSON Schema", () => {
     );
   });
 
+  it("takes a blank for nothing, and not for 0", () => {
+    const blank = ["a", " ", undefined, undefined, " \n"];
+    expect(readForm(fields, blank)).toMatchObject({
+      errors: [null, null, null, null, "Fill this in."],
+    });
+    expect(readForm(fields, ["a", " ", undefined, undefined, "1"])).toEqual({
+      ok: true,
+      args: { path: "a", deep: 1 },
+    });
+    expect(argumentsFromValues(fields, blank)).toBe('{\n  "path": "a"\n}');
+    // Spaces can be a text.
+    expect(argumentsFromValues(fields, [" "])).toContain('" "');
+  });
+
+  it.each(['{"path":5}', '{"path":{"a":1}}', '{"path":""}', '{"limit":"5"}'])(
+    "does not take %s into the form as something else",
+    (source) => {
+      expect(valuesFromArguments(fields, source)).toHaveProperty("error");
+    },
+  );
+
   it("keeps a property named __proto__ a property", () => {
     const odd = fieldsFromSchema(
       JSON.parse('{"properties":{"__proto__":{"type":"string"}}}'),

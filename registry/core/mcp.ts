@@ -188,6 +188,7 @@ export function defaultValues(
   });
 }
 
+/** The value as the form holds it, or undefined when it would become another. */
 function toFormValue(
   field: FormField,
   value: JsonValue,
@@ -203,8 +204,11 @@ function toFormValue(
     }
     case "json":
       return JSON.stringify(value, null, 2);
-    default:
-      return formatJson(value);
+    case "number":
+      return typeof value === "number" ? String(value) : undefined;
+    case "text":
+      // An empty box is left out, so it cannot stand for an empty text.
+      return typeof value === "string" && value !== "" ? value : undefined;
   }
 }
 
@@ -234,6 +238,15 @@ export function valuesFromArguments(
   return { values };
 }
 
+/** Nothing to send. Only a text can be made of spaces. */
+const isBlank = (
+  field: FormField,
+  value: string | boolean | undefined,
+): value is undefined =>
+  value === undefined ||
+  value === "" ||
+  (field.kind !== "text" && typeof value === "string" && value.trim() === "");
+
 /** The JSON that stands for the form so far. Fields with mistakes are left out. */
 export function argumentsFromValues(
   fields: readonly FormField[],
@@ -241,7 +254,7 @@ export function argumentsFromValues(
 ): string {
   const entries = fields.flatMap((field, index) => {
     const value = values[index];
-    if (value === undefined || value === "") return [];
+    if (isBlank(field, value)) return [];
     const read = readField(field, value);
     return "error" in read ? [] : [[field.name, read.value] as const];
   });
@@ -261,7 +274,7 @@ export function readForm(
   const entries: Array<[string, JsonValue]> = [];
   const errors = fields.map((field, index): string | null => {
     const value = values[index];
-    if (value === undefined || value === "") {
+    if (isBlank(field, value)) {
       return field.required ? "Fill this in." : null;
     }
     const read = readField(field, value);
