@@ -103,12 +103,12 @@ export function Search() {
       <button
         type="button"
         className="search-button"
-        aria-label="Search the docs"
         aria-keyshortcuts="Meta+K Control+K /"
         onClick={() => setOpen(true)}
       >
         <SearchIcon aria-hidden="true" className="size-4" />
-        <span className="max-md:hidden">Search</span>
+        <span className="max-md:sr-only">Search</span>
+        <span className="sr-only">the docs</span>
         <KbdGroup
           keys={["mod", "k"]}
           silent

@@ -736,7 +736,7 @@ await step("kits: the screen works, and shows what is on it", async () => {
     );
   }
   await page.mouse.move(5, 5);
-  expect((await shown.count()) === 0, "it stays marked");
+  await shown.first().waitFor({ state: "detached" });
   await page.keyboard.press("ControlOrMeta+Enter");
   const answer = page.locator("[data-brick=response-viewer]");
   await answer.getByText("201", { exact: true }).waitFor();

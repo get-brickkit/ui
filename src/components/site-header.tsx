@@ -60,7 +60,7 @@ export function SiteHeader() {
           Docs
         </Link>
       </nav>
-      <div className="ml-auto flex items-center gap-2 max-[380px]:gap-1 sm:gap-3">
+      <div className="ml-auto flex items-center gap-2 max-[430px]:gap-1 sm:gap-3">
         <Search />
         <a
           href={site.repo}

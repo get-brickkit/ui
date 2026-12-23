@@ -93,10 +93,10 @@ export function EndpointList({
         ) : (
           found.map((group) => (
             <div key={group.title}>
-              <h3 className={endpointClass.group}>
+              <h2 className={endpointClass.group}>
                 <span>{revealHidden(group.title) || "Other"}</span>
                 <span>{formatCount(group.endpoints.length)}</span>
-              </h3>
+              </h2>
               {group.endpoints.map((endpoint) => (
                 <button
                   key={endpoint.id}

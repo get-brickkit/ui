@@ -200,7 +200,7 @@ export const EndpointList = Html.component({
                     ? Notice(h, { title: "No endpoint matches" })
                     : shown.map((group) =>
                         h.div.key(`group ${group.title}`).children(
-                          h.h3
+                          h.h2
                             .class(endpointClass.group)
                             .children(
                               h.span

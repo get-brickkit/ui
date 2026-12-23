@@ -2,13 +2,13 @@
 
 @layer components {
   .site-header {
-    @apply sticky top-0 z-40 flex h-14 items-center gap-x-4 border-b border-border bg-background px-5 text-sm max-[380px]:gap-x-2 max-[380px]:px-2 max-[380px]:text-[13px] sm:gap-x-9 sm:px-6;
+    @apply sticky top-0 z-40 flex h-14 items-center gap-x-4 border-b border-border bg-background px-5 text-sm max-[430px]:gap-x-2 max-[430px]:px-2 max-[430px]:text-[13px] sm:gap-x-9 sm:px-6;
   }
   .site-header .home {
     @apply inline-flex items-center gap-[9px] text-[15px] font-semibold;
   }
   .site-header > nav {
-    @apply flex items-center gap-4 max-[380px]:gap-2 sm:gap-[26px];
+    @apply flex items-center gap-4 max-[430px]:gap-2 sm:gap-[26px];
   }
   .site-header > nav a {
     @apply text-muted-foreground transition-colors hover:text-foreground;
@@ -270,7 +270,7 @@
 
   /* Code */
   .sponsor {
-    @apply flex h-8 items-center gap-2 border border-border px-3 text-[13px] font-medium transition-colors hover:border-signal hover:bg-signal hover:text-primary-foreground;
+    @apply flex h-8 items-center gap-2 border border-border px-3 text-[13px] max-[359px]:hidden font-medium transition-colors hover:border-signal hover:bg-signal hover:text-primary-foreground;
   }
   .sponsor svg {
     @apply text-signal-ink;
