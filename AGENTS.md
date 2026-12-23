@@ -12,7 +12,7 @@ Brick UI is a shadcn registry of screens for internal tools, in React and in Eff
 - **The server and the first client render agree.** Times and choices that only the browser knows start as null (`useNow`, `useInBrowser`).
 - **Nothing jumps.** Streaming, deciding and reconnecting do not move what is around them. Numbers that tick use `tabular-nums` and a fixed place.
 - **A colour or a texture is never the only sign**, and colours are shadcn tokens, the two in `STATUS_COLOURS`, and dithercn's blue and purple.
-- **A texture has a meaning.** Work that goes well and time spent waiting are dithered, failures are solid. Never behind text. React items use dithercn's engine, by its registry address in `REGISTRIES`, and never copy it. It needs React, so Effect items use `registry/core/dither.ts`, which draws the same.
+- **A texture has a meaning.** Work that goes well and time spent waiting are dithered, failures are solid. Never behind text. Inside `data-dither="off"` there is no texture: `SOLID` and `SOLID_FAINT` are the classes for it, and an item with a texture has one of them. React items use dithercn's engine, by its registry address in `REGISTRIES`, and never copy it. It needs React, so Effect items use `registry/core/dither.ts`, which draws the same.
 - **Every item is there twice.** A new item, prop, state or fix goes into `registry/react` and `registry/effect` in the same change. Both have the same name, look and behaviour, and share `registry/core`. `bun run check:items` compares them as pictures. The seven agent items have no page yet, are only in React and are not published. `publishedIn` in `scripts/registry.ts` leaves them out.
 - **Items use no shadcn component**, so they never overwrite one. The packages they may use are in `RANGES`.
 

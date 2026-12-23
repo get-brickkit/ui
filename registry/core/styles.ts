@@ -12,6 +12,11 @@ export const FOCUS =
 export const FOCUS_INSIDE =
   "outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
+/** A texture, or one flat colour inside an element with `data-dither="off"`. */
+export const SOLID = "in-data-[dither=off]:mask-none!";
+/** The same for time spent waiting, which stays fainter than work. */
+export const SOLID_FAINT = `${SOLID} in-data-[dither=off]:opacity-35`;
+
 /** Something new arrives. It works without script and can be interrupted. */
 export const ENTER =
   "transition-[opacity,translate] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] starting:translate-y-1 starting:opacity-0 motion-reduce:transition-none";

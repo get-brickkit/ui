@@ -119,6 +119,28 @@ const inView = (list: Locator) =>
     return a!.top >= b!.top - 1 && a!.bottom <= b!.bottom + 1;
   });
 
+/** `data-dither="off"` leaves no texture, however the item looks. */
+const solid = (at: Record<string, string>): Scenario => ({
+  name: `no texture with data-dither="off", in ${Object.values(at).join(" ")}`,
+  at,
+  async run({ page, expect }) {
+    const textures = () =>
+      page.evaluate(
+        () =>
+          [...document.querySelectorAll("#root *")].filter((each) =>
+            getComputedStyle(each).maskImage.includes("url("),
+          ).length,
+      );
+    expect((await textures()) > 0, "there is no texture to begin with");
+    await page.evaluate(() => {
+      document.body.dataset.dither = "off";
+    });
+    await settle(page);
+    const left = await textures();
+    expect(left === 0, `${left} textures are left`);
+  },
+});
+
 export const SCENARIOS: Scenario[] = [
   {
     name: "a window holds the chart still, while it is drawn and for 20 minutes after",
@@ -888,4 +910,12 @@ export const SCENARIOS: Scenario[] = [
       await details.getByText("15.3s").waitFor();
     },
   },
+  ...[
+    item("traffic-chart", "live"),
+    item("traffic-chart", "gap"),
+    item("trace-waterfall", "failed"),
+    item("metric-card", "rate"),
+    item("filter-panel", "open"),
+    item("response-viewer", "answer"),
+  ].map(solid),
 ];

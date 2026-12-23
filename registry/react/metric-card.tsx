@@ -94,7 +94,7 @@ export function MetricCard({
                   className={metricClass.area}
                   style={{ clipPath: piece.area }}
                 >
-                  <div className="size-full" style={fade} />
+                  <div className={metricClass.shade} style={fade} />
                 </div>
                 <svg
                   viewBox={`0 0 ${PLOT.width} ${PLOT.height}`}

@@ -395,8 +395,18 @@
   :root[data-package-manager="bun"] [data-manager]:not([data-manager="bun"]) {
     @apply hidden;
   }
-  .states {
-    @apply mb-3 flex flex-wrap gap-1;
+  .preview-bar {
+    @apply mb-3 flex items-start justify-between gap-x-6 gap-y-2 max-md:flex-wrap;
+  }
+  .states,
+  .dither-switch {
+    @apply flex flex-wrap gap-1;
+  }
+  .dither-switch {
+    @apply shrink-0 flex-nowrap;
+  }
+  .solid-hint {
+    @apply mb-3 text-sm text-muted-foreground [&_a]:underline [&_a]:underline-offset-4 [&_code]:font-mono [&_code]:text-[0.9em] [&_code]:text-foreground;
   }
   .stage {
     @apply mb-3 min-h-64;

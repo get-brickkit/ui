@@ -50,6 +50,16 @@ The CLI writes the variables for it to your stylesheet. They have the names that
 
 A texture is never behind text, and never the only sign of a state.
 
+### Without textures
+
+For solid charts, put `data-dither="off"` on the page. It works on any element, so it can also be around one chart.
+
+```html
+<html data-dither="off"></html>
+```
+
+What works is then one calm colour, and time spent waiting is a fainter one.
+
 ## Size and spacing
 
 Change the classes. They are in the `-styles.ts` files in `brick/core/`, apart from the markup.

@@ -36,7 +36,7 @@ export const Route = createFileRoute("/kits/$name")({
 });
 
 function Kit({ pages }: { pages: ReturnType<typeof Route.useLoaderData> }) {
-  const { title, description, item, parts } = pages.react;
+  const { title, description, item, parts, dithered } = pages.react;
   const versions = useVersions(pages);
   return (
     <main id="content" className="kit-page">
@@ -48,6 +48,7 @@ function Kit({ pages }: { pages: ReturnType<typeof Route.useLoaderData> }) {
         kit={item!}
         view={SCREENS[item!]!}
         parts={parts!}
+        dithered={dithered}
         versions={versions.map(({ slot, page }) => ({
           slot,
           framework: page.framework,

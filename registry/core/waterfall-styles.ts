@@ -1,5 +1,11 @@
 import type { SpanKind } from "./spans";
-import { cx, FOCUS_INSIDE, panelClass, skeletonClass } from "./styles";
+import {
+  cx,
+  FOCUS_INSIDE,
+  panelClass,
+  skeletonClass,
+  SOLID_FAINT,
+} from "./styles";
 
 /** Rows put in the page at a time. */
 export const SPANS_AT_ONCE = 200;
@@ -16,7 +22,7 @@ export const waterfallClass = {
   legendItem: "inline-flex items-center gap-1.5",
   swatch: "h-2 w-2 shrink-0",
   /** Wide enough to show that it is a texture. */
-  swatchWaiting: "h-2 w-3.5 shrink-0 bg-foreground/85",
+  swatchWaiting: cx(SOLID_FAINT, "h-2 w-3.5 shrink-0 bg-foreground/85"),
   tree: "mt-3.5",
   head: cx("grid", COLUMNS),
   headName: "sr-only",

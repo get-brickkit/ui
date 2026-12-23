@@ -1,6 +1,7 @@
 /*
  * A wave of dots that crosses its box again and again, for a wait without a
- * known end. The dots appear in the order of an ordered dither.
+ * known end. The dots appear in the order of an ordered dither. Inside an
+ * element with `data-dither="off"` it is a soft light, and has no dots.
  */
 const DOT = 3;
 const EVERY_MS = 70;
@@ -30,8 +31,14 @@ export function runWave(
     const context = canvas.getContext("2d");
     if (!context) return;
     context.fillStyle = getComputedStyle(canvas).color;
+    const solid = canvas.closest("[data-dither=off]") !== null;
     for (let column = 0; column < columns; column++) {
       const level = density(column / columns, at);
+      if (solid) {
+        context.globalAlpha = level;
+        context.fillRect(column, 0, 1, rows);
+        continue;
+      }
       for (let row = 0; row < rows; row++) {
         if (level > threshold(column, row)) context.fillRect(column, row, 1, 1);
       }

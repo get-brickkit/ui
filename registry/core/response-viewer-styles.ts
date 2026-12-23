@@ -1,5 +1,5 @@
 import { CODE_COLOURS, LINK, SCROLLS } from "./api-styles";
-import { cx, FOCUS_INSIDE, panelClass } from "./styles";
+import { cx, FOCUS_INSIDE, panelClass, SOLID_FAINT } from "./styles";
 
 /** How far each level of a body goes to the right. */
 const STEP = 1.5;
@@ -64,6 +64,6 @@ export const responseClass = {
 
 export const PART = {
   connect: "bg-muted-foreground",
-  wait: "bg-foreground/85",
+  wait: cx(SOLID_FAINT, "bg-foreground/85"),
   receive: "bg-foreground/85",
 } as const;

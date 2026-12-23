@@ -112,7 +112,7 @@ export const MetricCard = Html.component({
                       h.div
                         .class(metricClass.area)
                         .style({ clipPath: piece.area })
-                        .children(h.div.class("size-full").style(shade)),
+                        .children(h.div.class(metricClass.shade).style(shade)),
                       h.svg
                         .class(metricClass.line)
                         .attrs({

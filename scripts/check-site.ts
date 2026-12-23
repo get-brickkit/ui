@@ -454,6 +454,33 @@ await step("every state of every preview can be chosen", async () => {
   await page.close();
 });
 
+await step(
+  "solid charts: chosen once, for the site and the next visit",
+  async () => {
+    const page = await open();
+    await page.goto(`${base}/docs/components/traffic-chart`);
+    const charts = page.getByRole("group", { name: "Charts" });
+    await charts.getByRole("button", { name: "Solid" }).click();
+    await page.getByText('data-dither="off"').waitFor();
+    const bar = () =>
+      page
+        .locator("[data-brick=traffic-chart] .border-t-2:visible")
+        .first()
+        .evaluate((each) => getComputedStyle(each).maskImage);
+    expect((await bar()) === "none", `a bar has ${await bar()}`);
+    // Before any script of the page has run, too.
+    await page.goto(`${base}/kits/requests`, { waitUntil: "commit" });
+    await page.locator("[data-brick=traffic-chart]").first().waitFor();
+    expect((await bar()) === "none", "the next page starts with textures");
+    await charts.getByRole("button", { name: "Dithered" }).click();
+    expect((await bar()).includes("url("), "the texture does not come back");
+    await page.goto(`${base}/docs/components/request-form`);
+    await page.getByRole("heading", { name: "Request form" }).waitFor();
+    expect((await charts.count()) === 0, "a page without a texture has it");
+    await page.close();
+  },
+);
+
 // The docs for Effect
 
 /** Waits until the text is the one for Effect, and Effect has drawn the item. */

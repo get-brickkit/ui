@@ -47,6 +47,9 @@ export const packageManager = createChoice("package-manager", [
 ]);
 export type PackageManager = (typeof packageManager.options)[number];
 
+/** Textures or flat colours in the charts, as `data-dither="off"` has it. */
+export const dither = createChoice("dither", ["on", "off"]);
+
 /** Which version of the components the docs show. It is in the address too. */
 export const framework = createChoice("framework", ["react", "effect"]);
 
@@ -55,7 +58,7 @@ export const framework = createChoice("framework", ["react", "effect"]);
  * in the address wins over the stored one.
  */
 export const choiceScript = `{const q=new URLSearchParams(location.search);
-for(const [k,all] of ${JSON.stringify([framework, packageManager].map(({ key, options }) => [key, options]))}){
+for(const [k,all] of ${JSON.stringify([framework, packageManager, dither].map(({ key, options }) => [key, options]))}){
 let v=k==="framework"?q.get(k):null;
 try{if(!all.includes(v))v=localStorage.getItem(k)}catch{}
 if(all.includes(v))document.documentElement.setAttribute("data-"+k,v)}}`;

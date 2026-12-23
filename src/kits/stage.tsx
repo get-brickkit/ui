@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { DitherSwitch } from "@/components/docs/dither-switch";
 import { ItemView } from "@/components/docs/item-view";
 import type { DocPage, Framework } from "@/lib/docs-types";
 import type { Screen } from "./screens";
@@ -11,11 +12,13 @@ export function Stage({
   kit,
   view,
   parts,
+  dithered,
   versions,
 }: {
   kit: string;
   view: Screen;
   parts: NonNullable<DocPage["parts"]>;
+  dithered: boolean;
   versions: Array<{ slot: string; framework: Framework }>;
 }) {
   const [shown, setShown] = useState<string | null>(null);
@@ -46,6 +49,7 @@ export function Stage({
             </li>
           ))}
         </ul>
+        {dithered ? <DitherSwitch /> : null}
       </nav>
       <div ref={screen}>
         {versions.map(({ slot, framework }) => (

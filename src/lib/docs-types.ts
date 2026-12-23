@@ -75,6 +75,8 @@ export type DocPage = {
   } | null;
   /** The item that the page is about. */
   item: string | null;
+  /** Something on it has a texture, which can be turned off. */
+  dithered: boolean;
   /** For the page of a kit, the components on its screen. */
   parts: GalleryItem[] | null;
 };

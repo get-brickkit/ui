@@ -1,4 +1,4 @@
-import { cx, panelClass, skeletonClass } from "./styles";
+import { cx, panelClass, skeletonClass, SOLID } from "./styles";
 
 export const filterClass = {
   root: cx(panelClass, "px-4 py-5 @container sm:px-6"),
@@ -10,6 +10,9 @@ export const filterClass = {
   name: "min-w-0 truncate",
   count:
     "ml-auto pl-2 text-muted-foreground tabular-nums group-hover/option:text-foreground group-data-chosen/option:text-foreground",
-  bar: "absolute bottom-0 left-0 h-1.5 bg-muted-foreground/75 transition-[width] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover/option:bg-foreground/85 group-data-chosen/option:bg-foreground/85 motion-reduce:transition-none",
+  bar: cx(
+    SOLID,
+    "absolute bottom-0 left-0 h-1.5 bg-muted-foreground/75 transition-[width] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover/option:bg-foreground/85 group-data-chosen/option:bg-foreground/85 motion-reduce:transition-none",
+  ),
   loading: cx(skeletonClass, "h-3.5"),
 };

@@ -19,7 +19,7 @@ import {
   type SpanNode,
   type SpanTime,
 } from "../core/spans";
-import { panelHead } from "../core/styles";
+import { panelHead, SOLID_FAINT } from "../core/styles";
 import {
   SPAN_FAILED,
   SPAN_FILL,
@@ -266,11 +266,17 @@ const spanRow = TraceWaterfallDef.fragment(
               .style(barPlace(time, whole))
               .children(
                 time.parts.map((each) =>
-                  h.i.class(waterfallClass.part, fill).style({
-                    insetInlineStart: `${each.from * 100}%`,
-                    width: `${(each.to - each.from) * 100}%`,
-                    ...(each.waiting ? waiting : {}),
-                  }),
+                  h.i
+                    .class(
+                      waterfallClass.part,
+                      fill,
+                      each.waiting && SOLID_FAINT,
+                    )
+                    .style({
+                      insetInlineStart: `${each.from * 100}%`,
+                      width: `${(each.to - each.from) * 100}%`,
+                      ...(each.waiting ? waiting : {}),
+                    }),
                 ),
               ),
           ),

@@ -1,5 +1,12 @@
 import type { Outcome } from "./requests";
-import { cx, FOCUS_INSIDE, panelClass, skeletonClass } from "./styles";
+import {
+  cx,
+  FOCUS_INSIDE,
+  panelClass,
+  skeletonClass,
+  SOLID,
+  SOLID_FAINT,
+} from "./styles";
 
 export const trafficClass = {
   root: cx(panelClass, "@container flex min-h-96 flex-col px-4 py-5 sm:px-6"),
@@ -23,7 +30,7 @@ export const trafficClass = {
   column:
     "flex h-full min-w-0 flex-1 flex-col justify-end gap-px data-active:bg-muted data-out:*:opacity-25",
   bar: "min-h-0.5 shrink-0 transition-[height,opacity] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
-  noData: "size-full shrink bg-muted-foreground/40",
+  noData: cx(SOLID_FAINT, "size-full shrink bg-muted-foreground/40"),
   empty:
     "pointer-events-none absolute inset-0 grid place-items-center text-sm text-muted-foreground",
   window:
@@ -42,8 +49,11 @@ export const trafficClass = {
  * What works is a texture, and what failed is solid, so the eye goes there.
  * The texture is a mask that the chart sets once, for all of its bars.
  */
-const CALM =
-  "border-t-2 border-foreground/85 bg-foreground/85 [mask-image:linear-gradient(#000,#000),var(--calm-image)] [mask-position:left_top,var(--calm-position)] [mask-repeat:no-repeat,var(--calm-repeat)] [mask-size:100%_2px,var(--calm-size)]";
+const CALM = cx(
+  SOLID,
+  "in-data-[dither=off]:border-transparent in-data-[dither=off]:bg-foreground/45",
+  "border-t-2 border-foreground/85 bg-foreground/85 [mask-image:linear-gradient(#000,#000),var(--calm-image)] [mask-position:left_top,var(--calm-position)] [mask-repeat:no-repeat,var(--calm-repeat)] [mask-size:100%_2px,var(--calm-size)]",
+);
 export const OUTCOME_BAR: Record<Outcome, string> = {
   ok: CALM,
   client: "bg-brick-waiting",

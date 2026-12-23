@@ -31,7 +31,7 @@ import {
   type SpanTime,
   type TraceSpan,
 } from "../core/spans";
-import { cx, panelHead } from "../core/styles";
+import { cx, panelHead, SOLID_FAINT } from "../core/styles";
 import {
   SPAN_FAILED,
   SPAN_FILL,
@@ -294,7 +294,11 @@ function SpanRow({
             {time.parts.map((part) => (
               <i
                 key={part.from}
-                className={cx(waterfallClass.part, fill)}
+                className={cx(
+                  waterfallClass.part,
+                  fill,
+                  part.waiting && SOLID_FAINT,
+                )}
                 style={{
                   insetInlineStart: `${part.from * 100}%`,
                   width: `${(part.to - part.from) * 100}%`,

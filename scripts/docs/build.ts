@@ -513,6 +513,7 @@ async function writePages(
       other ? { path: other.path, title: parsed.get(other.path)!.title } : null;
     const samples: DocPage["samples"] = {};
     let manual: DocPage["manual"] = null;
+    let dithered = false;
     if (source.item) {
       const title = `example.${SUFFIX[framework]}`;
       for (const [id, code] of await samplesOf(source.item.name, framework)) {
@@ -520,6 +521,14 @@ async function writePages(
       }
       const items = withNeeds(source.item, framework);
       const built = items.map((item) => buildItem(item, framework));
+      // All items have the constant, and some use it.
+      dithered = built.some(({ files }) =>
+        files.some(
+          ({ target, content }) =>
+            !target.endsWith("/core/styles.ts") &&
+            /\bSOLID|dither=off/.test(content),
+        ),
+      );
       manual = {
         npm: [...new Set(built.flatMap((item) => item.dependencies))],
         registries: Object.values(REGISTRIES).filter((address) =>
@@ -554,6 +563,7 @@ async function writePages(
         samples,
         manual,
         item: source.item?.name ?? null,
+        dithered,
         parts: source.item?.kit ? partsOf(source.item) : null,
       } satisfies DocPage),
     );
