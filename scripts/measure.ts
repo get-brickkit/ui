@@ -19,11 +19,15 @@ if (process.argv.includes("--build")) {
     stdio: "inherit",
   });
 }
-const server = serveStatic(join(ROOT, "dist/test"), 5295);
+const server = serveStatic(join(ROOT, "dist/test"), 5293);
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1200, height: 900 } });
 
 const CASES = [
+  ["traffic-chart", "300 buckets"],
+  ["request-log", "10000 requests"],
+  ["trace-waterfall", "2000 spans"],
+  ["request-details", "2000 log lines"],
   ["run-timeline", "200 steps"],
   ["agent-run-screen", "200 steps"],
   ["eval-table", "1000 cases"],
@@ -33,7 +37,7 @@ const CASES = [
 
 for (const [item, worst] of CASES) {
   const query = new URLSearchParams({ item, worst });
-  await page.goto(`http://localhost:5295/?${query}`);
+  await page.goto(`http://localhost:5293/?${query}`);
   await page.waitForSelector("#root > *");
   await page.waitForTimeout(500);
   const result = await page.evaluate(async () => {
@@ -42,10 +46,19 @@ for (const [item, worst] of CASES) {
     const frame = () => new Promise<number>(requestAnimationFrame);
     const props = window.initialProps as { now?: number };
 
+    // New lists each time, as a live screen gets them, so nothing is reused.
+    const fresh = () =>
+      Object.fromEntries(
+        Object.entries(window.initialProps as object).map(([key, value]) => [
+          key,
+          Array.isArray(value) ? [...value] : value,
+        ]),
+      );
+
     const updates: number[] = [];
     for (let index = 0; index < 40; index++) {
       const from = performance.now();
-      window.redraw({ ...props, now: (props.now ?? 0) + index * 500 });
+      window.redraw({ ...fresh(), now: (props.now ?? 0) + index * 500 });
       void document.body.offsetHeight;
       updates.push(performance.now() - from);
       await frame();
