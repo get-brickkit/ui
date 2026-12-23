@@ -6,6 +6,7 @@
 @import "./home.css";
 @source "../../registry";
 @source "../../examples";
+@source "../../content/snippets";
 
 @custom-variant dark (&:is(.dark *));
 

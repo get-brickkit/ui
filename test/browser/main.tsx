@@ -3,6 +3,8 @@
  *   ?item=approval-card&state=pending
  *   ?item=eval-table&worst=1000%20cases
  *   ?item=metric-card&state=rate&framework=effect
+ *   ?item=metric-card&state=rate&framework=served  (Effect, from a server)
+ *   ?screen&framework=effect
  */
 import "../../src/styles/app.css";
 import { StrictMode } from "react";
@@ -17,6 +19,8 @@ declare global {
     /** Draws the item again with other props, at once, so it can be timed. */
     redraw: (props: unknown) => void;
     initialProps: unknown;
+    /** Moves the time of the whole screen, in seconds from where it starts. */
+    goTo: (seconds: number) => void;
   }
 }
 
@@ -28,29 +32,39 @@ const effects = import.meta.glob<EffectExample<object>>(
   { import: "default" },
 );
 const query = new URLSearchParams(location.search);
-const item = query.get("item")!;
-const worst = query.get("worst");
-const { states, View } = await examples[`../../examples/${item}.tsx`]!();
-const props = worst
-  ? WORST[item]![worst]
-  : states.find((state) => state.id === query.get("state"))!.props;
+const framework = query.get("framework") ?? "react";
+const element = document.getElementById("root")!;
 document.documentElement.classList.toggle("dark", query.has("dark"));
 
-const element = document.getElementById("root")!;
-window.initialProps = props;
-if (query.get("framework") === "effect") {
-  const { mount } = await effects[`../../examples/effect/${item}.ts`]!();
-  const view = mount(element, props as object);
-  window.redraw = (next) => view.redraw(next as object);
+if (query.has("screen")) {
+  const { mountScreen } = await import("./screen");
+  await mountScreen(element, framework);
 } else {
-  const root = createRoot(element);
-  window.redraw = (next) =>
-    flushSync(() =>
-      root.render(
-        <StrictMode>
-          <View {...(next as object)} />
-        </StrictMode>,
-      ),
-    );
-  window.redraw(props);
+  const item = query.get("item")!;
+  const worst = query.get("worst");
+  const { states, View } = await examples[`../../examples/${item}.tsx`]!();
+  const props = worst
+    ? WORST[item]![worst]
+    : states.find((state) => state.id === query.get("state"))!.props;
+  window.initialProps = props;
+  if (framework === "served") {
+    const { serve } = await import("./served");
+    const example = await effects[`../../examples/effect/${item}.ts`]!();
+    await serve(example, element, props as object);
+  } else if (framework === "effect") {
+    const { mount } = await effects[`../../examples/effect/${item}.ts`]!();
+    const view = mount(element, props as object);
+    window.redraw = (next) => view.redraw(next as object);
+  } else {
+    const root = createRoot(element);
+    window.redraw = (next) =>
+      flushSync(() =>
+        root.render(
+          <StrictMode>
+            <View {...(next as object)} />
+          </StrictMode>,
+        ),
+      );
+    window.redraw(props);
+  }
 }

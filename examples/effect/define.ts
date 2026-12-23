@@ -8,10 +8,22 @@ import type { ExampleCode, Mounted } from "../define";
  * `View` takes the same props.
  */
 export type EffectExample<Props> = {
+  /** The component itself, for a test that draws it somewhere else. */
+  View: ExampleView<string, Props, any, any>;
   /** Puts it in an element, until `unmount`. */
   mount: (element: Element, props: Props) => Mounted<Props>;
   code: ExampleCode;
 };
+
+type ExampleView<Name extends string, Props, Model, Msg> = Component.Component<
+  Name,
+  Props,
+  Model,
+  Msg,
+  never,
+  never,
+  Html.Elements
+>;
 
 let mounts = 0;
 
@@ -19,17 +31,10 @@ export const defineEffectExample = <Name extends string, Props, Model, Msg>({
   View,
   code,
 }: {
-  View: Component.Component<
-    Name,
-    Props,
-    Model,
-    Msg,
-    never,
-    never,
-    Html.Elements
-  >;
+  View: ExampleView<Name, Props, Model, Msg>;
   code: ExampleCode;
 }): EffectExample<Props> => ({
+  View,
   code,
   mount(element, props) {
     const scope = Scope.makeUnsafe();

@@ -2,10 +2,11 @@
  * Runs every state of every item, and the worst data, in a real browser, in
  * React and in Effect:
  *
- *   bun scripts/check-items.ts [--no-build] [--shots=<dir>]
+ *   bun scripts/check-items.ts [--no-build] [--shots=<dir>] [--only=scenarios]
  *
  * Each state has to say what its example says it does, pass axe, log nothing,
- * and fit a window 320 px wide. Both versions have to be the same picture.
+ * and fit a window 320 px wide. Then it does what people do, from
+ * scripts/scenarios.ts. Both versions have to be the same picture.
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync } from "node:fs";
@@ -18,6 +19,7 @@ import { CATALOG, FRAMEWORKS } from "./catalog";
 import { exampleOf, hasExample } from "./docs/samples";
 import { differingPixels } from "./pictures";
 import { ROOT } from "./registry";
+import { SCENARIOS } from "./scenarios";
 import { serveStatic } from "./static-server";
 
 const flags = process.argv.slice(2);
@@ -29,7 +31,12 @@ if (!flags.includes("--no-build") || !existsSync(dist)) {
   const built = spawnSync(
     "bunx",
     ["vite", "build", "-c", "test/browser/vite.config.ts"],
-    { cwd: ROOT, stdio: "inherit" },
+    {
+      cwd: ROOT,
+      stdio: "inherit",
+      // React and Effect say more about a mistake then.
+      env: { ...process.env, NODE_ENV: "development" },
+    },
   );
   if (built.status !== 0) process.exit(1);
 }
@@ -95,12 +102,14 @@ const examples = await Promise.all(
       [
         item.name,
         (await exampleOf(item.name)).states,
-        FRAMEWORKS.filter((framework) => item[framework]),
+        // The Effect version once more, taken over from a server's HTML.
+        item.effect ? [...FRAMEWORKS, "served"] : ["react"],
       ] as const,
   ),
 );
 let checked = 0;
-for (const scheme of ["light", "dark"] as const) {
+const only = flags.find((flag) => flag.startsWith("--only="))?.slice(7);
+for (const scheme of only ? [] : (["light", "dark"] as const)) {
   const page = await browser.newPage({
     viewport: { width: 1200, height: 900 },
     // Otherwise axe measures the contrast of rows that are still fading in.
@@ -194,9 +203,71 @@ for (const scheme of ["light", "dark"] as const) {
   await page.close();
 }
 
+for (const scenario of SCENARIOS) {
+  const { name, at, phone = false, clock = false, run } = scenario;
+  let twin: { picture: Buffer; text: string } | undefined;
+  for (const framework of FRAMEWORKS) {
+    const where = `"${name}" (${framework})`;
+    const page = await browser.newPage({
+      reducedMotion: "reduce",
+      ...(phone
+        ? {
+            viewport: { width: 390, height: 844 },
+            hasTouch: true,
+            isMobile: true,
+          }
+        : { viewport: { width: 1280, height: 1500 } }),
+    });
+    page.setDefaultTimeout(5000);
+    page.on("console", (message) => {
+      if (message.type() === "error" || message.type() === "warning") {
+        problems.push(`${where} logged: ${message.text().slice(0, 300)}`);
+      }
+    });
+    page.on("pageerror", (error) =>
+      problems.push(`${where} threw: ${error.message}`),
+    );
+    if (clock) await page.clock.install({ time: 1_766_447_990_000 });
+    await page.goto(address({ ...at, framework, dark: "" }));
+    await page.waitForSelector("#root > *");
+    if (clock) await page.clock.runFor(1000);
+    try {
+      await run({
+        page,
+        expect: (ok, message) => {
+          if (!ok) problems.push(`${where}: ${message}`);
+        },
+      });
+      for (const issue of await runAxe(page)) {
+        problems.push(`${where} axe: ${issue}`);
+      }
+      const now = {
+        picture: await page.screenshot({ caret: "hide" }),
+        text: await page.locator("#root").innerText(),
+      };
+      if (shots) {
+        const file = `scenario-${name.replaceAll(/\W+/g, "-")}-${framework}.png`;
+        await Bun.write(join(shots, file), now.picture);
+      }
+      if (twin) {
+        if (twin.text !== now.text)
+          problems.push(`${where} ends in other words`);
+        const pixels = await differingPixels(page, twin.picture, now.picture);
+        if (pixels > 0) problems.push(`${where} differs by ${pixels} pixels`);
+      }
+      twin = now;
+    } catch (error) {
+      problems.push(`${where}: ${(error as Error).message.split("\n")[0]}`);
+    }
+    await page.close();
+  }
+}
+
 await browser.close();
 await server.stop(true);
-console.log(`${checked} states checked in a browser`);
+console.log(
+  `${checked} states and ${SCENARIOS.length} scenarios checked in a browser, in React and Effect`,
+);
 if (problems.length > 0) {
   console.error(`${problems.length} problems\n${problems.join("\n")}`);
   process.exit(1);

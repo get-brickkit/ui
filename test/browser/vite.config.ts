@@ -8,7 +8,22 @@ const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 export default defineConfig({
   root: at("."),
   logLevel: "warn",
-  plugins: [tailwindcss(), react()],
+  plugins: [
+    {
+      // The screens of the guide import the items from where the CLI puts them.
+      name: "installed-items",
+      enforce: "pre",
+      resolveId(source, importer) {
+        const [, file] = /\/components\/brick\/(.+)$/.exec(source) ?? [];
+        if (!file) return null;
+        const framework = importer?.includes("/effect/") ? "effect" : "react";
+        const folder = file.startsWith("core/") ? "" : `${framework}/`;
+        return this.resolve(at(`../../registry/${folder}${file}`), importer);
+      },
+    },
+    tailwindcss(),
+    react(),
+  ],
   resolve: {
     alias: { "~registry": at("../../registry"), "@": at("../../src") },
   },

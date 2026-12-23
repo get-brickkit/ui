@@ -22,20 +22,20 @@ const View = Html.component({
     loading: Schema.optional(Schema.Boolean),
     error: Schema.optional(Schema.String),
   }),
-  model: Schema.Struct({ filters: RequestFilters }),
+  model: Schema.Struct({ filters: RequestFilters, changed: Schema.Boolean }),
   message: Message,
 }).make({
-  init: ($) => ({ filters: $.props.first ?? NO_FILTERS }),
-  update: { ChangedFilters: ($, { filters }) => $.evolve({ filters }) },
-  view: (h, { filters }) => {
-    const { groups, first, ...props } = h.props;
+  init: ($) => ({ filters: $.props.first ?? NO_FILTERS, changed: false }),
+  update: { ChangedFilters: (_, { filters }) => ({ filters, changed: true }) },
+  view: (h, { filters, changed }) => {
+    const { groups, first: _, ...props } = h.props;
     return h.div.class("max-w-90").children(
       FilterPanel(h, {
         props: {
           ...props,
           // The preview counts again, as a real screen does.
           groups:
-            groups.length === 3 && filters !== first
+            groups.length === 3 && changed
               ? filterGroups(REQUESTS, filters)
               : groups,
           filters,
