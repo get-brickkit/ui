@@ -1,9 +1,9 @@
-import { useLayoutEffect, useRef, useState, type ComponentType } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { Mounted } from "../../../examples/define";
 import type { EffectExample } from "../../../examples/effect/define";
 import { framework as choice } from "@/lib/choice";
 import type { Framework } from "@/lib/docs-types";
-import { exampleOf, loadedEffect, loadEffect } from "@/lib/examples";
+import { useExample, loadedEffect, loadEffect } from "@/lib/examples";
 import { Notice } from "~registry/react/notice";
 
 /**
@@ -15,14 +15,12 @@ export function ItemView({
   item,
   props,
   framework,
-  view: View = exampleOf(item).View,
 }: {
   item: string;
   props: object;
   framework: Framework;
-  /** The React version, when it is not among the examples of the docs. */
-  view?: ComponentType<object>;
 }) {
+  const { View } = useExample(item);
   const box = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<"waits" | "here" | "failed">("waits");
   useLayoutEffect(() => {

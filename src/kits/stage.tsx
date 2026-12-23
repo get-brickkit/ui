@@ -1,22 +1,19 @@
 import { Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { DitherSwitch } from "@/components/docs/dither-switch";
 import { ItemView } from "@/components/docs/item-view";
 import type { DocPage, Framework } from "@/lib/docs-types";
-import type { Screen } from "./screens";
 
 const LIVE = {};
 
 /** The screen of a kit, and above it the names of what is on it. */
 export function Stage({
   kit,
-  view,
   parts,
   dithered,
   versions,
 }: {
   kit: string;
-  view: Screen;
   parts: NonNullable<DocPage["parts"]>;
   dithered: boolean;
   versions: Array<{ slot: string; framework: Framework }>;
@@ -51,15 +48,12 @@ export function Stage({
         </ul>
         {dithered ? <DitherSwitch /> : null}
       </nav>
-      <div ref={screen}>
+      <div ref={screen} data-example={kit}>
         {versions.map(({ slot, framework }) => (
           <div key={slot} data-version={framework}>
-            <ItemView
-              item={kit}
-              view={view}
-              props={LIVE}
-              framework={framework}
-            />
+            <Suspense>
+              <ItemView item={kit} props={LIVE} framework={framework} />
+            </Suspense>
           </div>
         ))}
       </div>

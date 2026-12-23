@@ -5,6 +5,7 @@ import { OnThisPage, PageFoot, PageHead } from "@/components/docs/shell";
 import { framework } from "@/lib/choice";
 import { loadPage } from "@/lib/docs";
 import type { DocPage, Framework } from "@/lib/docs-types";
+import { loadExamplesOf } from "@/lib/examples";
 import { seo } from "@/lib/seo";
 import { useVersions } from "@/lib/versions";
 
@@ -12,6 +13,7 @@ export const Route = createFileRoute("/docs/$")({
   loader: async ({ params }) => {
     const pages = await loadPage(`/docs/${params._splat ?? ""}`);
     if (!pages) throw notFound();
+    await loadExamplesOf(pages.react);
     return pages;
   },
   head: ({ loaderData: pages }) =>

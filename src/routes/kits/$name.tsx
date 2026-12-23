@@ -2,25 +2,16 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { Blocks } from "@/components/docs/blocks";
 import { FrameworkTabs } from "@/components/docs/framework-tabs";
 import { loadPage } from "@/lib/docs";
+import { loadExamplesOf } from "@/lib/examples";
 import { seo } from "@/lib/seo";
 import { useVersions } from "@/lib/versions";
 import { Stage } from "@/kits/stage";
-import type { Screen } from "@/kits/screens";
-import api from "../../../examples/api-kit";
-import logs from "../../../examples/logs-kit";
-import requests from "../../../examples/requests-kit";
-
-/** At hand for the first render, which has to match the prerendered page. */
-const SCREENS: Record<string, Screen> = {
-  "requests-kit": requests.View,
-  "logs-kit": logs.View,
-  "api-kit": api.View,
-};
 
 export const Route = createFileRoute("/kits/$name")({
   loader: async ({ params }) => {
     const pages = await loadPage(`/kits/${params.name}`);
     if (!pages) throw notFound();
+    await loadExamplesOf(pages.react);
     return pages;
   },
   head: ({ loaderData: pages }) =>
@@ -48,7 +39,6 @@ function Kit({ pages }: { pages: ReturnType<typeof Route.useLoaderData> }) {
       </header>
       <Stage
         kit={item!}
-        view={SCREENS[item!]!}
         parts={parts!}
         dithered={dithered}
         versions={versions.map(({ slot, page }) => ({
