@@ -87,6 +87,39 @@ describe("ApprovalCard", () => {
     ]);
   });
 
+  it("never sends the reason of one call with the next", async () => {
+    const onDecide = vi.fn(async () => {});
+    const call = callAfter();
+    const next = { ...call, callId: "b" };
+    const reason = () =>
+      screen.getByLabelText<HTMLInputElement>("Reason (optional)");
+    const view = render(<ApprovalCard call={call} onDecide={onDecide} />);
+    fireEvent.input(reason(), { target: { value: "Not on a Friday" } });
+    view.rerender(<ApprovalCard call={next} onDecide={onDecide} />);
+    expect(reason().value).toBe("");
+    fireEvent.click(button("Approve"));
+    await settle();
+    expect(onDecide.mock.calls).toEqual([["approved", ""]]);
+    view.rerender(<ApprovalCard call={call} onDecide={onDecide} />);
+    expect(reason().value).toBe("Not on a Friday");
+  });
+
+  it("does not say that somebody watched a call it never showed", () => {
+    const view = render(
+      <ApprovalCard call={callAfter()} onDecide={() => {}} />,
+    );
+    const decided = callAfter({
+      type: "approval.resolved",
+      callId: "a",
+      decision: "denied",
+      decidedBy: "Dana",
+    });
+    view.rerender(
+      <ApprovalCard call={{ ...decided, callId: "b" }} onDecide={() => {}} />,
+    );
+    expect(screen.getByText(/Denied by Dana\./)).toBeTruthy();
+  });
+
   it("says who was faster", () => {
     const props = { onDecide: () => {} };
     const view = render(<ApprovalCard call={callAfter()} {...props} />);

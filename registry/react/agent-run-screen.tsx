@@ -16,23 +16,22 @@ import { screenClass } from "../core/screen-styles";
 import { cx, textBlockClass } from "../core/styles";
 import { itemOfRow, messageRow, toolRow } from "../core/timeline";
 import { announcement, runStatusView, runSummary } from "../core/tool-view";
-import { ApprovalCard, ApprovalRecord } from "./approval-card";
+import { ApprovalCard, ApprovalRecord, useSubmissions } from "./approval-card";
 import { Button } from "./button";
 import { Loading, Notice } from "./notice";
-import { RunTimeline } from "./run-timeline";
+import { RunTimeline, useRunKey } from "./run-timeline";
 import { Status } from "./status";
 import { ToolCallDetail } from "./tool-call";
 import { useNow } from "./use-now";
 
 const CLOSED: Connection = { status: "closed" };
-const NONE: Readonly<Record<string, Submission>> = {};
 
 export type AgentRunScreenProps = {
   /** Null while it loads. */
   run: RunState | null;
   /** The state of the event stream, from `useAgentRun`. */
   connection?: Connection | undefined;
-  /** This browser's decisions by call id, from `useAgentRun`. */
+  /** This browser's decisions by call id, from `useAgentRun`. Without them, return a promise from `onDecide`, and the screen tracks it. */
   submissions?: Readonly<Record<string, Submission>> | undefined;
   /** Runs when somebody approves or denies a call. */
   onDecide?:
@@ -53,10 +52,14 @@ export type AgentRunScreenProps = {
 };
 
 /** A run, its timeline, the selected step, and the approvals it waits for. */
-export function AgentRunScreen({
+export function AgentRunScreen(props: AgentRunScreenProps) {
+  return <Screen key={useRunKey(props.run)} {...props} />;
+}
+
+function Screen({
   run,
   connection = CLOSED,
-  submissions = NONE,
+  submissions: given,
   onDecide,
   onReconnect,
   value,
@@ -69,6 +72,12 @@ export function AgentRunScreen({
   const clock = useNow(run !== null && !over, fixedNow);
   // Nothing is known about the time after a drop, so the run's clocks stop.
   const now = connection.status === "reconnecting" ? connection.since : clock;
+
+  const own = useSubmissions(async ({ callId, decision, reason }) =>
+    onDecide?.(callId, decision, reason),
+  );
+  const submissions = given ?? own.submissions;
+  const decide = given ? onDecide : onDecide && own.submit;
 
   const [ownValue, setOwnValue] = useState<string | null>(null);
   const [watched, setWatched] = useState<ReadonlySet<string>>(new Set());
@@ -238,7 +247,7 @@ export function AgentRunScreen({
                   now={fixedNow}
                   submission={submissions[call.callId] ?? IDLE}
                   onDecide={(decision, reason) =>
-                    onDecide?.(call.callId, decision, reason)
+                    decide?.(call.callId, decision, reason)
                   }
                 />
               ))}

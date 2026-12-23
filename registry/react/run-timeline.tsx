@@ -31,7 +31,7 @@ import {
   indexRows,
   segmentKinds,
   segmentStyle,
-  type Timeline,
+  type Timeline as Layout,
   type TimelineRow,
 } from "../core/timeline";
 import { Button } from "./button";
@@ -56,8 +56,22 @@ export type RunTimelineProps = {
   now?: number | undefined;
 };
 
+/**
+ * A key for what belongs to one run, so another run starts afresh. It stays
+ * while the run is null, so the same run can load again.
+ */
+export function useRunKey(run: RunState | null): string | undefined {
+  const [last, setLast] = useState(run?.runId);
+  if (run && run.runId !== last) setLast(run.runId);
+  return run?.runId ?? last;
+}
+
 /** A run as rows on one time axis, with tool calls and their retries nested. */
-export function RunTimeline({
+export function RunTimeline(props: RunTimelineProps) {
+  return <Timeline key={useRunKey(props.run)} {...props} />;
+}
+
+function Timeline({
   run,
   value,
   onValueChange,
@@ -174,7 +188,7 @@ const Row = memo(function Row({
   clipSelected,
 }: {
   row: TimelineRow;
-  range: Timeline["range"];
+  range: Layout["range"];
   clipSelected: boolean;
 }) {
   const label = revealHidden(row.label);

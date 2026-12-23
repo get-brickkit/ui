@@ -1,13 +1,7 @@
 "use client";
 
 import { Check, LoaderCircle, TriangleAlert, X } from "lucide-react";
-import {
-  useId,
-  useMemo,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from "react";
+import { useId, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
   approvalOf,
   ApprovalSubmitter,
@@ -15,6 +9,7 @@ import {
   IDLE,
   RISK_LABEL,
   waitedFor,
+  type SendDecision,
   type Submission,
 } from "../core/approval";
 import { approvalClass } from "../core/approval-styles";
@@ -58,23 +53,32 @@ export function ApprovalCard({
   now: fixedNow,
 }: ApprovalCardProps) {
   const headingId = useId();
-  const [reason, setReason] = useState("");
-  const own = useOwnSubmission(call.callId, onDecide);
-  const submission = given ?? own.submission;
+  const { callId } = call;
+  // By call, so what was typed for one never goes out with another.
+  const [reasons, setReasons] = useState<ReadonlyMap<string, string>>(
+    new Map(),
+  );
+  const reason = reasons.get(callId) ?? "";
+  const own = useSubmissions(async (args) =>
+    onDecide(args.decision, args.reason),
+  );
+  const submission = given ?? own.submissions[callId] ?? IDLE;
   const decide = (decision: Decision) =>
-    given ? onDecide(decision, reason.trim()) : own.decide(decision, reason);
+    given
+      ? onDecide(decision, reason.trim())
+      : own.submit(callId, decision, reason);
 
   const approval = approvalOf(call.status);
   const pending = approval?.outcome === "pending";
-  const [seen, setSeen] = useState(pending);
-  if (pending && !seen) setSeen(true);
+  const [seen, setSeen] = useState(pending ? callId : null);
+  if (pending && seen !== callId) setSeen(callId);
 
   const now = useNow(pending, fixedNow);
   const view = approvalView({
     call,
     submission,
     now,
-    watched: watched ?? seen,
+    watched: watched ?? seen === callId,
   });
   if (!approval || !view) return null;
 
@@ -130,7 +134,9 @@ export function ApprovalCard({
             placeholder="Reason (optional)"
             value={reason}
             readOnly={busy}
-            onValueChange={setReason}
+            onValueChange={(typed) =>
+              setReasons(new Map(reasons).set(callId, typed))
+            }
           />
           <Button
             size="md"
@@ -228,24 +234,18 @@ function DecidedAt({ call }: { call: ToolCall }) {
   );
 }
 
-/** Tracks the decision here when the parent does not. */
-function useOwnSubmission(
-  callId: string,
-  onDecide: ApprovalCardProps["onDecide"],
-) {
-  const submitter = useMemo(
-    () => new ApprovalSubmitter(() => Promise.resolve()),
-    [],
-  );
+/** Tracks decisions by call, where the parent does not. It sends one for each. */
+export function useSubmissions(send: SendDecision) {
+  const [submitter] = useState(() => new ApprovalSubmitter(send));
   const submissions = useSyncExternalStore(
     submitter.subscribe,
     submitter.getSnapshot,
     submitter.getSnapshot,
   );
   return {
-    submission: submissions[callId] ?? IDLE,
-    decide: (decision: Decision, reason: string) => {
-      submitter.setSend(async (args) => onDecide(args.decision, args.reason));
+    submissions,
+    submit: (callId: string, decision: Decision, reason: string) => {
+      submitter.setSend(send);
       submitter.submit(callId, decision, reason);
     },
   };
