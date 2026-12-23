@@ -59,7 +59,7 @@ const awkwardApproval = run([
       [UNBROKEN]: UNBROKEN,
       command: `rm -rf /tmp/${"build/".repeat(60)}\ncurl https://example.test`,
       "": "",
-      __proto__: "kept",
+      ["__proto__"]: "kept",
       nested: { list: [1, 2, { deep: [null, true, "x"] }] },
       hidden: "safe\u202E\u200Bgnp.exe",
       count: 0,
@@ -165,7 +165,7 @@ const manyTools: McpServer[] = [
         required: [UNBROKEN],
         properties: {
           [UNBROKEN]: { type: "string", description: UNBROKEN },
-          __proto__: { type: "string" },
+          ["__proto__"]: { type: "string" },
           pick: { enum: [UNBROKEN, ARABIC, "", 0, null] },
           many: Object.fromEntries([["type", "integer"]]),
         },
