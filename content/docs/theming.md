@@ -32,7 +32,16 @@ A colour is never the only sign of a state. Each state has its own icon and its 
 
 ## Textures
 
-Some items use a texture with a meaning: what works is a texture, and what failed is solid. It is drawn in the colours above, by [dithercn](https://dithercn.dev). Its variables are in your stylesheet too. The items use these.
+Some items use a texture with a meaning: what works is a texture, and what failed is solid. It is drawn in the colours above.
+
+::only react
+[dithercn](https://dithercn.dev) draws it, and its variables are in your stylesheet too. The items use these.
+::end
+::only effect
+The CLI writes the variables for it to your stylesheet. They have the names that [dithercn](https://dithercn.dev) uses.
+
+::code effect/textures.css index.css
+::end
 
 | Variable                                       | Used for                                     |
 | ---------------------------------------------- | -------------------------------------------- |

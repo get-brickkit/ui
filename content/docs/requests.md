@@ -3,11 +3,21 @@ title: Build a requests screen
 description: Connect the six request components, so that a filter, a window of time or a chosen request changes all of them.
 ---
 
+::only react
 The request components do not know each other. You hold the filters, the order and the chosen request, and each component gets its part as props. That is the whole connection.
+::end
+::only effect
+The request components do not know each other. Your component holds the filters, the order and the chosen request in its Model. Each child gets its part as props, and asks for a change with an event. That is the whole connection.
+::end
 
 ## Install the parts
 
+::only react
 ::shadcn add @brick/traffic-chart @brick/request-log @brick/filter-panel @brick/trace-waterfall @brick/request-details @brick/metric-card
+::end
+::only effect
+::shadcn add @brick-effect/traffic-chart @brick-effect/request-log @brick-effect/filter-panel @brick-effect/trace-waterfall @brick-effect/request-details @brick-effect/metric-card
+::end
 
 ## Bring your requests
 
@@ -27,13 +37,25 @@ const request: ApiRequest = {
 };
 ```
 
+::only effect
+To read requests that your server sends as JSON, decode them with the `ApiRequest` Schema of `request-schema.ts`. The Schemas for spans, log lines, buckets and filters are in the same file.
+
+::end
+
 Use the route and not the address, so `/api/orders/:id` and not `/api/orders/58232`. Otherwise every order looks like a route of its own.
 
 ## Connect them
 
 This is a complete screen. It filters and counts in the browser, which is fine for some ten thousand requests.
 
+::only react
 ::code react/requests-screen.tsx
+::end
+::only effect
+::code effect/requests-screen.ts
+
+It is a component like any other, with `requests` and `now` as props. Load and stream them in the component around it, with a query or a Subscription.
+::end
 
 Keep the requests of the range that the chart holds on to, also when they are older than what you would show live. `filters.window.within` is that range.
 

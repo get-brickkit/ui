@@ -28,7 +28,7 @@ function Content({ block, page }: { block: Block; page: DocPage }) {
     case "install":
       return <Install item={block.item} page={page} />;
     case "gallery":
-      return <Gallery items={block.items} />;
+      return <Gallery items={block.items} framework={page.framework} />;
     case "states":
       return (
         <table className="doc-table">
@@ -58,9 +58,11 @@ function Content({ block, page }: { block: Block; page: DocPage }) {
         <table className="doc-table">
           <thead>
             <tr>
-              <th scope="col">Prop</th>
-              <th scope="col">Type</th>
-              <th scope="col">Description</th>
+              {block.head.map((name) => (
+                <th key={name} scope="col">
+                  {name}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>

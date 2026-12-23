@@ -25,7 +25,12 @@ export type Block =
       type: "states";
       rows: Array<{ title: string; meaning: string; cause: string }>;
     }
-  | { type: "props"; rows: PropRow[] }
+  | {
+      type: "props";
+      /** What the columns are called: props, or the events of an Effect component. */
+      head: [name: string, type: string, description: string];
+      rows: PropRow[];
+    }
   | { type: "gallery"; items: GalleryItem[] };
 
 export type GalleryItem = {
@@ -35,8 +40,16 @@ export type GalleryItem = {
   description: string;
 };
 
+/** Which version of the components a page is about. */
+export type Framework = "react" | "effect";
+
 export type DocPage = {
+  framework: Framework;
+  /** The catalog of that framework, as the shadcn CLI knows it: `@brick`. */
+  namespace: string;
   path: string;
+  /** The address of the page as Markdown. */
+  markdown: string;
   title: string;
   description: string;
   headings: Heading[];
@@ -45,8 +58,14 @@ export type DocPage = {
   next: DocLink | null;
   /** The code under a preview, by state. */
   samples: Record<string, CodeSample>;
-  /** npm packages, items of other registries and files for a manual install. */
-  manual: { npm: string[]; registries: string[]; files: string[] };
+  /** For the page of an item, what a manual install takes. */
+  manual: {
+    npm: string[];
+    /** Addresses of items in other registries. */
+    registries: string[];
+    colours: CodeSample;
+    files: string[];
+  } | null;
 };
 
 export type DocLink = { path: string; title: string };

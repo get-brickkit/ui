@@ -4,6 +4,10 @@ The value is a number, and `unit` says how it reads. A rate is from 0 to 1, so 1
 
 The card has the same size while it loads.
 
+::only effect
+Give each card a `key` when a view has more than one, such as its label.
+::end
+
 ### Keyboard
 
 There is nothing to press, apart from "Try again" when it failed to load.

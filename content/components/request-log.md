@@ -1,8 +1,17 @@
+::only react
 Pass the requests that match, in any order, and hold the order and the chosen request yourself.
+::end
+::only effect
+Pass the requests that match, in any order. Your Model holds the order and the chosen request. The list sends `RequestedSort` and `RequestedSelection`, and changes when you pass the new value back.
+::end
 
 The list is live, so it holds still while somebody reads it: while the pointer is on the rows, while the keyboard is in the list, and while it is scrolled down. New requests are counted in the heading, and a press on that number shows them. A request that finishes does so in its place.
 
 Pass your filters as `resetKey`. When they change, the list shows the new result at once, even when it holds still.
+
+::only effect
+Set `canClearFilters` while there are filters, and `canRetry` to offer another try after an error. Each adds a button that sends an event.
+::end
 
 Only the rows in view are in the page, so ten thousand of them scroll like ten. The rows have one height, which is `ROW_HEIGHT` in `core/request-log-styles.ts`. For the height of the list, set a class such as `h-96`.
 

@@ -17,7 +17,8 @@ type Node = { type: string; start: number; end: number } & Record<string, any>;
 function read(file: string) {
   const source = readFileSync(join(ROOT, "registry", file), "utf8");
   const { program, comments } = parseSync(file, source);
-  const exported = (program.body as unknown as Node[])
+  const body = program.body as unknown as Node[];
+  const exported = body
     .filter((node) => node.type === "ExportNamedDeclaration")
     .map((node) => node.declaration as Node | null)
     .filter((node) => node !== null);
@@ -36,7 +37,7 @@ function read(file: string) {
       .join(" ")
       .trim();
   };
-  return { source, exported, commentBefore };
+  return { source, body, exported, commentBefore };
 }
 
 /** A default as code. A constant's name says nothing to a reader. */
@@ -130,13 +131,13 @@ function typeOf(node: Node, source: string): string {
 /**
  * The same for an Effect component: the fields of `export const <name> =
  * Schema.Struct({ ... })`, or the events of `UiSchema.TaggedEnum({ ... })`. The
- * defaults come from where its view takes `h.props` apart.
+ * defaults come from where the views of the file take `h.props` apart.
  */
 export function readSchema(
   file: string,
   name: string,
 ): { doc: string | null; props: Prop[] } {
-  const { source, exported, commentBefore } = read(file);
+  const { source, body, exported, commentBefore } = read(file);
   const constants = exported.flatMap((node) =>
     node.type === "VariableDeclaration"
       ? (node.declarations as Node[]).map((each) => ({ node, each }))
@@ -167,7 +168,7 @@ export function readSchema(
     }
     Object.values(node).forEach(visit);
   };
-  if (component) visit(component.each);
+  visit(body);
 
   const props = (schema.init.arguments[0].properties as Node[]).map((field) => {
     const key = field.key.name as string;

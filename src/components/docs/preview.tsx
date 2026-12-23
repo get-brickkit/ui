@@ -2,10 +2,11 @@ import { useState } from "react";
 import { exampleOf } from "@/lib/examples";
 import type { DocPage } from "@/lib/docs-types";
 import { CodeBlock } from "./code";
+import { ItemView } from "./item-view";
 
 /** An item in any of its states, with the code for the one that shows. */
 export function Preview({ item, page }: { item: string; page: DocPage }) {
-  const { states, View } = exampleOf(item);
+  const { states } = exampleOf(item);
   const [id, setId] = useState(states[0]!.id);
   const state = states.find((each) => each.id === id)!;
   return (
@@ -25,9 +26,18 @@ export function Preview({ item, page }: { item: string; page: DocPage }) {
         ))}
       </div>
       <div className="stage">
-        <View key={id} {...state.props} />
+        <ItemView
+          key={id}
+          item={item}
+          props={state.props}
+          framework={page.framework}
+        />
       </div>
-      <CodeBlock key={id} sample={page.samples[id]!} fold="peek" />
+      <CodeBlock
+        key={`${page.framework} ${id}`}
+        sample={page.samples[id]!}
+        fold="peek"
+      />
     </div>
   );
 }

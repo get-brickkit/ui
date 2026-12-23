@@ -4,8 +4,8 @@
  *   bun run build && bun scripts/check-site.ts [--shots=<dir>]
  *
  * Every page: status, title, description, canonical, axe, console, width.
- * Home: the six request components on one stream, the boxes, the theme and the questions. Docs: search, menu, copy,
- * redirects.
+ * Home: the six request components on one stream, the boxes, the theme and the
+ * questions. Docs: search, menu, copy, redirects, and all of it for Effect.
  */
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -35,6 +35,9 @@ const paths = [
     /<loc>([^<]+)<\/loc>/g,
   ),
 ].map((match) => match[1]!.replace(REGISTRY_ORIGIN, ""));
+
+const docs = paths.filter((each) => each !== "/");
+const isComponent = (path: string) => /components\/./.test(path);
 
 /** A page that reports what goes wrong in it. */
 async function open(
@@ -157,14 +160,19 @@ await step("every page works without JavaScript", async () => {
 });
 
 await step("Markdown, llms.txt, 404 and the /docs redirect", async () => {
-  for (const path of paths.filter((each) => each !== "/")) {
-    const response = await fetch(`${base}${path}.md`);
-    const text = await response.text();
-    expect(response.ok && text.startsWith("# "), `${path}.md is missing`);
-  }
   const llms = await (await fetch(`${base}/llms.txt`)).text();
-  for (const path of paths.filter((each) => each !== "/")) {
-    expect(llms.includes(`${path}.md`), `llms.txt does not list ${path}`);
+  for (const path of docs) {
+    for (const file of [`${path}.md`, `${path}.effect.md`]) {
+      const response = await fetch(base + file);
+      const text = await response.text();
+      expect(response.ok && text.startsWith("# "), `${file} is missing`);
+      expect(!text.includes("\n::"), `${file} has a directive in it`);
+      expect(
+        !text.includes(file.endsWith(".effect.md") ? "@brick/" : "effect/ui"),
+        `${file} is about the other version`,
+      );
+      expect(llms.includes(`${file})`), `llms.txt does not list ${file}`);
+    }
   }
   const page = await browser.newPage();
   const missing = await page.goto(`${base}/docs/nothing-here`);
@@ -284,7 +292,7 @@ await step("manual: the file first, and the others open", async () => {
 
 await step("every state of every preview can be chosen", async () => {
   const page = await open();
-  for (const path of paths.filter((each) => /components\/./.test(each))) {
+  for (const path of paths.filter(isComponent)) {
     await page.goto(base + path);
     const states = page.getByRole("group", { name: "State" });
     for (const state of await states.getByRole("button").all()) {
@@ -295,6 +303,146 @@ await step("every state of every preview can be chosen", async () => {
       );
     }
   }
+  await page.close();
+});
+
+// The docs for Effect
+
+/** True once every item in the page is drawn by Effect. */
+const drawnByEffect = (page: Awaited<ReturnType<typeof open>>) =>
+  page.waitForFunction(() => {
+    const items = [...document.querySelectorAll("[data-framework]")];
+    return (
+      items.length > 0 &&
+      items.every((each) => each.getAttribute("data-framework") === "effect")
+    );
+  });
+
+await step("effect: the switch changes the page, and stays", async () => {
+  const page = await open();
+  const pick = (name: string) => page.getByRole("radio", { name }).click();
+  const command = page.getByText(/shadcn@latest add @brick\S*\/request-log$/);
+  await page.goto(`${base}/docs/components/request-log`);
+  expect(/@brick\//.test(await command.innerText()), "it starts with Effect");
+  await page.getByText("onClearFilters", { exact: true }).waitFor();
+  await pick("Effect");
+  await drawnByEffect(page);
+  expect(page.url().endsWith("?framework=effect"), `it is at ${page.url()}`);
+  expect(/@brick-effect\//.test(await command.innerText()), "not its command");
+  await page.getByText("canClearFilters", { exact: true }).first().waitFor();
+  await page.getByText("example.ts", { exact: true }).waitFor();
+  await page.getByText("Manual", { exact: true }).click();
+  await page.getByText(/effect@4\.\d+\.\d+/).waitFor();
+  const file = page.locator("figure", {
+    hasText: "components/brick/request-log.ts",
+  });
+  await file.first().getByText("effect/ui/html").first().waitFor();
+  await page.getByRole("link", { name: "Theming" }).first().click();
+  await page.waitForURL("**/docs/theming?framework=effect");
+  await page.getByText("--dither-cell: 3px").waitFor();
+  await page.reload();
+  await page.getByText("--dither-cell: 3px").waitFor();
+  // An address that names a version wins over the choice of last time.
+  await page.goto(`${base}/docs/mcp?framework=react`);
+  await page.getByText("which items @brick has").waitFor();
+  expect(page.url() === `${base}/docs/mcp`, `it is at ${page.url()}`);
+  await page.close();
+});
+
+await step(
+  "effect: every page and state, in light and dark, wide and narrow",
+  async () => {
+    for (const scheme of ["light", "dark"] as const) {
+      for (const width of [1440, 320]) {
+        const page = await open(
+          { viewport: { width, height: 900 }, reducedMotion: "reduce" },
+          scheme,
+        );
+        for (const path of docs) {
+          const where = `${path} (effect, ${scheme}, ${width})`;
+          await page.goto(`${base}${path}?framework=effect`);
+          const link = page.getByRole("link", { name: "Markdown" });
+          await page.locator(`a[href="${path}.effect.md"]`).and(link).waitFor();
+          const states = page.getByRole("group", { name: "State" });
+          for (const state of await states.getByRole("button").all()) {
+            await state.click();
+            await drawnByEffect(page);
+          }
+          if (path === "/docs/components") await drawnByEffect(page);
+          const sideways = await page.evaluate(
+            () =>
+              document.documentElement.scrollWidth -
+              document.documentElement.clientWidth,
+          );
+          expect(sideways <= 0, `${where} is ${sideways}px too wide`);
+          for (const issue of await runAxe(page)) {
+            problems.push(`${where} axe: ${issue}`);
+          }
+          if (shots) {
+            const name = path.slice(1).replaceAll("/", "-");
+            await page.screenshot({
+              path: join(shots, `${name}-${width}-${scheme}-effect.png`),
+              fullPage: true,
+            });
+          }
+        }
+        await page.close();
+      }
+    }
+  },
+);
+
+await step("effect: search, and a heading in the address", async () => {
+  const page = await open();
+  await page.goto(`${base}/docs/installation?framework=effect`);
+  await page.getByText("exactOptionalPropertyTypes").waitFor();
+  await page.keyboard.press("ControlOrMeta+k");
+  await page
+    .getByPlaceholder("Search the docs")
+    .fill("exactOptionalPropertyTypes");
+  await page.getByRole("option", { name: /Set up a project/ }).waitFor();
+  const id = "add-it-to-an-existing-project";
+  await page.goto(`${base}/docs/theming`);
+  await page.goto(`${base}/docs/installation#${id}`);
+  await page.getByText("exactOptionalPropertyTypes").waitFor();
+  const top = await page
+    .locator(`#${id}`)
+    .evaluate((each) => each.getBoundingClientRect().top);
+  expect(top >= 56 && top < 120, `the heading is at ${top}px`);
+  await page.close();
+});
+
+await step("effect: who stays on React does not download it", async () => {
+  const page = await open();
+  const scripts: Promise<[url: string, text: string]>[] = [];
+  page.on("response", (response) => {
+    if (response.url().endsWith(".js")) {
+      scripts.push(response.text().then((text) => [response.url(), text]));
+    }
+  });
+  const loaded = async () =>
+    (await Promise.all(scripts))
+      .filter(([, text]) => text.includes("~effect/"))
+      .map(([url]) => url);
+  for (const path of ["/", ...docs]) {
+    await page.goto(base + path, { waitUntil: "networkidle" });
+  }
+  expect((await loaded()).length === 0, `they get ${await loaded()}`);
+  await page.getByRole("radio", { name: "Effect" }).click();
+  await drawnByEffect(page);
+  expect((await loaded()).length > 0, "this check does not see Effect");
+  await page.close();
+});
+
+await step("effect: a version that does not load says so", async () => {
+  const page = await open();
+  await page.goto(`${base}/docs/components/metric-card`);
+  await page.waitForTimeout(500);
+  await page.route("**/*.js", (route) =>
+    route.fulfill({ contentType: "text/javascript", body: "throw 1" }),
+  );
+  await page.getByRole("radio", { name: "Effect" }).click();
+  await page.getByText("could not be loaded for Effect").waitFor();
   await page.close();
 });
 

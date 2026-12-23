@@ -4,6 +4,10 @@ A bar is solid where the span works itself. It is a texture where it waits for s
 
 A span that comes twice counts once, with its last version. A span whose parent is not there stands on the first level with a mark, and moves to its place when the parent arrives. A running span ends at the current time and grows with it.
 
+::only effect
+The component holds which spans are open. `defaultSpanId` only says which one starts open.
+::end
+
 Set `kind` to what a span does: `http`, `action`, `db`, `fetch` or `job`. The colours are in `core/waterfall-styles.ts`.
 
 ### Keyboard

@@ -6,16 +6,20 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from "@ui-sdk/react/drawer";
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, Menu, PanelLeft, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
+import { framework } from "@/lib/choice";
 import { nav } from "@/lib/nav";
 import type { DocPage, Heading } from "@/lib/docs-types";
 import { Button } from "~registry/react/button";
+import { Segmented } from "~registry/react/choice";
 import { buttonClass } from "~registry/core/styles";
 
 export function DocsShell({ children }: { children: ReactNode }) {
   const [closed, setClosed] = useState(false);
+  const address = useLocation({ select: ({ href }) => href });
+  useEffect(() => framework.follow(), [address]);
   return (
     <div className="docs" data-sidebar={closed ? "closed" : "open"}>
       <aside className="sidebar" aria-label="Docs">
@@ -97,9 +101,20 @@ export function PageHead({ page }: { page: DocPage }) {
       <h1>{page.title}</h1>
       <p>{page.description}</p>
       <div>
-        <CopyPage path={page.path} />
+        <CopyPage path={page.markdown} />
         <Move to={page.previous} label="Previous page" icon={<ArrowLeft />} />
         <Move to={page.next} label="Next page" icon={<ArrowRight />} />
+        <span className="sm:ml-auto">
+          <Segmented
+            label="Framework"
+            value={framework.use()}
+            onValueChange={framework.set}
+            options={[
+              ["react", "React"],
+              ["effect", "Effect"],
+            ]}
+          />
+        </span>
       </div>
     </header>
   );
@@ -137,7 +152,7 @@ function CopyPage({ path }: { path: string }) {
   }, [state]);
   const copy = async () => {
     try {
-      const response = await fetch(`${path}.md`);
+      const response = await fetch(path);
       if (!response.ok) throw new Error(String(response.status));
       await navigator.clipboard.writeText(await response.text());
       setState("copied");
@@ -153,7 +168,7 @@ function CopyPage({ path }: { path: string }) {
       <span role="status" className="sr-only">
         {state === "idle" ? null : COPY_RESULT[state]}
       </span>
-      <a href={`${path}.md`} className={buttonClass("ghost", "sm")}>
+      <a href={path} className={buttonClass("ghost", "sm")}>
         Markdown
       </a>
     </>

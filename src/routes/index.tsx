@@ -41,7 +41,10 @@ function Home() {
       </div>
 
       <section className="section" aria-labelledby="components">
-        <Opening id="components" title="The components" />
+        <Opening id="components" title="The components">
+          Each one comes in a React and an Effect version, which look and behave
+          the same.
+        </Opening>
         <div className="boxes">
           <Box number={10} />
           <Box number={11} />

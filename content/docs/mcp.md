@@ -24,12 +24,31 @@ It asks which client you use. For one that is not in the list, run this as an MC
 }
 ```
 
+::only react
 Restart the client and ask it which items `@brick` has.
+::end
+::only effect
+Restart the client and ask it which items `@brick-effect` has.
+::end
 
 ## What to ask for
 
+::only react
 Say what the screen is for and where its data comes from. Name the component when you know it. For example: "Add @brick/request-log to the admin page, with the requests from `/admin/requests`."
+::end
+::only effect
+Say what the screen is for and where its data comes from. Name the component when you know it. For example: "Add @brick-effect/request-log to the admin page, with the requests from `/admin/requests`."
+
+Effect UI is newer than most of what an agent has learned. Tell it to read the guides that come with the package, from `node_modules/effect/AGENTS.md`, before it writes a component.
+::end
 
 ## Give it the docs
 
-Every page of these docs is also plain Markdown at the same address with `.md` at the end. [llms.txt](https://ui.brickkit.dev/llms.txt) lists them all.
+::only react
+Every page of these docs is also plain Markdown at the same address with `.md` at the end. For the Effect version of a page, the end is `.effect.md`.
+::end
+::only effect
+Every page of these docs is also plain Markdown. For the Effect version of a page, the end of the address is `.effect.md`. For the React version, it is `.md`.
+::end
+
+[llms.txt](https://ui.brickkit.dev/llms.txt) lists them all.

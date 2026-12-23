@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import colours from "@/generated/status-colours.json";
-import type { CodeSample, DocPage } from "@/lib/docs-types";
+import type { CodeSample, DocPage, Framework } from "@/lib/docs-types";
 import { Button } from "~registry/react/button";
 import { Segmented } from "~registry/react/choice";
 import { CodeBlock, Command } from "./code";
@@ -8,7 +7,7 @@ import { CodeBlock, Command } from "./code";
 /** How to get an item: with the CLI, or by copying its files. */
 export function Install({ item, page }: { item: string; page: DocPage }) {
   const [way, setWay] = useState<"command" | "manual">("command");
-  const { npm, registries, files } = page.manual;
+  const { npm, registries, colours, files } = page.manual!;
   return (
     <div className="flex flex-col gap-4">
       <div>
@@ -24,7 +23,7 @@ export function Install({ item, page }: { item: string; page: DocPage }) {
       </div>
       {way === "command" ? (
         <>
-          <Command tool="shadcn" args={`add @brick/${item}`} />
+          <Command tool="shadcn" args={`add ${page.namespace}/${item}`} />
           <p className="prose">
             The registry has to be in your <code>components.json</code>.{" "}
             <a href="/docs/installation#add-the-registry">Add it first</a>.
@@ -51,7 +50,11 @@ export function Install({ item, page }: { item: string; page: DocPage }) {
           </li>
           <li>
             <p>Copy this file into your project.</p>
-            <Files files={files} />
+            <Files
+              key={page.framework}
+              files={files}
+              framework={page.framework}
+            />
           </li>
         </ol>
       )}
@@ -59,14 +62,20 @@ export function Install({ item, page }: { item: string; page: DocPage }) {
   );
 }
 
-function Files({ files }: { files: string[] }) {
+function Files({
+  files,
+  framework,
+}: {
+  files: string[];
+  framework: Framework;
+}) {
   const [source, setSource] = useState<Record<string, CodeSample> | null>(null);
   const [failed, setFailed] = useState(false);
   const [tries, setTries] = useState(0);
   useEffect(() => {
     let current = true;
     setFailed(false);
-    fetch("/source.json")
+    fetch(`/source-${framework}.json`)
       .then((response) => {
         if (!response.ok) throw new Error(String(response.status));
         return response.json() as Promise<Record<string, CodeSample>>;
@@ -78,7 +87,7 @@ function Files({ files }: { files: string[] }) {
     return () => {
       current = false;
     };
-  }, [tries]);
+  }, [tries, framework]);
 
   if (failed) {
     return (

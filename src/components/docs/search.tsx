@@ -14,7 +14,8 @@ import {
 import { useNavigate } from "@tanstack/react-router";
 import { Search as SearchIcon } from "lucide-react";
 import { useEffect, useState } from "react";
-import type { SearchEntry } from "@/lib/docs-types";
+import { framework as frameworkChoice } from "@/lib/choice";
+import type { Framework, SearchEntry } from "@/lib/docs-types";
 
 type Hit = { value: string; title: string; detail: string };
 
@@ -50,7 +51,11 @@ export function Search() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [entries, setEntries] = useState<SearchEntry[] | null>(null);
+  const framework = frameworkChoice.use();
+  const [loaded, setLoaded] = useState<
+    Partial<Record<Framework, SearchEntry[]>>
+  >({});
+  const entries = loaded[framework];
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -74,19 +79,20 @@ export function Search() {
     if (!open || entries) return;
     let current = true;
     setFailed(false);
-    fetch("/search.json")
+    fetch(`/search-${framework}.json`)
       .then((response) => {
         if (!response.ok) throw new Error(String(response.status));
         return response.json() as Promise<SearchEntry[]>;
       })
       .then(
-        (all) => current && setEntries(all),
+        (all) =>
+          current && setLoaded((before) => ({ ...before, [framework]: all })),
         () => current && setFailed(true),
       );
     return () => {
       current = false;
     };
-  }, [open, entries]);
+  }, [open, entries, framework]);
 
   const hits = entries ? findHits(entries, query) : [];
   return (

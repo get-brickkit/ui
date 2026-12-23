@@ -11,12 +11,25 @@ import type {
   Heading,
   SearchEntry,
 } from "../../src/lib/docs-types";
-import { REGISTRIES, type CatalogItem } from "../catalog";
-import { buildItem, catalogOf, ROOT, withNeeds } from "../registry";
+import {
+  DITHER_TOKENS,
+  FRAMEWORKS,
+  REGISTRIES,
+  type CatalogItem,
+  type Framework,
+} from "../catalog";
+import {
+  buildItem,
+  catalogOf,
+  NAMESPACE,
+  registryUrl,
+  ROOT,
+  withNeeds,
+} from "../registry";
 import { highlight, languageOf } from "./highlight";
 import { COMPONENTS_PATH, itemsByGroup, PAGES, type PageSource } from "./pages";
-import { propTypes, readProps } from "./props";
-import { exampleOf, samplesOf } from "./samples";
+import { propTypes, readProps, readSchema, schemaNames } from "./props";
+import { exampleOf, samplesOf, SUFFIX } from "./samples";
 
 const CONTENT = join(ROOT, "content");
 const marked = new Marked();
@@ -43,20 +56,61 @@ const markdownTable = (head: string[], rows: string[][]) =>
     .map((row) => `| ${row.join(" | ")} |`)
     .join("\n");
 
+const NAME: Record<Framework, string> = { react: "React", effect: "Effect" };
+/** Where the Markdown of a page is. */
+const markdownPath = (path: string, framework: Framework) =>
+  `${path}${framework === "react" ? "" : `.${framework}`}.md`;
+
+/** Leaves out the lines between `::only <framework>` and `::end` that are for another one. */
+export function textFor(text: string, framework: Framework): string {
+  let only: string | null = null;
+  const lines = text.split("\n").filter((line) => {
+    const [, name] = /^::only (\w+)$/.exec(line) ?? [];
+    if (name) {
+      if (!FRAMEWORKS.includes(name as Framework)) {
+        throw new Error(`${line} names no framework.`);
+      }
+      only = name;
+      return false;
+    }
+    if (line === "::end") {
+      if (only === null) throw new Error("An ::end has nothing to end.");
+      only = null;
+      return false;
+    }
+    return only === null || only === framework;
+  });
+  if (only !== null) throw new Error(`::only ${only} has no ::end.`);
+  return lines.join("\n");
+}
+
 /** What the page shows, and the same thing as Markdown, side by side. */
 type Part = { block: Block; markdown: string };
 
 /** The page of an item, around the text of content/components/<name>.md. */
-function itemPage(item: CatalogItem, text: string): string {
+function itemPage(
+  item: CatalogItem,
+  text: string,
+  framework: Framework,
+): string {
   const at = text.search(/^### /m);
   const usage = at < 0 ? text : text.slice(0, at);
   const rest = at < 0 ? "" : text.slice(at);
-  const types = item.react!.flatMap((file) =>
-    propTypes(`react/${file}`).map(
-      (type) =>
-        `### ${type.replace(/Props$/, "").replace(/^Use(\w+)Options$/, "use$1")}\n\n::props react/${file} ${type}`,
-    ),
-  );
+  if (!item[framework]) {
+    throw new Error(`${item.name} has no version for ${NAME[framework]}.`);
+  }
+  const types = item[framework].flatMap((name) => {
+    const file = `${framework}/${name}`;
+    return framework === "react"
+      ? propTypes(file).map(
+          (type) =>
+            `### ${type.replace(/Props$/, "").replace(/^Use(\w+)Options$/, "use$1")}\n\n::props ${file} ${type}`,
+        )
+      : schemaNames(file).map(
+          (type) =>
+            `### ${type.replace(/(Props|Events)$/, (kind) => ` ${kind.toLowerCase()}`)}\n\n::schema ${file} ${type}`,
+        );
+  });
   return [
     `::preview ${item.name}`,
     `## Installation\n\n::install ${item.name}`,
@@ -77,7 +131,7 @@ const cardOf = (item: CatalogItem): GalleryItem => ({
 const usedSnippets = new Set<string>();
 
 /** Directives: a line that starts with `::` and stands for something generated. */
-async function expand(line: string): Promise<Part[]> {
+async function expand(line: string, framework: Framework): Promise<Part[]> {
   const [name = "", ...args] = line.slice(2).trim().split(/\s+/);
   const [first = "", second = ""] = args;
   switch (name) {
@@ -101,11 +155,11 @@ async function expand(line: string): Promise<Part[]> {
     }
     case "preview": {
       const { states } = await exampleOf(first);
-      const [code] = (await samplesOf(first, "react")).values();
+      const [code] = (await samplesOf(first, framework)).values();
       return [
         {
           block: { type: "preview", item: first },
-          markdown: `${states[0]!.title}:\n\n${fence(code!, "tsx")}`,
+          markdown: `${states[0]!.title}:\n\n${fence(code!, SUFFIX[framework])}`,
         },
       ];
     }
@@ -113,7 +167,10 @@ async function expand(line: string): Promise<Part[]> {
       return [
         {
           block: { type: "install", item: first },
-          markdown: fence(`npx shadcn@latest add @brick/${first}`, "bash"),
+          markdown: fence(
+            `npx shadcn@latest add ${NAMESPACE[framework]}/${first}`,
+            "bash",
+          ),
         },
       ];
     case "states": {
@@ -135,11 +192,17 @@ async function expand(line: string): Promise<Part[]> {
         },
       ];
     }
-    case "props": {
-      const { doc, props } = readProps(first, second);
+    case "props":
+    case "schema": {
+      const { doc, props } =
+        name === "props" ? readProps(first, second) : readSchema(first, second);
+      const head: [string, string, string] = second.endsWith("Events")
+        ? ["Event", "Carries", "When"]
+        : ["Prop", "Type", "Description"];
       const table: Part = {
         block: {
           type: "props",
+          head,
           rows: props.map(({ doc: text, type, ...prop }) => ({
             ...prop,
             type: highlight(`type _ = ${type}`, "ts").replace(
@@ -150,7 +213,7 @@ async function expand(line: string): Promise<Part[]> {
           })),
         },
         markdown: markdownTable(
-          ["Prop", "Type", "Description"],
+          head,
           props.map((prop) => [
             `\`${prop.name}\``,
             `\`${prop.type.replaceAll("|", "\\|")}\``,
@@ -197,17 +260,20 @@ type Parsed = {
   parts: Part[];
 };
 
-async function parse(source: PageSource): Promise<Parsed> {
+async function parse(
+  source: PageSource,
+  framework: Framework,
+): Promise<Parsed> {
   const file = join(CONTENT, source.file);
   if (!existsSync(file)) {
     throw new Error(`${source.path} needs its text in content/${source.file}.`);
   }
-  let text = readFileSync(file, "utf8");
+  let text = textFor(readFileSync(file, "utf8"), framework);
   let title: string;
   let description: string;
   if (source.item) {
     ({ title, description } = source.item);
-    text = itemPage(source.item, text);
+    text = itemPage(source.item, text, framework);
   } else {
     const head = /^---\ntitle: (.+)\ndescription: (.+)\n---\n/.exec(text);
     if (!head) throw new Error(`${source.file} has no title and description.`);
@@ -270,7 +336,7 @@ async function parse(source: PageSource): Promise<Parsed> {
       continue;
     }
     flush();
-    parts.push(...(await expand(line)));
+    parts.push(...(await expand(line, framework)));
   }
   flush();
   return { title, description, headings, parts: mergeProse(parts) };
@@ -307,12 +373,15 @@ function checkLinks(pages: ReadonlyMap<string, Parsed>) {
   }
 }
 
-const toMarkdown = ({ title, description, parts }: Parsed) =>
+const toMarkdown = (
+  { title, description, parts }: Parsed,
+  framework: Framework,
+) =>
   `${[`# ${title}`, description, ...parts.map((part) => part.markdown)].join("\n\n")}\n`
     // Links work wherever the file is read.
     .replaceAll(
       /\]\((\/docs\/[^)#\s]*)(?:#[^)\s]*)?\)/g,
-      (_, path: string) => `](${url(path)}.md)`,
+      (_, path: string) => `](${url(markdownPath(path, framework))})`,
     );
 
 /** What search reads: the prose of a page by heading, without its code. */
@@ -338,59 +407,66 @@ function proseOf({ headings, parts }: Parsed) {
   };
 }
 
-/** Everything the site needs, as files: for src/generated and for public. */
-export async function buildDocs(): Promise<{
-  generated: Map<string, string>;
-  served: Map<string, string>;
-}> {
-  const parsed = new Map<string, Parsed>();
-  for (const source of PAGES) parsed.set(source.path, await parse(source));
-  checkLinks(parsed);
-  const unused = readdirSync(join(CONTENT, "snippets"), { recursive: true })
-    .map(String)
-    .filter((file) => file.includes(".") && !file.startsWith("effect/"))
-    .filter((file) => !usedSnippets.has(file));
-  if (unused.length > 0) throw new Error(`No page shows ${unused.join(", ")}.`);
+/** The colours that an item needs in the stylesheet, for a manual install. */
+function coloursOf(items: readonly CatalogItem[]): CodeSample {
+  const read = (file: string) =>
+    readFileSync(join(CONTENT, "snippets", file), "utf8");
+  const status = read("status-colours.css");
+  if (!items.some(({ name }) => name === "dither")) {
+    return sample("index.css", status);
+  }
+  const textures = read("effect/textures.css");
+  const { ":root": light, ".dark": dark } = DITHER_TOKENS.css["@layer base"];
+  for (const [name, value] of [
+    ...Object.entries(light),
+    ...Object.entries(dark),
+  ]) {
+    if (!textures.includes(`${name}: ${value};`)) {
+      throw new Error(`textures.css does not say ${name}: ${value}.`);
+    }
+  }
+  return sample("index.css", `${status}\n${textures}`);
+}
 
-  const generated = new Map<string, string>();
-  const served = new Map<string, string>();
+/** The pages for one framework, with what search and the Manual tab load. */
+async function writePages(
+  framework: Framework,
+  parsed: ReadonlyMap<string, Parsed>,
+  generated: Map<string, string>,
+  served: Map<string, string>,
+) {
   const links = [...parsed].map(([path, { title }]) => ({ path, title }));
-  const nav: DocNav = [];
   const search: SearchEntry[] = [];
-
   for (const [index, source] of PAGES.entries()) {
     const page = parsed.get(source.path)!;
     const samples: DocPage["samples"] = {};
-    const manual: DocPage["manual"] = {
-      npm: [],
-      registries: [],
-      files: [],
-    };
+    let manual: DocPage["manual"] = null;
     if (source.item) {
-      for (const [id, code] of await samplesOf(source.item.name, "react")) {
-        samples[id] = sample("example.tsx", code);
+      const title = `example.${SUFFIX[framework]}`;
+      for (const [id, code] of await samplesOf(source.item.name, framework)) {
+        samples[id] = sample(title, code);
       }
-      const built = withNeeds(source.item, "react").map((item) =>
-        buildItem(item, "react"),
-      );
-      manual.npm.push(...new Set(built.flatMap((item) => item.dependencies)));
-      const registries = Object.values(REGISTRIES);
-      manual.registries.push(
-        ...registries.filter((address) =>
+      const items = withNeeds(source.item, framework);
+      const built = items.map((item) => buildItem(item, framework));
+      manual = {
+        npm: [...new Set(built.flatMap((item) => item.dependencies))],
+        registries: Object.values(REGISTRIES).filter((address) =>
           built.some((item) => item.registryDependencies.includes(address)),
         ),
-      );
-      // The item itself first, and then what it needs.
-      manual.files.push(
-        ...[built.at(-1)!, ...built.slice(0, -1)].flatMap((item) =>
+        colours: coloursOf(items),
+        // The item itself first, and then what it needs.
+        files: [built.at(-1)!, ...built.slice(0, -1)].flatMap((item) =>
           item.files.map((file) => file.target.replace("@components/", "")),
         ),
-      );
+      };
     }
     generated.set(
-      `pages${source.path}.json`,
+      `pages/${framework}${source.path}.json`,
       JSON.stringify({
+        framework,
+        namespace: NAMESPACE[framework],
         path: source.path,
+        markdown: markdownPath(source.path, framework),
         title: page.title,
         description: page.description,
         headings: page.headings,
@@ -401,7 +477,10 @@ export async function buildDocs(): Promise<{
         manual,
       } satisfies DocPage),
     );
-    served.set(`${source.path.slice(1)}.md`, toMarkdown(page));
+    served.set(
+      markdownPath(source.path, framework).slice(1),
+      toMarkdown(page, framework),
+    );
     search.push({
       path: source.path,
       title: page.title,
@@ -409,32 +488,51 @@ export async function buildDocs(): Promise<{
       group: source.group,
       ...proseOf(page),
     });
-    const group = nav.find((each) => each.title === source.group);
-    if (group) group.pages.push(links[index]!);
-    else nav.push({ title: source.group, pages: [links[index]!] });
   }
-  generated.set("nav.json", JSON.stringify(nav));
-  served.set("search.json", JSON.stringify(search));
-
-  generated.set(
-    "status-colours.json",
-    JSON.stringify(
-      sample(
-        "index.css",
-        readFileSync(join(CONTENT, "snippets/status-colours.css"), "utf8"),
-      ),
-    ),
-  );
+  served.set(`search-${framework}.json`, JSON.stringify(search));
 
   // The Manual tab loads this when it is opened.
   const files: Record<string, CodeSample> = {};
-  for (const item of catalogOf("react")) {
-    for (const file of buildItem(item, "react").files) {
+  for (const item of catalogOf(framework)) {
+    for (const file of buildItem(item, framework).files) {
       const path = file.target.replace("@components/", "");
       files[path] = sample(`components/${path}`, file.content);
     }
   }
-  served.set("source.json", JSON.stringify(files));
+  served.set(`source-${framework}.json`, JSON.stringify(files));
+}
+
+/** Everything the site needs, as files: for src/generated and for public. */
+export async function buildDocs(): Promise<{
+  generated: Map<string, string>;
+  served: Map<string, string>;
+}> {
+  const generated = new Map<string, string>();
+  const served = new Map<string, string>();
+  const versions = new Map<Framework, ReadonlyMap<string, Parsed>>();
+  for (const framework of FRAMEWORKS) {
+    const parsed = new Map<string, Parsed>();
+    for (const source of PAGES) {
+      parsed.set(source.path, await parse(source, framework));
+    }
+    checkLinks(parsed);
+    versions.set(framework, parsed);
+    await writePages(framework, parsed, generated, served);
+  }
+  const parsed = versions.get("react")!;
+  const unused = readdirSync(join(CONTENT, "snippets"), { recursive: true })
+    .map(String)
+    .filter((file) => file.includes(".") && !usedSnippets.has(file));
+  if (unused.length > 0) throw new Error(`No page shows ${unused.join(", ")}.`);
+
+  const nav: DocNav = [];
+  for (const { path, group: title } of PAGES) {
+    const link = { path, title: parsed.get(path)!.title };
+    const group = nav.find((each) => each.title === title);
+    if (group) group.pages.push(link);
+    else nav.push({ title, pages: [link] });
+  }
+  generated.set("nav.json", JSON.stringify(nav));
 
   served.set(
     "sitemap.xml",
@@ -452,23 +550,26 @@ ${["/", ...PAGES.map((page) => page.path)].map((path) => `  <url><loc>${url(path
     "llms.txt",
     `# Brick UI
 
-> React components for observability, devops and internal tools, as a shadcn registry.
+> Components for observability, devops and internal tools, as a shadcn registry. Every component has a version for React 19 and one for Effect UI, the preview in \`effect\` 4. They look and behave the same.
 
-${nav
-  .map(
+${FRAMEWORKS.flatMap((framework) =>
+  nav.map(
     (group) =>
-      `## ${group.title}\n\n${group.pages
+      `## ${NAME[framework]}: ${group.title}\n\n${group.pages
         .map(
-          (page) =>
-            `- [${page.title}](${url(`${page.path}.md`)}): ${parsed.get(page.path)!.description}`,
+          ({ path, title }) =>
+            `- [${title}](${url(markdownPath(path, framework))}): ${versions.get(framework)!.get(path)!.description}`,
         )
         .join("\n")}`,
-  )
-  .join("\n\n")}
+  ),
+).join("\n\n")}
 
 ## Registry
 
-- [Items](${url("/r/registry.json")}): the list that the shadcn CLI and its MCP server read. An item is at \`${url("/r/{name}.json")}\`.
+${FRAMEWORKS.map(
+  (framework) =>
+    `- [Items for ${NAME[framework]}](${registryUrl(framework).replace("{name}", "registry")}): the list that the shadcn CLI and its MCP server read as \`${NAMESPACE[framework]}\`. An item is at \`${registryUrl(framework)}\`.`,
+).join("\n")}
 `,
   );
   return { generated, served };

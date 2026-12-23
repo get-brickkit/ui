@@ -68,7 +68,7 @@ export default defineExample<Props>({
       id: "no-match",
       title: "No match",
       meaning: "There are requests, and none of them fits the filters.",
-      cause: "`requests` is empty and `onClearFilters` is set",
+      cause: "`requests` is empty, and there are filters to clear",
       props: { requests: [], total: 344, filtered: true },
       shows: ["No requests match these filters"],
       buttons: ["Clear filters"],
