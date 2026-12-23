@@ -121,7 +121,7 @@ export function LogStream({
   const reading = readStream(
     was,
     { list: latest, all: allLines, resetKey },
-    openId !== null,
+    openId,
   );
   if (reading !== was) setReading(reading);
   const held = reading.held?.list ?? null;

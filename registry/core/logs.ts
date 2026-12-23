@@ -147,7 +147,8 @@ export function searchFor(name: string, text: string): string {
   // A quote or a new line cannot be typed inside of quotes. The start is enough.
   const start = clipText(text.split(/["\n\r]/, 1)[0]!, LONGEST_VALUE).text;
   const value = start === "" || /\s/.test(start) ? `"${start}"` : start;
-  return /[\s":]/.test(name) || name === "" ? value : `${name}:${value}`;
+  // In a search, `level:` and `service:` are about the line and not about a field.
+  return /[\s":]|^$|^(level|service)$/i.test(name) ? value : `${name}:${value}`;
 }
 
 export const traceOf = (line: LogLine): ShownField | null =>

@@ -2,15 +2,13 @@
 
 import {
   memo,
-  useEffect,
-  useRef,
   useState,
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
 } from "react";
 import { plural, revealHidden } from "../core/format";
-import { walkServices } from "../core/service-list";
+import { stepServices } from "../core/service-list";
 import {
   DENSE_DAYS,
   serviceClass,
@@ -75,8 +73,6 @@ export function ServiceList({
   className,
 }: ServiceListProps) {
   const now = useNow(true, fixedNow);
-  const root = useRef<HTMLElement>(null);
-  useEffect(() => walkServices(root.current!), []);
   const [reading, setReading] = useState<Reading | null>(null);
 
   const [pointer, setPointer] = useState(false);
@@ -96,10 +92,12 @@ export function ServiceList({
 
   return (
     <section
-      ref={root}
       className={cx(serviceClass.root, className)}
       data-brick="service-list"
       aria-label={title}
+      onKeyDown={({ currentTarget, nativeEvent }) =>
+        stepServices(currentTarget, nativeEvent)
+      }
       onPointerEnter={(event) =>
         event.pointerType === "mouse" && setPointer(true)
       }

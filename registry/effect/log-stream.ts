@@ -186,11 +186,7 @@ const focusedIn = ({ focusedKey }: Model, rows: readonly LogRow[]) =>
   focusedKey === null ? -1 : rows.findIndex(({ key }) => key === focusedKey);
 
 const settle = (model: Model, props: Props): Model => {
-  const reading = readStream(
-    model,
-    latestOf(props),
-    (props.openId ?? null) !== null,
-  );
+  const reading = readStream(model, latestOf(props), props.openId ?? null);
   return reading === model ? model : { ...model, ...reading };
 };
 

@@ -134,9 +134,7 @@ describe("search", () => {
     for (const each of lines) {
       for (const { name, text } of shownLine(each).fields) {
         const found = findLines(lines, searchFor(name, text));
-        // "level" is the level of the line first.
-        if (name !== "level")
-          expect(found, searchFor(name, text)).toContain(each);
+        expect(found, searchFor(name, text)).toContain(each);
       }
     }
     const awkward = [

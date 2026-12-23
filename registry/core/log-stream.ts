@@ -39,15 +39,17 @@ const newestOf = ({ list }: HeldLines) => list[0]?.at ?? -Infinity;
 export function readStream(
   was: StreamReading,
   latest: HeldLines,
-  open: boolean,
+  openId: string | null,
 ): StreamReading {
   const { resetKey } = latest;
   const isOther = !Object.is(was.resetKey, resetKey);
+  const { list } = (!isOther && was.held) || latest;
   const next = readList(
     was,
     latest,
     (held) => Object.is(held.resetKey, resetKey),
-    open,
+    // A filter can leave out the line that is open.
+    openId !== null && list.some(({ id }) => id === openId),
   );
   const seen = next.held
     ? newestOf(next.held)
