@@ -553,7 +553,7 @@ export const LogStream = LogStreamDef.make({
         const to = rowOnClose(rows, open);
         return $.set(
           next({
-            focusedKey: rows[to]!.key,
+            focusedKey: rows[open]!.key,
             keyboard: true,
             ...goal({ focus: to }),
           }),

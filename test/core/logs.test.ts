@@ -323,7 +323,7 @@ it("knows the row of a line that folds away when it closes", () => {
   const lines = [line("c", broke), line("b", broke), line("a", {})];
   const open = foldLines(lines, "b");
   expect(rowOnClose(open, 1)).toBe(0);
-  expect(foldLines(lines)).toHaveLength(2);
+  expect(foldLines(lines)[0]!.key).toBe(open[1]!.key);
   expect(rowOnClose(foldLines(lines, "a"), 1)).toBe(1);
   expect(rowOnClose(foldLines(lines, "c"), 0)).toBe(0);
 });

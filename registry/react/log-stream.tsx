@@ -175,7 +175,7 @@ export function LogStream({
       event.preventDefault();
       onOpenChange?.(null);
       const to = rowOnClose(rows, open);
-      setFocused(rows[to]!.key);
+      setFocused(rows[open]!.key);
       note({ keyboard: true });
       return go({ focus: to });
     }
