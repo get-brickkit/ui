@@ -352,7 +352,7 @@ function ToolPanel({
               onValueChange={setSource}
             />
             <p id={`${id}-json-error`} role="alert" className={errorClass}>
-              {sourceError}
+              {sourceError && revealHidden(sourceError)}
             </p>
           </div>
         )}

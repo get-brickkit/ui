@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { revealHidden } from "../core/format";
 import { cx, noticeClass, skeletonClass } from "../core/styles";
 
 /** Says that there is nothing here, or that something failed. */
@@ -15,8 +16,8 @@ export function Notice({
 }) {
   return (
     <div className={noticeClass.root} role={alert ? "alert" : undefined}>
-      <p className={noticeClass.title}>{title}</p>
-      {text ? <p className={noticeClass.text}>{text}</p> : null}
+      <p className={noticeClass.title}>{revealHidden(title)}</p>
+      {text ? <p className={noticeClass.text}>{revealHidden(text)}</p> : null}
       {action}
     </div>
   );

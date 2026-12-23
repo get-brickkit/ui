@@ -71,7 +71,7 @@ const groupOf = FilterPanelDef.fragment((h, group: Group, all: boolean) => {
     .key(group.id)
     .class(filterClass.group)
     .children(
-      h.legend.class(filterClass.legend).children(group.title),
+      h.legend.class(filterClass.legend).children(revealHidden(group.title)),
       options.length === 0
         ? h.p.class(filterClass.legend).children("Nothing to choose yet")
         : null,

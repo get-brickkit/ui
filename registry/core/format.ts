@@ -76,9 +76,11 @@ export function formatRate(ratio: number): string {
 
 export function formatPercent(ratio: number | null): string {
   if (ratio === null) return "No results";
-  // Never round 199 of 200 up to 100%.
+  if (ratio > 0 && ratio < 0.001) return "<0.1%";
   const percent = ratio * 100;
-  return `${percent > 99 && percent < 100 ? Math.floor(percent * 10) / 10 : Math.round(percent)}%`;
+  // Never round 199 of 200 up to 100%, or 1 of 300 down to 0%.
+  if (percent > 99 && percent < 100) return `${Math.floor(percent * 10) / 10}%`;
+  return `${percent < 1 ? Math.round(percent * 10) / 10 : Math.round(percent)}%`;
 }
 
 /** `1,284`. One locale, so the server and the browser agree. */
@@ -95,11 +97,16 @@ export function plural(count: number, one: string, many = `${one}s`): string {
  * because a list with one key twice loses rows, or stops.
  */
 export function keysOf(ids: readonly string[]): string[] {
-  const seen = new Map<string, number>();
+  const known = new Set(ids);
+  const counts = new Map<string, number>();
   return ids.map((id) => {
-    const count = seen.get(id) ?? 0;
-    seen.set(id, count + 1);
-    return count === 0 ? id : `${id} ${count + 1}`;
+    let count = (counts.get(id) ?? 0) + 1;
+    let key = id;
+    // Another item can have the id that a number would make.
+    if (count > 1) while (known.has((key = `${id} ${count}`))) count++;
+    known.add(key);
+    counts.set(id, count);
+    return key;
   });
 }
 
@@ -125,12 +132,13 @@ export function formatJson(value: JsonValue): string {
   return text;
 }
 
-// Bidi controls, zero-width characters, variation selectors, tag characters and
-// other invisible code points. A tool argument can use them to make one command
+// Everything that Unicode says to draw as nothing: zero-width characters, fillers,
+// variation selectors, tag characters. Then control characters, line separators
+// and the empty braille pattern, which look like nothing or a space. A tool argument can use them to make one command
 // look like another, or to carry a whole hidden sentence.
 const HIDDEN =
-  // eslint-disable-next-line no-control-regex, no-misleading-character-class
-  /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u00ad\u061c\u180b-\u180f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufe00-\ufe0f\ufeff\ufff9-\ufffb\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}]/gu;
+  // eslint-disable-next-line no-control-regex
+  /[\p{Default_Ignorable_Code_Point}\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u2028\u2029\u2800\ufff9-\ufffb]/gu;
 
 // Where some of them belong: inside an emoji, a keycap or one of the three
 // flags that are written with tags, and inside words of scripts that change a

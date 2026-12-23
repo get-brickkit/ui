@@ -116,7 +116,9 @@ function Group({
   const shown = shownOptions(options, chosen, all);
   return (
     <fieldset className={filterClass.group}>
-      <legend className={filterClass.legend}>{group.title}</legend>
+      <legend className={filterClass.legend}>
+        {revealHidden(group.title)}
+      </legend>
       {options.length === 0 ? (
         <p className={filterClass.legend}>Nothing to choose yet</p>
       ) : null}

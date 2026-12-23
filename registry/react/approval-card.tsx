@@ -172,7 +172,7 @@ export function ApprovalCard({
             view.error ? approvalClass.error : approvalClass.calm,
           )}
         >
-          {view.error ?? revealHidden(view.message ?? "")}
+          {revealHidden(view.error ?? view.message ?? "")}
           <DecidedAt call={call} />
         </p>
       ) : null}

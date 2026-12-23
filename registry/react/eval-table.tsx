@@ -171,7 +171,10 @@ export function EvalTable({
             onValueChange={changeBaseline}
             options={[
               { value: NO_BASELINE, label: "Nothing" },
-              ...columns.map(({ id, label }) => ({ value: id, label })),
+              ...columns.map(({ id, label }) => ({
+                value: id,
+                label: revealHidden(label),
+              })),
             ]}
           />
         </div>

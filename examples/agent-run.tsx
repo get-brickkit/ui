@@ -1,4 +1,5 @@
 import { defineExample } from "./define";
+import { revealHidden } from "../registry/core/format";
 import {
   connectionView,
   type Connection,
@@ -91,7 +92,8 @@ export default defineExample<Props>({
   ],
   View: Readout,
   code: {
-    imports: `import { connectionView } from "@/components/brick/core/run-controller";
+    imports: `import { revealHidden } from "@/components/brick/core/format";
+import { connectionView } from "@/components/brick/core/run-controller";
 import { Status } from "@/components/brick/status";`,
     data: {
       run: ["RunState", "core/run-state"],
@@ -104,7 +106,7 @@ import { Status } from "@/components/brick/status";`,
           <Status tone={view.tone} mark={view.mark} label={view.label} />
           <p>Last event applied: {run.lastSeq}</p>
           <p>Events held back: {run.held.length}</p>
-          <p>{view.message}</p>
+          <p>{revealHidden(view.message ?? "")}</p>
         </div>
       )`,
   },
@@ -124,7 +126,7 @@ function Readout({ connection, run }: Props) {
       <dt className="text-muted-foreground">Events held back</dt>
       <dd className="tabular-nums">{run.held.length}</dd>
       <dt className="text-muted-foreground">Message</dt>
-      <dd>{view.message ?? "Nothing to say."}</dd>
+      <dd>{revealHidden(view.message ?? "Nothing to say.")}</dd>
     </dl>
   );
 }

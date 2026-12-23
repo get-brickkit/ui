@@ -2,6 +2,7 @@ import { Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { fade } from "../core/dither";
+import { revealHidden } from "../core/format";
 import {
   formatMetric,
   historyPieces,
@@ -80,19 +81,17 @@ export const MetricCard = Html.component({
             note ? h.span.class(metricClass.note).children(note) : null,
           ),
         error
-          ? h.div
-              .class("mt-auto flex flex-col items-start gap-2")
-              .children(
-                h.p
-                  .class(metricClass.error)
-                  .attr("role", "alert")
-                  .children(`Could not load it: ${error}`),
-                canRetry
-                  ? Button(h)
-                      .on("click", MetricCardMessage.ClickedRetry())
-                      .children("Try again")
-                  : null,
-              )
+          ? h.div.class("mt-auto flex flex-col items-start gap-2").children(
+              h.p
+                .class(metricClass.error)
+                .attr("role", "alert")
+                .children(`Could not load it: ${revealHidden(error)}`),
+              canRetry
+                ? Button(h)
+                    .on("click", MetricCardMessage.ClickedRetry())
+                    .children("Try again")
+                : null,
+            )
           : loading
             ? h.div
                 .class("contents")

@@ -55,6 +55,16 @@ describe("formatting", () => {
   it("never rounds up to 100%", () => {
     expect(formatPercent(0.999)).toBe("99.9%");
     expect(formatPercent(1)).toBe("100%");
+  });
+
+  it("never rounds a few passes down to 0%", () => {
+    expect([0, 0.0004, 0.004, 0.0099, 0.034].map(formatPercent)).toEqual([
+      "0%",
+      "<0.1%",
+      "0.4%",
+      "1%",
+      "3%",
+    ]);
     expect(formatPercent(null)).toBe("No results");
   });
 
@@ -67,6 +77,20 @@ describe("formatting", () => {
     expect(revealHidden("ok\ufe0f\ufe01")).toBe("ok\\ufe0f\\ufe01");
     expect(revealHidden("a\u{e0101}")).toBe("a\\u{e0101}");
     expect(revealHidden("😀\ufe0f\ufe0f")).toBe("😀\ufe0f\\ufe0f");
+    // A joiner, fillers and an empty braille pattern, which draw nothing.
+    for (const code of [
+      "034f",
+      "115f",
+      "1160",
+      "17b4",
+      "17b5",
+      "2800",
+      "3164",
+      "ffa0",
+    ]) {
+      const char = String.fromCodePoint(parseInt(code, 16));
+      expect(revealHidden(`rm${char}x`)).toBe(`rm\\u${code}x`);
+    }
     const scotland =
       "\u{1f3f4}\u{e0067}\u{e0062}\u{e0073}\u{e0063}\u{e0074}\u{e007f}";
     expect(revealHidden(`${scotland}\u{e0041}`)).toBe(`${scotland}\\u{e0041}`);
@@ -129,4 +153,12 @@ describe("parsePartialJson", () => {
 
 it("gives an id that comes again a key of its own", () => {
   expect(keysOf(["a", "b", "a", "a"])).toEqual(["a", "b", "a 2", "a 3"]);
+  // Never the id of another item, before it or after it.
+  expect(keysOf(["a 2", "a", "a", "a", "a 3"])).toEqual([
+    "a 2",
+    "a",
+    "a 4",
+    "a 5",
+    "a 3",
+  ]);
 });

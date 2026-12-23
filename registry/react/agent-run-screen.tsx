@@ -131,6 +131,7 @@ export function AgentRunScreen({
     );
   }
 
+  const title = revealHidden(run.title ?? "Agent run");
   const status = runStatusView(run, connection);
   const link = connectionView(connection, run, clock);
   const latest = run.items.at(-1);
@@ -155,7 +156,7 @@ export function AgentRunScreen({
 
   return (
     <section
-      aria-label={run.title ?? "Agent run"}
+      aria-label={title}
       data-brick="agent-run-screen"
       data-connection={connection.status}
       data-run={run.status.type}
@@ -166,9 +167,9 @@ export function AgentRunScreen({
           <h2
             dir="auto"
             className={screenClass.title}
-            title={run.title ?? undefined}
+            title={run.title === null ? undefined : title}
           >
-            {revealHidden(run.title ?? "Agent run")}
+            {title}
           </h2>
           <div className={screenClass.facts}>
             <span className={screenClass.elapsed}>
@@ -205,7 +206,7 @@ export function AgentRunScreen({
       </header>
 
       <p role="status" className="sr-only">
-        {said.text}
+        {revealHidden(said.text)}
       </p>
 
       <div className={screenClass.body}>
