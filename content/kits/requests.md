@@ -29,7 +29,7 @@ RequestsScreen(h, { props: {} });
 
 ## Show your own requests
 
-The example data is in one file, `core/requests-example.ts`. Replace what is in it, and keep the name `requestFeed`. The screen asks it for three things.
+The example data is in one file, `core/requests-example.ts`. Replace what is in it, and keep the name `requestFeed`. It says what there is now, tells the screen when there is more, and loads one request in full.
 
 ::code shared/requests-example.ts core/requests-example.ts
 

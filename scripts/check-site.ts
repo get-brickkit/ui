@@ -941,6 +941,24 @@ await step("kits: the screen works, and shows what is on it", async () => {
   await page.close();
 });
 
+await step(
+  "kits: the log lines fit the request, in both versions",
+  async () => {
+    for (const framework of ["react", "effect"]) {
+      const page = await open();
+      await page.goto(`${base}/kits/requests?framework=${framework}`);
+      if (framework === "effect") {
+        await page.locator("[data-effect=here]").waitFor({ state: "attached" });
+      }
+      await oneVersion(page);
+      const details = page.locator("[data-brick=request-details]");
+      // The example moves to the time of the visitor, and its lines move with it.
+      await details.getByText(/^\+1\.\d\ds$/).waitFor();
+      await page.close();
+    }
+  },
+);
+
 await step("kits: the same page for Effect", async () => {
   for (const scheme of ["light", "dark"] as const) {
     for (const width of [1440, 320]) {

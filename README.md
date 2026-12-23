@@ -20,7 +20,7 @@ npx shadcn@latest add @brick-effect/request-log
 
 The files go to `components/brick/` and are yours to change. They use your shadcn colours, and never replace your own `button` or `input`.
 
-Six components for looking at an API's requests: a traffic chart, a request log, a filter panel, a trace waterfall, request details and a metric card.
+Six components for looking at an API's requests: a traffic chart, a request log, a filter panel, a trace waterfall, request details and a metric card. Five for an API explorer: an endpoint list, a request form, code samples, a response viewer and a schema viewer. Two [kits](https://ui.brickkit.dev/kits) put them together as whole screens.
 
 The items are built on [UI SDK](https://ui-sdk.dev), which is in beta, so they ask for one exact version of it. The Effect items also ask for one exact version of `effect`, because Effect UI is a preview.
 

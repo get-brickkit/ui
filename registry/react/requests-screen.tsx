@@ -194,6 +194,7 @@ const NO_TRACE: Trace = { id: null, spans: [], logs: [], error: null };
 function useTrace(request: ApiRequest | null) {
   const [trace, setTrace] = useState(NO_TRACE);
   const id = request?.id ?? null;
+  const startedAt = request?.startedAt ?? null;
   // A running request has more to say once it is done.
   const done = request?.durationMs ?? null;
   useEffect(() => {
@@ -209,7 +210,7 @@ function useTrace(request: ApiRequest | null) {
     };
     // The same request can come as another object each time.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, done]);
+  }, [id, startedAt, done]);
   return trace.id === id
     ? { ...trace, loading: false }
     : { ...NO_TRACE, loading: true };

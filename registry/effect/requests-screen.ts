@@ -89,19 +89,22 @@ const followFeed = Subscription.make("feed", [], () =>
 /** Loads the spans and logs of a request. Choosing another one stops it. */
 const openTrace = (request: Request) =>
   // A running request has more to say once it is done.
-  Subscription.make("trace", [request.id, request.durationMs], ([id]) =>
-    Stream.fromEffect(
-      Effect.tryPromise({
-        try: () => requestFeed.open(request),
-        catch: errorMessage,
-      }).pipe(
-        Effect.match({
-          onSuccess: (found) => ({ id, error: null, ...found }),
-          onFailure: (error) => ({ id, error, spans: [], logs: [] }),
-        }),
-        Effect.map((trace) => RequestsScreenMessage.OpenedTrace({ trace })),
+  Subscription.make(
+    "trace",
+    [request.id, request.startedAt, request.durationMs],
+    ([id]) =>
+      Stream.fromEffect(
+        Effect.tryPromise({
+          try: () => requestFeed.open(request),
+          catch: errorMessage,
+        }).pipe(
+          Effect.match({
+            onSuccess: (found) => ({ id, error: null, ...found }),
+            onFailure: (error) => ({ id, error, spans: [], logs: [] }),
+          }),
+          Effect.map((trace) => RequestsScreenMessage.OpenedTrace({ trace })),
+        ),
       ),
-    ),
   );
 
 const selectedIn = (

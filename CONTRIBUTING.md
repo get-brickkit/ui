@@ -13,7 +13,17 @@ An item is its source in React and in Effect, one entry in the catalog, an examp
 7. Write `content/components/<name>.md`: how to use it, then `### Keyboard` and `### Screen readers`. Text between `::only effect` (or `::only react`) and `::end` is for that version alone. A line `::code file.tsx` shows a file of `content/snippets/`.
 8. Add what people do with it to `scripts/scenarios.ts`. Every scenario runs on both versions.
 
-Then run `bun run check`. It fails with a sentence when something is missing.
+## Add a kit
+
+A kit is one screen made of items that are there already. It is an entry in the catalog with a `kit`, which is the last part of its address, and the type `registry:block`.
+
+1. Write the screen in `registry/react/<name>.tsx` and `registry/effect/<name>.ts`. It fits its own box with container queries, because the Kits page shows it smaller.
+2. Put the example data in one file in `registry/core/`, which people replace with their own.
+3. Write `examples/<kit>-kit.tsx`, `examples/effect/<kit>-kit.ts` and `content/kits/<kit>.md`, and add the screen to `src/routes/kits/$name.tsx`.
+
+## Check it
+
+Run `bun run check`. It fails with a sentence when something is missing.
 
 ## What the check does
 
