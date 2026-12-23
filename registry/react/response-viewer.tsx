@@ -53,6 +53,12 @@ export function ResponseViewer({
   onMark,
   className,
 }: ResponseViewerProps) {
+  const title = useRef<HTMLHeadingElement>(null);
+  const retry = () => {
+    onRetry?.();
+    // The button goes away, and the focus would go with it.
+    title.current?.focus({ preventScroll: true });
+  };
   const shown = pending || error ? null : response;
   const summary = shown
     ? `${shown.status} ${statusWords(shown.status)}, ${formatLatency(shown.durationMs)}`
@@ -66,7 +72,9 @@ export function ResponseViewer({
       aria-label="Response"
     >
       <header className={barClass}>
-        <h2 className={responseClass.title}>Response</h2>
+        <h2 ref={title} tabIndex={-1} className={responseClass.title}>
+          Response
+        </h2>
         {shown?.body ? (
           <CopyButton word text={shown.body} label="Copy the body" />
         ) : null}
@@ -89,7 +97,7 @@ export function ResponseViewer({
               title="Could not reach the server"
               text={error}
               action={
-                onRetry ? <Button onClick={onRetry}>Send again</Button> : null
+                onRetry ? <Button onClick={retry}>Send again</Button> : null
               }
             />
           ) : (
@@ -200,6 +208,7 @@ function Body({
   onMark: ((field: string | null) => void) | undefined;
 }) {
   const body = useMemo(() => readBody(response), [response]);
+  const box = useRef<HTMLDivElement>(null);
   const [folded, setFolded] = useState<string[]>([]);
   const [limit, setLimit] = useState(ROWS_AT_ONCE);
   const [shown, setShown] = useState(response);
@@ -224,8 +233,17 @@ function Body({
     );
   }
   const { rows, more } = bodyRows(body.value, folded, limit);
+  const showMore = () => {
+    const next = limit + ROWS_AT_ONCE * 5;
+    setLimit(next);
+    // With the last rows the button goes away, and the focus with it.
+    if (!bodyRows(body.value, folded, next).more) {
+      box.current?.focus({ preventScroll: true });
+    }
+  };
   return (
     <div
+      ref={box}
       className={responseClass.body}
       // A box that scrolls has to be reachable with the keyboard.
       tabIndex={0}
@@ -250,11 +268,7 @@ function Body({
         ))}
       </div>
       {more ? (
-        <button
-          type="button"
-          className={responseClass.more}
-          onClick={() => setLimit(limit + ROWS_AT_ONCE * 5)}
-        >
+        <button type="button" className={responseClass.more} onClick={showMore}>
           Show more
         </button>
       ) : null}

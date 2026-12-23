@@ -155,4 +155,5 @@ export function scrollToRow(
 
 /** An id for the page, whatever characters the request's own id has. */
 export const rowId = (list: string, request: string): string =>
-  `${list}-${encodeURIComponent(request)}`;
+  // Half of a character pair cannot be encoded.
+  `${list}-${encodeURIComponent(request.replace(/\p{Surrogate}/gu, "\ufffd"))}`;

@@ -1,18 +1,23 @@
 import "@ui-sdk/web/waterfall";
 import { visibleWaterfallRows } from "@ui-sdk/core/waterfall";
 import { Schema } from "effect";
-import { UiSchema } from "effect/ui";
-import { Html } from "effect/ui/html";
+import { Component, UiSchema } from "effect/ui";
+import { Html, HtmlCommand } from "effect/ui/html";
 import { ChevronRight, CircleX, Unlink } from "lucide";
 import { texture } from "../core/dither";
 import { formatLatency, plural, revealHidden } from "../core/format";
 import {
+  barPlace,
   barText,
   branchesOf,
+  CUT_TEXT,
+  nestSpans,
+  rowsFor,
   SPAN_LABEL,
-  spanTree,
+  timeSpans,
   type SpanKind,
   type SpanNode,
+  type SpanTime,
 } from "../core/spans";
 import { panelHead } from "../core/styles";
 import {
@@ -62,7 +67,6 @@ const UiWaterfall = Html.customElement({
     value: Schema.NullOr(Schema.String),
     expanded: Schema.Array(Schema.String),
     format: Schema.Any,
-    getBarLabel: Schema.Any,
   },
   events: {
     valuechange: Detail(Schema.NullOr(Schema.String)),
@@ -90,24 +94,28 @@ const TraceWaterfallMessage = UiSchema.TaggedEnum({
     branches: Schema.Array(Schema.String),
     expanded: Schema.Array(Schema.String),
   },
-  ReachedRow: { index: Schema.Number },
-  ClickedMore: {},
+  NeedsRows: { limit: Schema.Number },
   ClickedRetry: {},
 });
 
 const LEGEND: readonly SpanKind[] = ["db", "fetch", "job"];
 const waiting = texture(0.36, 8);
-const treeOf = remember(spanTree);
-const openBranchesOf = remember(branchesOf);
+// None of this changes with the time, so UI SDK does not index it again.
+const treeOf = remember(nestSpans);
+const allBranchesOf = remember(branchesOf);
+const expandedOf = remember(
+  (branches: readonly string[], closed: readonly string[]) =>
+    branches.filter((id) => !closed.includes(id)),
+);
+const visibleOf = remember(visibleWaterfallRows);
+const timesOf = remember(timeSpans);
 /** The same array while the trace is as long, because a new one is set again. */
 const rangeOf = remember((_roots: readonly SpanNode[], duration: number) => [
   0,
   Math.max(duration, 0.001),
 ]);
-const describe = (
-  item: SpanNode,
-  { start, duration }: { start: string; duration: string },
-) => barText(item, start, duration);
+
+const Row = Html.ref("TraceSpan", "ui-waterfall-row");
 
 const TraceWaterfallDef = Html.component({
   name: "TraceWaterfall",
@@ -122,63 +130,64 @@ const TraceWaterfallDef = Html.component({
   events: TraceWaterfallEvents,
 });
 
-const details = TraceWaterfallDef.fragment((h, node: SpanNode) => {
-  const { span, orphan, start, duration } = node;
-  return h.div
-    .key(`${span.id} details`)
-    .attr("role", "row")
-    .children(
-      h.div.attrs({ role: "gridcell", "aria-colspan": "3" }).children(
-        h.div.class(waterfallClass.details).children(
-          h.div
-            .class(waterfallClass.facts)
-            .children(
-              h.span(SPAN_LABEL[span.kind]),
-              h.span(`Starts at +${formatLatency(start)}`),
-              h.span(
-                `${span.durationMs === null ? "Still running after" : "Takes"} ${formatLatency(duration)}`,
+const details = TraceWaterfallDef.fragment(
+  (h, { span, cut }: SpanNode, { start, duration }: SpanTime) => {
+    return h.div
+      .key(`${span.id} details`)
+      .attr("role", "row")
+      .children(
+        h.div.attrs({ role: "gridcell", "aria-colspan": "3" }).children(
+          h.div.class(waterfallClass.details).children(
+            h.div
+              .class(waterfallClass.facts)
+              .children(
+                h.span(SPAN_LABEL[span.kind]),
+                h.span(`Starts at +${formatLatency(start)}`),
+                h.span(
+                  `${span.durationMs === null ? "Still running after" : "Takes"} ${formatLatency(duration)}`,
+                ),
+                Button(h, { variant: "ghost", size: "text" })
+                  .class("ml-auto")
+                  .on("click", TraceWaterfallMessage.ClosedSpan())
+                  .children("Hide"),
               ),
-              Button(h, { variant: "ghost", size: "text" })
-                .class("ml-auto")
-                .on("click", TraceWaterfallMessage.ClosedSpan())
-                .children("Hide"),
-            ),
-          orphan
-            ? h.p
-                .class("text-muted-foreground")
-                .children(
-                  `The span that started this one is missing: ${revealHidden(span.parentId ?? "")}`,
-                )
-            : null,
-          span.error
-            ? h.div
-                .class(waterfallClass.error)
-                .children(
-                  h.p
-                    .class(waterfallClass.errorName)
-                    .children(revealHidden(span.error.name ?? "Failed")),
-                  h.p
-                    .class(waterfallClass.errorText)
-                    .children(revealHidden(span.error.message)),
-                )
-            : null,
-          span.error?.stack
-            ? TextBlock(h, {
-                key: `stack ${span.id}`,
-                props: {
-                  title: "Stack",
-                  tone: "error",
-                  text: span.error.stack,
-                },
-              })
-            : null,
-          span.attributes && Object.keys(span.attributes).length > 0
-            ? ArgumentList(h, { title: "Attributes", value: span.attributes })
-            : null,
+            cut
+              ? h.p
+                  .class("text-muted-foreground")
+                  .children(
+                    `${CUT_TEXT[cut].title}: ${revealHidden(span.parentId ?? "")}`,
+                  )
+              : null,
+            span.error
+              ? h.div
+                  .class(waterfallClass.error)
+                  .children(
+                    h.p
+                      .class(waterfallClass.errorName)
+                      .children(revealHidden(span.error.name ?? "Failed")),
+                    h.p
+                      .class(waterfallClass.errorText)
+                      .children(revealHidden(span.error.message)),
+                  )
+              : null,
+            span.error?.stack
+              ? TextBlock(h, {
+                  key: `stack ${span.id}`,
+                  props: {
+                    title: "Stack",
+                    tone: "error",
+                    text: span.error.stack,
+                  },
+                })
+              : null,
+            span.attributes && Object.keys(span.attributes).length > 0
+              ? ArgumentList(h, { title: "Attributes", value: span.attributes })
+              : null,
+          ),
         ),
-      ),
-    );
-});
+      );
+  },
+);
 
 const mark = <M>(
   h: Html.H<M>,
@@ -193,12 +202,20 @@ const mark = <M>(
     .children(Icon(h, icon), h.span.class("sr-only").children(says));
 
 const spanRow = TraceWaterfallDef.fragment(
-  (h, node: SpanNode, index: number, open: boolean) => {
-    const { span, orphan, parts } = node;
+  (
+    h,
+    node: SpanNode,
+    time: SpanTime,
+    whole: number,
+    index: number,
+    open: boolean,
+  ) => {
+    const { span, cut } = node;
     const running = span.durationMs === null;
     const fill = span.error ? SPAN_FAILED : SPAN_FILL[span.kind];
     return UiRow(h)
       .key(span.id)
+      .ref(Row.at(span.id))
       .class(waterfallClass.row)
       .attrs({ value: span.id, "aria-rowindex": String(index + 2) })
       .on("click", TraceWaterfallMessage.PressedSpan({ id: span.id }))
@@ -230,23 +247,25 @@ const spanRow = TraceWaterfallDef.fragment(
             span.error
               ? mark(h, CircleX, "text-destructive", "Failed", "Failed")
               : null,
-            orphan
+            cut
               ? mark(
                   h,
                   Unlink,
                   "text-brick-waiting",
-                  "The span that started this one is missing",
-                  "Its parent is missing",
+                  CUT_TEXT[cut].title,
+                  CUT_TEXT[cut].says,
                 )
               : null,
           ),
         UiBar(h)
           .class(waterfallClass.bar)
+          .attr("aria-label", barText(node, time))
           .children(
             h.span
               .class(waterfallClass.fill, running && waterfallClass.running)
+              .style(barPlace(time, whole))
               .children(
-                parts.map((each) =>
+                time.parts.map((each) =>
                   h.i.class(waterfallClass.part, fill).style({
                     insetInlineStart: `${each.from * 100}%`,
                     width: `${(each.to - each.from) * 100}%`,
@@ -258,7 +277,7 @@ const spanRow = TraceWaterfallDef.fragment(
         UiCell(h)
           .class(waterfallClass.took)
           .children(
-            formatLatency(node.duration),
+            formatLatency(time.duration),
             running ? h.span.class("sr-only").children(" so far") : null,
           ),
       );
@@ -298,14 +317,19 @@ export const TraceWaterfall = TraceWaterfallDef.make({
     // Pressing an open row once more closes it.
     PressedSpan: ($, { id }) =>
       $.evolve({ open: (open) => (open === id ? null : id) }),
-    ClosedSpan: ($) => $.evolve({ open: null }),
+    ClosedSpan: ($) => {
+      const { open } = $.model;
+      if (open === null) return $.model;
+      // "Hide" goes away, so the focus goes back to the span.
+      return $.evolve({ open: null }).run(
+        HtmlCommand.focus(Row.at(open), () => Component.noop, {
+          preventScroll: true,
+        }),
+      );
+    },
     ChangedExpanded: ($, { branches, expanded }) =>
       $.evolve({ closed: branches.filter((id) => !expanded.includes(id)) }),
-    ReachedRow: ($, { index }) =>
-      index < $.model.limit
-        ? $.model
-        : $.evolve({ limit: index + SPANS_AT_ONCE }),
-    ClickedMore: ($) => $.evolve({ limit: (limit) => limit + SPANS_AT_ONCE }),
+    NeedsRows: ($, { limit }) => $.evolve({ limit }),
     ClickedRetry: ($) => $.emit(TraceWaterfallEvents.RequestedRetry()),
   },
   subscriptions: ({ props }) => [
@@ -325,13 +349,15 @@ export const TraceWaterfall = TraceWaterfallDef.make({
       className,
     } = h.props;
     const running = spans.some((span) => span.durationMs === null);
-    const { roots, duration } = treeOf(
-      spans,
+    const tree = treeOf(spans);
+    const branches = allBranchesOf(tree);
+    const expanded = expandedOf(branches, model.closed);
+    const rows = visibleOf(tree.roots, expanded);
+    const { times, duration } = timesOf(
+      tree,
       h.props.now ?? (running ? model.now : null),
     );
-    const branches = openBranchesOf(roots);
-    const expanded = branches.filter((id) => !model.closed.includes(id));
-    const rows = visibleWaterfallRows(roots, expanded);
+    const drawn = rowsFor(tree, model.limit, h.props.defaultSpanId ?? null);
     return h.section
       .class(waterfallClass.root, className)
       .attrs({ "data-brick": "trace-waterfall", "aria-label": "Trace" })
@@ -397,12 +423,11 @@ export const TraceWaterfall = TraceWaterfallDef.make({
                       "aria-rowcount": String(rows.length + 1),
                     })
                     .props({
-                      items: roots,
-                      range: rangeOf(roots, duration),
+                      items: tree.roots,
+                      range: rangeOf(tree.roots, duration),
                       value: model.open,
                       expanded,
                       format: formatLatency,
-                      getBarLabel: describe,
                     })
                     // The rows say themselves when they are pressed.
                     .on("valuechange", () => undefined, {
@@ -418,7 +443,11 @@ export const TraceWaterfall = TraceWaterfallDef.make({
                       { preventDefault: "always" },
                     )
                     .on("highlight", ({ index }) =>
-                      TraceWaterfallMessage.ReachedRow({ index }),
+                      index < drawn
+                        ? undefined
+                        : TraceWaterfallMessage.NeedsRows({
+                            limit: index + SPANS_AT_ONCE,
+                          }),
                     )
                     .children(
                       UiHeaderRow(h)
@@ -442,23 +471,29 @@ export const TraceWaterfall = TraceWaterfallDef.make({
                             .class("sr-only")
                             .children("Duration"),
                         ),
-                      rows.slice(0, model.limit).flatMap(({ item, index }) => {
+                      rows.slice(0, drawn).flatMap(({ item, index }) => {
                         const node = item as SpanNode;
+                        const time = times.get(item.value)!;
                         const open = model.open === item.value;
                         return [
-                          spanRow(h, node, index, open),
-                          open ? details(h, node) : null,
+                          spanRow(h, node, time, duration, index, open),
+                          open ? details(h, node, time) : null,
                         ];
                       }),
                     ),
-                  rows.length > model.limit
+                  rows.length > drawn
                     ? h.div
                         .class("flex justify-center border-t border-border p-2")
                         .children(
                           Button(h)
-                            .on("click", TraceWaterfallMessage.ClickedMore())
+                            .on(
+                              "click",
+                              TraceWaterfallMessage.NeedsRows({
+                                limit: drawn + SPANS_AT_ONCE,
+                              }),
+                            )
                             .children(
-                              `Show more of the ${plural(rows.length - model.limit, "span")} left`,
+                              `Show more of the ${plural(rows.length - drawn, "span")} left`,
                             ),
                         )
                     : null,

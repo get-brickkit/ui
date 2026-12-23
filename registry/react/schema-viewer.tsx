@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { ApiSchema } from "../core/api";
 import { revealHidden } from "../core/format";
 import { schemaRows, type SchemaRow } from "../core/schema-rows";
@@ -35,6 +35,12 @@ export function SchemaViewer({
   className,
 }: SchemaViewerProps) {
   const [turned, setTurned] = useState<string[]>([]);
+  const top = useRef<HTMLHeadingElement>(null);
+  const retry = () => {
+    onRetry?.();
+    // The button goes away, and the focus would go with it.
+    top.current?.focus({ preventScroll: true });
+  };
   const heading = revealHidden(title ?? schema?.name ?? "") || "Schema";
   return (
     <section
@@ -43,14 +49,16 @@ export function SchemaViewer({
       aria-label={heading}
     >
       <header className={panelHead.root}>
-        <h2 className={panelHead.title}>{heading}</h2>
+        <h2 ref={top} tabIndex={-1} className={panelHead.title}>
+          {heading}
+        </h2>
       </header>
       {error ? (
         <Notice
           alert
           title="Could not load the schema"
           text={error}
-          action={onRetry ? <Button onClick={onRetry}>Try again</Button> : null}
+          action={onRetry ? <Button onClick={retry}>Try again</Button> : null}
         />
       ) : loading ? (
         <Placeholder />

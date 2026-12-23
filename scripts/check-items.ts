@@ -43,10 +43,10 @@ if (!flags.includes("--no-build") || !existsSync(dist)) {
 }
 
 const problems: string[] = [];
-const server = serveStatic(dist, 5293);
+const server = serveStatic(dist);
 const browser = await chromium.launch();
 const address = (query: Record<string, string>) =>
-  `http://localhost:5293/?${new URLSearchParams(query)}`;
+  `${server.url}?${new URLSearchParams(query)}`;
 
 /** What is in the page, as somebody would find it. */
 async function read(page: Page) {

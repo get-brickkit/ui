@@ -1,6 +1,6 @@
 import { Schema } from "effect";
-import { UiSchema } from "effect/ui";
-import { Html } from "effect/ui/html";
+import { Component, UiSchema } from "effect/ui";
+import { Html, HtmlCommand } from "effect/ui/html";
 import { ChevronDown, ChevronRight } from "lucide";
 import { revealHidden } from "../core/format";
 import { schemaRows, type SchemaRow } from "../core/schema-rows";
@@ -35,6 +35,8 @@ const SchemaViewerMessage = UiSchema.TaggedEnum({
   ClickedRow: { key: Schema.String },
   ClickedRetry: {},
 });
+
+const Title = Html.ref("SchemaViewerTitle", "h2");
 
 const rowOf = <M>(h: Html.H<M>, row: SchemaRow, turn: M) => {
   const { open } = row;
@@ -118,7 +120,11 @@ export const SchemaViewer = Html.component({
             ? turned.filter((each) => each !== key)
             : [...turned, key],
       }),
-    ClickedRetry: ($) => $.emit(SchemaViewerEvents.RequestedRetry()),
+    ClickedRetry: ($) =>
+      $.emit(SchemaViewerEvents.RequestedRetry()).run(
+        // The button goes away, and the focus would go with it.
+        HtmlCommand.focus(Title, () => Component.noop, { preventScroll: true }),
+      ),
   },
   view: (h, { turned }) => {
     const {
@@ -136,7 +142,13 @@ export const SchemaViewer = Html.component({
       .children(
         h.header
           .class(panelHead.root)
-          .children(h.h2.class(panelHead.title).children(heading)),
+          .children(
+            h.h2
+              .ref(Title)
+              .class(panelHead.title)
+              .attr("tabindex", "-1")
+              .children(heading),
+          ),
         error
           ? Notice(h, {
               alert: true,

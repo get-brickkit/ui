@@ -78,6 +78,41 @@ export function SiteHeader() {
   );
 }
 
+const COMPONENTS = "/docs/components";
+
+type FooterLink = readonly [title: string, to: string, hash?: string];
+
+/** One row: a component is found through its group. */
+const COLUMNS: Array<readonly [title: string, links: FooterLink[]]> = [
+  ...nav
+    .filter(({ title }) => title === "Guides")
+    .map(({ title, pages }) => {
+      const links = pages.map((page): FooterLink => [page.title, page.path]);
+      return [title, links] as const;
+    }),
+  [
+    "Components",
+    [
+      ["All components", COMPONENTS],
+      ...nav
+        .filter(({ pages }) =>
+          pages.some(({ path }) => path.startsWith(`${COMPONENTS}/`)),
+        )
+        .map(({ title }): FooterLink => [
+          title,
+          COMPONENTS,
+          title.toLowerCase(),
+        ]),
+    ],
+  ],
+  [
+    "Kits",
+    kits.map(({ title, path }, index): FooterLink => [
+      index === 0 ? "All kits" : title,
+      path,
+    ]),
+  ],
+];
 const PROJECT = [
   ["GitHub", site.repo],
   ["Sponsor", site.sponsor],
@@ -95,13 +130,15 @@ export function SiteFooter() {
         </p>
         <p>MIT licensed</p>
       </div>
-      {[...nav, { title: "Kits", pages: kits.slice(1) }].map((group) => (
-        <nav key={group.title} aria-label={group.title}>
-          <h2>{group.title}</h2>
+      {COLUMNS.map(([name, links]) => (
+        <nav key={name} aria-label={name}>
+          <h2>{name}</h2>
           <ul>
-            {group.pages.map(({ path, title }) => (
-              <li key={path}>
-                <Link to={path}>{title}</Link>
+            {links.map(([title, to, hash]) => (
+              <li key={title}>
+                <Link to={to} {...(hash ? { hash } : {})}>
+                  {title}
+                </Link>
               </li>
             ))}
           </ul>

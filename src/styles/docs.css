@@ -17,7 +17,7 @@
     @apply text-foreground;
   }
   .site-footer {
-    @apply grid grid-cols-2 gap-x-6 gap-y-10 border-t border-border px-5 py-12 text-sm text-muted-foreground sm:px-6 lg:grid-cols-4 lg:py-16;
+    @apply grid grid-cols-2 gap-x-6 gap-y-10 border-t border-border px-5 py-12 text-sm text-muted-foreground sm:px-6 lg:grid-cols-[2fr_repeat(4,1fr)] lg:py-16;
   }
   .site-footer > div {
     @apply flex flex-col gap-3 max-lg:col-span-2;
@@ -39,6 +39,16 @@
   }
   .search-button {
     @apply inline-flex h-8 cursor-pointer items-center gap-2 rounded-md border border-input px-2.5 text-xs text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground md:w-52 md:pr-1.5;
+  }
+  /* The head knows the system before React does, so the key is there at once. */
+  .search-button kbd.invisible {
+    @apply visible;
+  }
+  :root:not([data-mac]) .search-button kbd.invisible > * {
+    @apply hidden;
+  }
+  :root:not([data-mac]) .search-button kbd.invisible::after {
+    content: "Ctrl" / "";
   }
   .search-dialog {
     @apply fixed top-[12vh] left-1/2 z-50 w-[min(calc(100vw-1.5rem),36rem)] -translate-x-1/2 overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground shadow-lg outline-none;
@@ -369,8 +379,21 @@
   .tab {
     @apply relative cursor-pointer rounded-md px-2 py-1 font-sans text-xs text-muted-foreground transition-colors hover:text-foreground;
   }
-  .tab[aria-pressed="true"] {
+  .tab[aria-pressed="true"],
+  :root:not([data-package-manager]) [data-manager-tab="npm"],
+  :root[data-package-manager="npm"] [data-manager-tab="npm"],
+  :root[data-package-manager="pnpm"] [data-manager-tab="pnpm"],
+  :root[data-package-manager="yarn"] [data-manager-tab="yarn"],
+  :root[data-package-manager="bun"] [data-manager-tab="bun"] {
     @apply bg-accent font-medium text-foreground;
+  }
+  /* The HTML of a command has one for each package manager, as with the versions. */
+  :root:not([data-package-manager]) [data-manager]:not([data-manager="npm"]),
+  :root[data-package-manager="npm"] [data-manager]:not([data-manager="npm"]),
+  :root[data-package-manager="pnpm"] [data-manager]:not([data-manager="pnpm"]),
+  :root[data-package-manager="yarn"] [data-manager]:not([data-manager="yarn"]),
+  :root[data-package-manager="bun"] [data-manager]:not([data-manager="bun"]) {
+    @apply hidden;
   }
   .states {
     @apply mb-3 flex flex-wrap gap-1;

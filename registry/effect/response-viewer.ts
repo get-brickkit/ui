@@ -1,6 +1,6 @@
 import { Schema } from "effect";
-import { UiSchema } from "effect/ui";
-import { Html } from "effect/ui/html";
+import { Component, UiSchema } from "effect/ui";
+import { Html, HtmlCommand } from "effect/ui/html";
 import { ChevronDown, ChevronRight } from "lucide";
 import {
   bodyRows,
@@ -76,6 +76,9 @@ const ResponseViewerDef = Html.component({
   message: ResponseViewerMessage,
   events: ResponseViewerEvents,
 });
+const Title = Html.ref("ResponseViewerTitle", "h2");
+const BodyBox = Html.ref("ResponseViewerBody", "div");
+
 const START = { folded: [], limit: ROWS_AT_ONCE };
 
 const line = ResponseViewerDef.fragment((h, row: BodyRow) => {
@@ -163,6 +166,7 @@ const body = ResponseViewerDef.fragment(
     }
     const { rows, more } = bodyRows(read.value, folded, limit);
     return h.div
+      .ref(BodyBox)
       .key("body")
       .class(responseClass.body)
       .attrs({
@@ -274,7 +278,11 @@ export const ResponseViewer = ResponseViewerDef.make({
       ? undefined
       : ResponseViewerMessage.ChangedResponse(),
   update: {
-    ClickedRetry: ($) => $.emit(ResponseViewerEvents.RequestedRetry()),
+    ClickedRetry: ($) =>
+      $.emit(ResponseViewerEvents.RequestedRetry()).run(
+        // The button goes away, and the focus would go with it.
+        HtmlCommand.focus(Title, () => Component.noop, { preventScroll: true }),
+      ),
     MarkedField: ($, { field }) =>
       $.emit(ResponseViewerEvents.RequestedMark({ field })),
     ClickedFold: ($, { key }) =>
@@ -284,8 +292,21 @@ export const ResponseViewer = ResponseViewerDef.make({
             ? folded.filter((each) => each !== key)
             : [...folded, key],
       }),
-    ClickedMore: ($) =>
-      $.evolve({ limit: (limit) => limit + ROWS_AT_ONCE * 5 }),
+    ClickedMore: ($) => {
+      const limit = $.model.limit + ROWS_AT_ONCE * 5;
+      const { response } = $.props;
+      const read = response && bodyOf(response);
+      const next = $.evolve({ limit });
+      return read?.kind === "json" &&
+        !bodyRows(read.value, $.model.folded, limit).more
+        ? // With the last rows the button goes away, and the focus with it.
+          next.run(
+            HtmlCommand.focus(BodyBox, () => Component.noop, {
+              preventScroll: true,
+            }),
+          )
+        : next;
+    },
     ChangedResponse: ($) => $.evolve(START),
   },
   view: (h, { folded, limit }) => {
@@ -302,7 +323,11 @@ export const ResponseViewer = ResponseViewerDef.make({
       .attrs({ "data-brick": "response-viewer", "aria-label": "Response" })
       .children(
         h.header.class(barClass).children(
-          h.h2.class(responseClass.title).children("Response"),
+          h.h2
+            .ref(Title)
+            .class(responseClass.title)
+            .attr("tabindex", "-1")
+            .children("Response"),
           shown?.body
             ? CopyButton(h, {
                 props: { text: shown.body, label: "Copy the body", word: true },

@@ -601,7 +601,12 @@ export type FormField = {
   value: DraftValue;
   options: ReadonlyArray<{ value: string; label: string }>;
   /** The button beside it. */
-  action: { does: "add" | "leave-out"; says: string } | null;
+  action: {
+    does: "add" | "leave-out";
+    says: string;
+    /** The list is full. The button stays, so nobody loses their place. */
+    full?: true;
+  } | null;
   error: string | null;
 };
 /** Under the last field of an item. */
@@ -670,9 +675,11 @@ function rowsOf(
         : [],
     action:
       control === "list"
-        ? full
-          ? null
-          : { does: "add", says: items.length > 0 ? "Add another" : "Add" }
+        ? {
+            does: "add",
+            says: items.length > 0 ? "Add another" : "Add",
+            ...(full ? { full } : {}),
+          }
         : (control === "group" || control === "switch") && leavable
           ? value === null
             ? { does: "add", says: control === "switch" ? "Left out" : "Add" }
@@ -825,6 +832,15 @@ function handError(errors: ReadonlyMap<string, string>): string | null {
 /** What the input of a row is called, after the name of the form. */
 export const inputId = (section: FormSection, index?: number): string =>
   index === undefined ? section.id : `${section.id}-${index}`;
+
+/** The button of the list that an item is in, to go there when the item goes. */
+export function listOf(section: FormSection, item: DraftPath): string {
+  const key = pathKey(item.slice(0, -1));
+  return inputId(
+    section,
+    section.rows.findIndex((row) => row.key === key),
+  );
+}
 
 /** The first input with something wrong in it, to go there. */
 export function firstWrong(sections: readonly FormSection[]): string | null {

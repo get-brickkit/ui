@@ -60,7 +60,7 @@ const awkwardApproval = run([
       [UNBROKEN]: UNBROKEN,
       command: `rm -rf /tmp/${"build/".repeat(60)}\ncurl https://example.test`,
       "": "",
-      __proto__: "kept",
+      ["__proto__"]: "kept",
       nested: { list: [1, 2, { deep: [null, true, "x"] }] },
       hidden: "safe\u202E\u200Bgnp.exe",
       count: 0,
@@ -166,7 +166,7 @@ const manyTools: McpServer[] = [
         required: [UNBROKEN],
         properties: {
           [UNBROKEN]: { type: "string", description: UNBROKEN },
-          __proto__: { type: "string" },
+          ["__proto__"]: { type: "string" },
           pick: { enum: [UNBROKEN, ARABIC, "", 0, null] },
           many: Object.fromEntries([["type", "integer"]]),
         },
@@ -214,6 +214,15 @@ const manySpans = (count: number): TraceSpan[] =>
     kind: (["db", "fetch", "job", "action"] as const)[index % 4]!,
     startedAt: T + index,
     durationMs: count * 2 - index,
+  }));
+const deepSpans = (count: number): TraceSpan[] =>
+  Array.from({ length: count }, (_, index) => ({
+    id: `s${index}`,
+    parentId: index === 0 ? null : `s${index - 1}`,
+    name: `level ${index}`,
+    kind: "action",
+    startedAt: T + index,
+    durationMs: count * 2 - index * 2,
   }));
 const awkwardSpans: TraceSpan[] = [
   ...NAMES.map((name, index): TraceSpan => ({
@@ -285,6 +294,9 @@ export const WORST: Record<string, Record<string, unknown>> = {
   },
   "trace-waterfall": {
     "2000 spans": { spans: manySpans(2000) },
+    // It is the 617th row.
+    "2000 spans, one open": { spans: manySpans(2000), defaultSpanId: "s500" },
+    "10000 levels": { spans: deepSpans(10_000) },
     "awkward text": {
       spans: awkwardSpans,
       label: UNBROKEN,

@@ -9,6 +9,7 @@ import {
   firstWrong,
   formSections,
   inputId,
+  listOf,
   readDraft,
   removeFromDraft,
   writeByHand,
@@ -55,7 +56,8 @@ const RequestFormMessage = UiSchema.TaggedEnum({
     value: Schema.NullOr(Schema.Union([Schema.String, Schema.Boolean])),
   },
   ClickedAdd: { path: DraftPath },
-  ClickedRemove: { path: DraftPath },
+  /** `list` is the id of the button that gets the focus. */
+  ClickedRemove: { path: DraftPath, list: Schema.String },
   ChangedJson: { json: Schema.String },
   PickedWay: { way: Schema.Literals(["form", "json"]) },
   MarkedField: { field: Schema.NullOr(Schema.String) },
@@ -210,12 +212,14 @@ const rowOf = RequestFormDef.fragment((h, id: string, row: FormField) => {
           type: "button",
           "aria-label": `${action.says}: ${revealHidden(row.label)}`,
           "aria-describedby": wrong ?? undefined,
+          "aria-disabled": action.full ? "true" : undefined,
         })
-        .on(
-          "click",
-          action.does === "add"
-            ? RequestFormMessage.ClickedAdd({ path })
-            : RequestFormMessage.ChangedField({ path, value: null }),
+        .on("click", () =>
+          action.full
+            ? undefined
+            : action.does === "add"
+              ? RequestFormMessage.ClickedAdd({ path })
+              : RequestFormMessage.ChangedField({ path, value: null }),
         )
         .children(action.says)
     : null;
@@ -328,7 +332,10 @@ const sectionOf = RequestFormDef.fragment(
                 })
                 .on(
                   "click",
-                  RequestFormMessage.ClickedRemove({ path: row.path }),
+                  RequestFormMessage.ClickedRemove({
+                    path: row.path,
+                    list: `${id}-${listOf(section, row.path)}`,
+                  }),
                 )
                 .children(row.says)
             : rowOf(h, `${id}-${inputId(section, index)}`, row),
@@ -357,7 +364,9 @@ export const RequestForm = RequestFormDef.make({
     return RequestFormMessage.match(message, {
       ChangedField: ({ path, value }) => change(editDraft(draft, path, value)),
       ClickedAdd: ({ path }) => change(addToDraft(operation, draft, path)),
-      ClickedRemove: ({ path }) => change(removeFromDraft(draft, path)),
+      ClickedRemove: ({ path, list }) =>
+        // The button goes away, and the focus would go with it.
+        change(removeFromDraft(draft, path)).run(FocusInput.make({ id: list })),
       ChangedJson: ({ json }) => change({ ...draft, json }),
       PickedWay: ({ way }) => {
         if (way === "json") return change(writeByHand(operation, draft));

@@ -97,12 +97,16 @@ export const API_SCENARIOS: Scenario[] = [
     name: "items are added and removed, and a field is left out",
     at: item("request-form", "ready"),
     async run({ page, expect }) {
-      const { form, field } = parts(page);
+      const { form, field, focused } = parts(page);
       await form.getByRole("button", { name: "Add another: items" }).click();
       await field("items 2 sku").fill("CUP-1");
       await form
         .getByRole("button", { name: "Remove item 1 of items" })
         .click();
+      expect(
+        (await focused()) === "Add another: items",
+        `the focus went to ${await focused()}`,
+      );
       expect(
         (await field("items 1 sku").inputValue()) === "CUP-1",
         "the wrong item went away",
@@ -238,6 +242,17 @@ export const API_SCENARIOS: Scenario[] = [
       expect((await rows.count()) === 300, `${await rows.count()} rows`);
       await answer.getByRole("button", { name: "Show more" }).click();
       expect((await rows.count()) === 1800, `${await rows.count()} rows`);
+      // With the last rows the button goes, and the body takes the focus.
+      await page.evaluate(() => {
+        const props = window.initialProps as { response: object };
+        const body = JSON.stringify(Array.from({ length: 400 }, () => 1));
+        window.redraw({ response: { ...props.response, body } });
+      });
+      expect((await rows.count()) === 300, "another answer shows all of it");
+      await answer.getByRole("button", { name: "Show more" }).click();
+      expect((await rows.count()) === 401, `${await rows.count()} rows`);
+      const { focused } = parts(page);
+      expect((await focused()) === "Body", `it is at ${await focused()}`);
       await page.evaluate(() => scrollTo(0, 0));
     },
   },

@@ -50,6 +50,11 @@ export function EndpointList({
       input.select();
     });
   }, []);
+  const retry = () => {
+    onRetry?.();
+    // The button goes away, and the focus would go with it.
+    search.current?.focus({ preventScroll: true });
+  };
   const found = findEndpoints(groups, query);
   return (
     <section
@@ -77,9 +82,7 @@ export function EndpointList({
             alert
             title="Could not load the endpoints"
             text={error}
-            action={
-              onRetry ? <Button onClick={onRetry}>Try again</Button> : null
-            }
+            action={onRetry ? <Button onClick={retry}>Try again</Button> : null}
           />
         ) : loading ? (
           <Placeholder />

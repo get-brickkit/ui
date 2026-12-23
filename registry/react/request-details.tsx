@@ -49,7 +49,12 @@ export type RequestDetailsProps = {
 };
 
 /** One request: the facts, what went wrong and what it logged. */
-export function RequestDetails({
+export function RequestDetails(props: RequestDetailsProps) {
+  // Another request starts with nothing open.
+  return <Details key={props.request?.id} {...props} />;
+}
+
+function Details({
   request,
   logs = [],
   loading = false,
@@ -194,7 +199,7 @@ export function RequestDetails({
           className="mt-2"
           onClick={() => setLimit(limit + LINES_AT_ONCE * 5)}
         >
-          Show more of the {plural(logs.length - limit, "line")} left
+          {`Show more of the ${plural(logs.length - limit, "line")} left`}
         </Button>
       ) : null}
       {error ? (

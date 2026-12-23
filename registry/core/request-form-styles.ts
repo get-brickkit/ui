@@ -49,7 +49,10 @@ export const formClass = {
   ),
   thumb:
     "block size-3.5 rounded-sm bg-muted-foreground transition-transform duration-150 in-aria-checked:translate-x-3.5 in-aria-checked:bg-primary-foreground motion-reduce:transition-none",
-  link: cx(LINK, "w-fit shrink-0"),
-  foot: "sticky bottom-0 z-10 -mt-px flex items-center gap-3 border-t border-border bg-card px-4 py-3.5 @lg:px-7",
+  link: cx(
+    LINK,
+    "w-fit shrink-0 aria-disabled:cursor-default aria-disabled:opacity-50",
+  ),
+  foot: "-mt-px flex items-center gap-3 border-t border-border bg-card px-4 py-3.5 @lg:px-7",
   send: "h-10 gap-3 pr-2.5 pl-4.5 font-semibold",
 };

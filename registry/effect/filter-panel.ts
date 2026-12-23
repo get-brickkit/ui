@@ -1,6 +1,6 @@
 import { Schema } from "effect";
-import { UiSchema } from "effect/ui";
-import { Html } from "effect/ui/html";
+import { Component, UiSchema } from "effect/ui";
+import { Html, HtmlCommand } from "effect/ui/html";
 import { texture } from "../core/dither";
 import { filterClass } from "../core/filter-styles";
 import { formatCount, revealHidden } from "../core/format";
@@ -59,6 +59,8 @@ const FilterPanelDef = Html.component({
   message: FilterPanelMessage,
   events: FilterPanelEvents,
 });
+
+const Title = Html.ref("FilterPanelTitle", "h2");
 
 const dots = texture(0.5);
 
@@ -155,6 +157,11 @@ export const FilterPanel = FilterPanelDef.make({
         FilterPanelEvents.RequestedFilters({
           filters: clearFilters($.props.filters),
         }),
+      ).run(
+        // The button goes away, and the focus would go with it.
+        HtmlCommand.focus(Title, () => Component.noop, {
+          preventScroll: true,
+        }),
       ),
     ClickedRetry: ($) => $.emit(FilterPanelEvents.RequestedRetry()),
   },
@@ -174,7 +181,11 @@ export const FilterPanel = FilterPanelDef.make({
         h.header
           .class(panelHead.root)
           .children(
-            h.h2.class(panelHead.title).children("Filters"),
+            h.h2
+              .ref(Title)
+              .class(panelHead.title)
+              .attr("tabindex", "-1")
+              .children("Filters"),
             hasFilters(filters)
               ? Button(h, { variant: "ghost", size: "text" })
                   .on("click", FilterPanelMessage.ClickedClear())

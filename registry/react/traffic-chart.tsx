@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -101,7 +102,11 @@ export function TrafficChart({
   const [active, setActive] = useState<number | null>(null);
   // The buckets that were there when the press began. They stay until it ends.
   const [pressed, setPressed] = useState<typeof latest | null>(null);
-  if (pressed && (loading || error)) setPressed(null);
+  // Without the bars, nothing says that the press or the pointer is gone.
+  if ((pressed || active !== null) && (loading || error)) {
+    setPressed(null);
+    setActive(null);
+  }
   const buckets = pressed ?? latest;
   const drag = useRef<WindowDrag | null>(null);
   // Bars that went away took the press with them, and nobody said it ended.
@@ -145,6 +150,8 @@ export function TrafficChart({
     drag.current = null;
     setPressed(null);
     if (event.pointerType === "mouse" || count === 0) return;
+    // Now, and not after the tap, when it would put the readout away again.
+    plot.current?.querySelector<HTMLElement>(":focus")?.blur();
     setActive(tapped(hold, bucketAt(placeOf(event), count), active));
   };
   const cancel = () => {
@@ -157,6 +164,8 @@ export function TrafficChart({
   };
 
   const steer = (edge: WindowEdge) => (event: KeyboardEvent) => {
+    // Alt and Left is the way back in the browser.
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
     const moved = moveEdge(event.key, edge, traffic);
     if (moved) {
       choose(moved.chosen);
@@ -164,6 +173,21 @@ export function TrafficChart({
     } else if (event.key === "Escape" && window) onWindowChange?.(null);
     else return;
     event.preventDefault();
+  };
+
+  // The button that clears the window goes away with it, and the focus would too.
+  const cleared = useRef(false);
+  useEffect(() => {
+    if (cleared.current && window === null) {
+      plot.current
+        ?.querySelector<HTMLElement>("[data-edge=end]")
+        ?.focus({ preventScroll: true });
+    }
+    cleared.current = false;
+  }, [window]);
+  const clear = () => {
+    cleared.current = true;
+    onWindowChange?.(null);
   };
 
   const legend = (outcome: Outcome) => (
@@ -335,11 +359,7 @@ export function TrafficChart({
           {shown && window ? ` ${bucketText(shown)}` : ""}
         </span>
         {window ? (
-          <Button
-            variant="ghost"
-            size="text"
-            onClick={() => onWindowChange?.(null)}
-          >
+          <Button variant="ghost" size="text" onClick={clear}>
             {live ? "Back to live" : "Show all of it"}
           </Button>
         ) : shown ? (

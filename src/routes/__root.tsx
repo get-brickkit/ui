@@ -8,7 +8,7 @@ import {
 } from "@tanstack/react-router";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { themeScript } from "@/components/theme-toggle";
-import { frameworkScript, headingScript } from "@/lib/choice";
+import { choiceScript, headingScript, macScript } from "@/lib/choice";
 import { site } from "@/lib/site";
 import appCss from "@/styles/app.css?url";
 
@@ -43,7 +43,8 @@ function Root() {
       <head>
         <HeadContent />
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-        <script dangerouslySetInnerHTML={{ __html: frameworkScript }} />
+        <script dangerouslySetInnerHTML={{ __html: choiceScript }} />
+        <script dangerouslySetInnerHTML={{ __html: macScript }} />
       </head>
       <body className="flex min-h-svh flex-col">
         <SiteHeader />

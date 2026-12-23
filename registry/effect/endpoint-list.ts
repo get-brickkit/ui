@@ -1,6 +1,6 @@
 import { Schema } from "effect";
-import { UiSchema } from "effect/ui";
-import { Html } from "effect/ui/html";
+import { Component, UiSchema } from "effect/ui";
+import { Html, HtmlCommand } from "effect/ui/html";
 import type { ApiEndpoint } from "../core/api";
 import { methodClass } from "../core/api-styles";
 import { findEndpoints, markFound, walkEndpoints } from "../core/endpoint-list";
@@ -40,6 +40,8 @@ const EndpointListMessage = UiSchema.TaggedEnum({
   ClickedEndpoint: { id: Schema.String },
   ClickedRetry: {},
 });
+
+const Search = Html.ref("EndpointListSearch", "input");
 
 const FollowKeys = attach("FollowKeys", (root) => {
   const search = root.querySelector("input")!;
@@ -135,7 +137,13 @@ export const EndpointList = Html.component({
     UpdatedQuery: ($, { query }) => $.evolve({ query }),
     ClickedEndpoint: ($, { id }) =>
       $.emit(EndpointListEvents.RequestedSelection({ id })),
-    ClickedRetry: ($) => $.emit(EndpointListEvents.RequestedRetry()),
+    ClickedRetry: ($) =>
+      $.emit(EndpointListEvents.RequestedRetry()).run(
+        // The button goes away, and the focus would go with it.
+        HtmlCommand.focus(Search, () => Component.noop, {
+          preventScroll: true,
+        }),
+      ),
   },
   view: (h, { query }) => {
     const {
@@ -157,6 +165,7 @@ export const EndpointList = Html.component({
           .class(endpointClass.find)
           .children(
             h.input
+              .ref(Search)
               .class("peer", endpointClass.search)
               .attrs({
                 type: "search",

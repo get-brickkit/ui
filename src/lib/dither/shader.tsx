@@ -273,6 +273,9 @@ const createRenderer = (
   );
   const program = gl.createProgram();
   if (!vertex || !fragment || !program) {
+    gl.deleteShader(vertex);
+    gl.deleteShader(fragment);
+    gl.deleteProgram(program);
     return null;
   }
   gl.attachShader(program, vertex);

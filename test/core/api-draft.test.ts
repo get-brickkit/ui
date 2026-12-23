@@ -133,7 +133,7 @@ describe("a draft", () => {
         row.kind === "remove"
           ? [row.label]
           : row.name === "items"
-            ? [row.action?.says ?? "full"]
+            ? [row.action?.full ? "full" : row.action?.says]
             : [],
       );
     // One has to stay, and three are all there can be.

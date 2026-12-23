@@ -1,8 +1,6 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { Blocks } from "@/components/docs/blocks";
 import { FrameworkTabs } from "@/components/docs/framework-tabs";
-import { useEffect } from "react";
-import { framework } from "@/lib/choice";
 import { loadPage } from "@/lib/docs";
 import { seo } from "@/lib/seo";
 import { useVersions } from "@/lib/versions";
@@ -38,9 +36,8 @@ export const Route = createFileRoute("/kits/$name")({
 });
 
 function Kit({ pages }: { pages: ReturnType<typeof Route.useLoaderData> }) {
-  const { title, description, item, parts, path } = pages.react;
+  const { title, description, item, parts } = pages.react;
   const versions = useVersions(pages);
-  useEffect(() => framework.follow(), [path]);
   return (
     <main id="content" className="kit-page">
       <header>

@@ -1,7 +1,7 @@
 /*
  * Checks the built site the way a visitor meets it, on a plain static server:
  *
- *   bun run build && bun scripts/check-site.ts [--shots=<dir>]
+ *   bun run build && bun scripts/check-site.ts [--shots=<dir>] [--name=<part of a step>]
  *
  * Every page: status, title, description, canonical, axe, console, width.
  * Home: the six request components on one stream, the boxes, the theme and the
@@ -20,10 +20,9 @@ const shots = process.argv
   ?.slice("--shots=".length);
 if (shots) mkdirSync(shots, { recursive: true });
 
-const PORT = 5291;
-const base = `http://localhost:${PORT}`;
 const client = join(ROOT, "dist/client");
-const server = serveStatic(client, PORT);
+const server = serveStatic(client);
+const base = server.url.origin;
 const browser = await chromium.launch();
 const problems: string[] = [];
 const expect = (ok: boolean, message: string) => {
@@ -59,6 +58,9 @@ async function open(
   page.on("console", (message) => {
     // Chromium without a GPU copies the canvas of the field, and warns about it.
     if (message.text().includes("GPU stall due to ReadPixels")) return;
+    // An unknown address, which the host answers with 404.html.
+    const { url } = message.location();
+    if (url === page.url() && message.text().includes("status of 404")) return;
     if (message.type() === "error" || message.type() === "warning") {
       problems.push(`${page.url()} logged: ${message.text().slice(0, 400)}`);
     }
@@ -77,7 +79,11 @@ const oneVersion = (page: Awaited<ReturnType<typeof open>>) =>
       document.querySelector("[aria-checked=true], .gallery") !== null,
   );
 
+const named = process.argv
+  .find((flag) => flag.startsWith("--name="))
+  ?.slice("--name=".length);
 async function step(name: string, run: () => Promise<void>) {
+  if (named && !name.includes(named)) return;
   try {
     await run();
     console.log(`ok: ${name}`);
@@ -159,7 +165,7 @@ await step(
 );
 
 await step("every page works without JavaScript", async () => {
-  const page = await browser.newPage({ javaScriptEnabled: false });
+  const page = await open({ javaScriptEnabled: false });
   for (const path of paths) {
     await page.goto(base + path);
     const words = (await page.locator("main").innerText()).length;
@@ -195,10 +201,24 @@ await step("Markdown, llms.txt, 404 and the /docs redirect", async () => {
       expect(llms.includes(`${file})`), `llms.txt does not list ${file}`);
     }
   }
-  const page = await browser.newPage();
-  const missing = await page.goto(`${base}/docs/nothing-here`);
-  expect(missing?.status() === 404, "an unknown page is not a 404");
-  await page.getByRole("heading", { name: "Page not found" }).waitFor();
+  const page = await open({}, "light");
+  const dark = () =>
+    page.evaluate(() => document.documentElement.classList.contains("dark"));
+  for (const path of ["/nothing-here", "/docs/nothing-here?a=b#c"]) {
+    const missing = await page.goto(base + path);
+    expect(missing?.status() === 404, `${path} is not a 404`);
+    await page.getByRole("heading", { name: "Page not found" }).waitFor();
+    // The menu of the phone and the theme need the page's script.
+    await page.getByRole("button", { name: "Search the docs" }).click();
+    await page.getByPlaceholder("Search the docs").waitFor();
+    await page.keyboard.press("Escape");
+    expect(!(await dark()), `${path} turns a light visitor dark`);
+    expect(page.url() === base + path, `${path} went to ${page.url()}`);
+    await page.getByRole("link", { name: "Go to the home page" }).click();
+    await page.locator(".wall").waitFor();
+    await page.goBack();
+    await page.getByRole("heading", { name: "Page not found" }).waitFor();
+  }
   await page.goto(`${base}/docs`);
   await page.waitForURL("**/docs/installation");
   await page.close();
@@ -242,6 +262,26 @@ await step(
     await page.close();
   },
 );
+
+await step("search shows the keys of the system", async () => {
+  for (const [platform, keys] of [
+    ["Win32", '"Ctrl K"'],
+    ["Linux x86_64", '"Ctrl K"'],
+    ["MacIntel", '"⌘K"'],
+  ] as const) {
+    const page = await open();
+    await page.addInitScript(
+      (name) => Object.defineProperty(navigator, "platform", { value: name }),
+      platform,
+    );
+    await page.goto(`${base}/docs/theming`);
+    const drawn = await page
+      .locator(".search-button [data-keys]")
+      .evaluate((each) => getComputedStyle(each, "::after").content);
+    expect(drawn.startsWith(keys), `${platform} shows ${drawn}`);
+    await page.close();
+  }
+});
 
 await step("the menu on a phone, and the focus after it", async () => {
   const page = await open({ viewport: { width: 390, height: 844 } });
@@ -428,6 +468,22 @@ await step("effect: the tabs change the page, and stay", async () => {
   await page.goto(`${base}/docs/mcp?framework=react`);
   await page.getByText("which items @brick has").waitFor();
   expect(page.url() === `${base}/docs/mcp`, `it is at ${page.url()}`);
+  // One that names something else is an address without one.
+  await page.goto(`${base}/docs/mcp?framework=svelte&from=mail`);
+  await page.getByText("which items @brick has").waitFor();
+  await page.waitForURL(`${base}/docs/mcp?from=mail`);
+  // The home page has no versions.
+  await pick("Effect");
+  await page.waitForURL(
+    ({ search }) =>
+      search.includes("framework=effect") && search.includes("from=mail"),
+  );
+  await page.getByRole("link", { name: "Brick UI home" }).click();
+  await page.locator(".wall").waitFor();
+  await page.waitForTimeout(200);
+  expect(page.url() === `${base}/`, `home is at ${page.url()}`);
+  await page.goto(`${base}/docs/mcp?framework=react`);
+  await page.waitForURL(`${base}/docs/mcp`);
   // The gallery is the same in both.
   await page.goto(`${base}/docs/components`);
   expect((await tabs.count()) === 0, "the gallery has tabs");
@@ -483,6 +539,8 @@ await step(
       ["react", item, "react"],
       [null, item, "react"],
       ["effect", "/docs/installation", "effect"],
+      ["effect", "/kits/api", "effect"],
+      [null, "/kits/requests?framework=effect", "effect"],
     ] as const;
     const check = async (
       page: Awaited<ReturnType<typeof open>>,
@@ -518,6 +576,8 @@ await step(
     };
     const slow = async () => {
       const page = await open();
+      // Four seconds of it are ours, and a busy computer adds its own.
+      page.setDefaultTimeout(30_000);
       await page.route("**/*.js", async (route) => {
         await new Promise((done) => setTimeout(done, 2000));
         await route.continue();
@@ -538,7 +598,7 @@ await step(
       }
       const hasItem = path.includes("components/");
       await page.goto(base + path, { waitUntil: "commit" });
-      await page.locator(".page-foot").waitFor();
+      await page.locator(".site-footer").waitFor();
       if (shots) {
         const name = path.slice(6).replaceAll(/\W+/g, "-");
         await page.screenshot({
@@ -547,33 +607,85 @@ await step(
       }
       await check(page, where, right, hasItem);
       await page.reload({ waitUntil: "commit" });
-      await page.locator(".page-foot").waitFor();
+      await page.locator(".site-footer").waitFor();
       await check(page, `${where}, again`, right, hasItem);
       await page.close();
     }
 
     // A heading in the address does not wait for the scripts either.
     // The font comes after the jump, and makes the text above it shorter.
-    const deep = await slow();
-    await deep.route("**/*.woff2", async (route) => {
-      await new Promise((done) => setTimeout(done, 400));
-      await route.continue();
+    const existing = "add-it-to-an-existing-project";
+    for (const [address, selector] of [
+      [
+        `/docs/installation?framework=effect#${existing}`,
+        `[data-version=effect] #${existing}`,
+      ],
+      [`/docs/installation#${existing}`, `[data-version=react] #${existing}`],
+      // A page that is the same in both.
+      ["/docs/components#requests", "#requests"],
+    ] as const) {
+      const deep = await slow();
+      await deep.setViewportSize({ width: 390, height: 300 });
+      await deep.route("**/*.woff2", async (route) => {
+        await new Promise((done) => setTimeout(done, 400));
+        await route.continue();
+      });
+      await deep.goto(base + address, { waitUntil: "commit" });
+      const top = () =>
+        deep
+          .locator(selector)
+          .evaluate((each) => each.getBoundingClientRect().top);
+      await deep.locator(".site-footer").waitFor();
+      await deep.waitForTimeout(1200);
+      const early = await top();
+      expect(
+        early >= 56 && early < 120,
+        `${address} starts with the heading at ${early}px`,
+      );
+      await oneVersion(deep);
+      await deep.waitForTimeout(300);
+      expect((await top()) === early, `${address} went to ${await top()}px`);
+      await deep.close();
+    }
+
+    // The command for the reader's package manager, from the first frame too.
+    const shop = await slow();
+    await shop.goto(`${base}/llms.txt`);
+    await shop.evaluate(() => localStorage.setItem("package-manager", "pnpm"));
+    await shop.addInitScript(() => {
+      const seen: string[] = [];
+      Object.assign(window, { commands: seen });
+      const look = () => {
+        const box = document.querySelector("figure:has([data-manager-tab])");
+        if (box) {
+          const now = [
+            ...[...box.querySelectorAll("pre code")]
+              .filter((each) => each.checkVisibility())
+              .map((each) => each.textContent!.split(" ")[0]),
+            ...[...box.querySelectorAll("[data-manager-tab]")]
+              .filter((each) => getComputedStyle(each).fontWeight === "500")
+              .map((each) => each.textContent),
+          ].join();
+          if (seen.at(-1) !== now) seen.push(now);
+        }
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
     });
-    const id = "add-it-to-an-existing-project";
-    await deep.goto(`${base}/docs/installation?framework=effect#${id}`, {
-      waitUntil: "commit",
-    });
-    const heading = deep.locator(`[data-version=effect] #${id}`);
-    const top = () =>
-      heading.evaluate((each) => each.getBoundingClientRect().top);
-    await deep.locator(".page-foot").waitFor();
-    await deep.waitForTimeout(1200);
-    const early = await top();
-    expect(early >= 56 && early < 120, `the heading starts at ${early}px`);
-    await oneVersion(deep);
-    await deep.waitForTimeout(300);
-    expect((await top()) === early, `the heading went to ${await top()}px`);
-    await deep.close();
+    await shop.goto(`${base}/docs/installation`, { waitUntil: "commit" });
+    await shop
+      .locator("[data-manager-tab=pnpm][aria-pressed=true]")
+      .first()
+      .waitFor();
+    await shop.waitForTimeout(300);
+    const shown = await shop.evaluate(
+      () => (window as unknown as { commands: string[] }).commands,
+    );
+    expect(
+      shown.join("; ") === "pnpm,pnpm",
+      `the command is ${shown.join("; ")}`,
+    );
+    await shop.close();
 
     // From page to page, and then a reload there.
     const page = await slow();
@@ -586,7 +698,7 @@ await step(
     const between = await page.evaluate(() => frames.join("; "));
     expect(!between.includes("react"), `from page to page: ${between}`);
     await page.reload({ waitUntil: "commit" });
-    await page.locator(".page-foot").waitFor();
+    await page.locator(".site-footer").waitFor();
     await check(page, "a reload after going there", "effect", true);
     await page.close();
   },
@@ -646,10 +758,53 @@ await step("effect: search, and a heading in the address", async () => {
   await page.goto(`${base}/docs/theming`);
   await page.goto(`${base}/docs/installation#${id}`);
   await page.getByText("exactOptionalPropertyTypes").waitFor();
-  const top = await page
-    .locator(`#${id}`)
-    .evaluate((each) => each.getBoundingClientRect().top);
-  expect(top >= 56 && top < 120, `the heading is at ${top}px`);
+  const top = async (heading: string) =>
+    page
+      .locator(`#${heading}`)
+      .evaluate((each) => each.getBoundingClientRect().top);
+  const near = async (heading: string, when: string) => {
+    await page.waitForTimeout(400);
+    const at = await top(heading);
+    expect(at >= 56 && at < 120, `${when}, ${heading} is at ${at}px`);
+  };
+  await near(id, "at first");
+  // From one heading to the next, with the search.
+  for (const [words, name, to] of [
+    ["add the registry", /Add the registry/, "add-the-registry"],
+    ["add a component", /Add a component/, "add-a-component"],
+  ] as const) {
+    await page.keyboard.press("ControlOrMeta+k");
+    await page.getByPlaceholder("Search the docs").fill(words);
+    await page.getByRole("option", { name }).first().waitFor();
+    await page.keyboard.press("Enter");
+    await page.waitForURL(`**/docs/installation?framework=effect#${to}`);
+    await near(to, `after a search for ${words}`);
+    expect(
+      page.url().endsWith(`/docs/installation?framework=effect#${to}`),
+      `search went to ${page.url()}`,
+    );
+  }
+  // Another version is the same place, also with a heading in the address.
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.waitForTimeout(200);
+  await page.getByRole("radio", { name: "React" }).click();
+  await page.locator("article[data-version=react]").waitFor();
+  await page.waitForTimeout(400);
+  const scrolled = await page.evaluate(() => scrollY);
+  expect(scrolled === 0, `changing the tab scrolled to ${scrolled}`);
+  expect(
+    page.url() === `${base}/docs/installation#add-a-component`,
+    `the tab went to ${page.url()}`,
+  );
+  await page.getByRole("radio", { name: "Effect" }).click();
+  // Going back takes the version of that address.
+  await page.getByRole("link", { name: "Theming" }).first().click();
+  await page.waitForURL("**/docs/theming?framework=effect");
+  await page.goBack();
+  await page.waitForURL(
+    "**/docs/installation?framework=effect#add-a-component",
+  );
+  await page.locator("article[data-version=effect]").waitFor();
   await page.close();
 });
 
@@ -834,7 +989,7 @@ async function openHome(options: Parameters<typeof open>[0] = {}) {
 await step(
   "home: full before any script runs, and the same after",
   async () => {
-    const still = await browser.newPage({ javaScriptEnabled: false });
+    const still = await open({ javaScriptEnabled: false });
     await still.goto(base);
     const facts = async (page: typeof still) => ({
       bars: await page.locator("[data-brick=traffic-chart] i[style]").count(),

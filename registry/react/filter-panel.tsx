@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { ditherMaskStyle } from "@/lib/dither";
 import { filterClass } from "../core/filter-styles";
 import { formatCount, revealHidden } from "../core/format";
@@ -47,6 +47,12 @@ export function FilterPanel({
   onRetry,
   className,
 }: FilterPanelProps) {
+  const title = useRef<HTMLHeadingElement>(null);
+  const clear = () => {
+    onFiltersChange(clearFilters(filters));
+    // The button goes away, and the focus would go with it.
+    title.current?.focus({ preventScroll: true });
+  };
   return (
     <section
       className={cx(filterClass.root, className)}
@@ -54,13 +60,11 @@ export function FilterPanel({
       aria-label="Filters"
     >
       <header className={panelHead.root}>
-        <h2 className={panelHead.title}>Filters</h2>
+        <h2 ref={title} tabIndex={-1} className={panelHead.title}>
+          Filters
+        </h2>
         {hasFilters(filters) ? (
-          <Button
-            variant="ghost"
-            size="text"
-            onClick={() => onFiltersChange(clearFilters(filters))}
-          >
+          <Button variant="ghost" size="text" onClick={clear}>
             Clear all
           </Button>
         ) : null}

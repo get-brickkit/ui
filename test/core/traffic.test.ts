@@ -36,6 +36,10 @@ describe("readTraffic", () => {
       caption: "in 10 minutes, with 1 minute not fully recorded",
     });
     expect(read(2, 5)).toMatchObject({ total: "3", caption: "in this window" });
+    expect(read(2.5, 4.5)).toMatchObject({
+      total: "3",
+      caption: "in the whole bars of this window",
+    });
     expect(read(-5, 3)).toMatchObject({
       total: "3",
       caption: "in the part of this window that is on the chart",
@@ -84,6 +88,13 @@ describe("dragging", () => {
     expect(moveDrag(held, 3.8).chosen).toEqual([4, 5]);
     expect(moveDrag(held, 5.2).chosen).toBeNull();
     expect(moveDrag(held, 7.9).chosen).toEqual([5, 8]);
+  });
+
+  it("has something to take back once an edge has moved", () => {
+    const before = { from: 2 * MINUTE, to: 5 * MINUTE };
+    const held = startDrag(2, "start", read(2, 5), before);
+    expect(moveDrag(held, 3).drag).toMatchObject({ moved: true, before });
+    expect(tapped(moveDrag(held, 3).drag, 3, null)).toBeNull();
   });
 
   it("reads out a bucket on a tap, and puts it away on the next", () => {

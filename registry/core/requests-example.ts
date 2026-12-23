@@ -216,6 +216,7 @@ const sql = (text: string, rows: number) => ({
 export function spansOf(request: ApiRequest): TraceSpan[] {
   const { handler = "", service = "", method, route, status } = request;
   const failed = (status ?? 0) >= 500;
+  const unpaid = request.error?.name === ERRORS.payment.name;
   const steps: Step[] = [
     [
       `${method} ${route}`,
@@ -239,22 +240,22 @@ export function spansOf(request: ApiRequest): TraceSpan[] {
           1,
           sql("select sku, left from stock where sku = any($1) for update", 2),
         ],
-        ["take payment", "action", 0.14, failed ? 0.8 : 0.52, 1, {}, failed],
+        ["take payment", "action", 0.14, unpaid ? 0.8 : 0.52, 1, {}, unpaid],
         [
           "POST payments.example/charges",
           "fetch",
           0.16,
-          failed ? 0.77 : 0.42,
+          unpaid ? 0.77 : 0.42,
           3,
           {
             "http.url": "https://payments.example/charges",
-            "http.status": failed ? null : 201,
-            "http.timeout": failed ? formatLatency(request.durationMs!) : "2s",
+            "http.status": unpaid ? null : 201,
+            "http.timeout": unpaid ? formatLatency(request.durationMs!) : "2s",
           },
-          failed,
+          unpaid,
         ],
       );
-      if (!failed) {
+      if (!unpaid) {
         steps.push(
           [
             "insert payment",
@@ -333,8 +334,15 @@ export function spansOf(request: ApiRequest): TraceSpan[] {
               status === 404 ? 0 : 3,
             )
           : sql(`update ${service} set items = $2 where customer = $1`, 1),
-        failed,
       ]);
+    }
+    if (failed && !unpaid) {
+      // The database is gone, so its first query is the last thing that ran.
+      const at = steps.findIndex(([, kind]) => kind === "db");
+      const [name, kind, from, , parent, attributes] = steps[at]!;
+      const broken = { ...attributes, "db.rows": 0 };
+      steps.length = at;
+      steps.push([name, kind, from, 0.96 - from, parent, broken, true]);
     }
   }
   const took = request.durationMs ?? 0;

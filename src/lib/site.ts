@@ -9,3 +9,6 @@ export const site = {
   description:
     "React components for observability, devops and internal tools, installed with the shadcn CLI. Open source, and the code is yours to change.",
 };
+
+/** Marks the page that a static host answers with for every unknown address. */
+export const ANY_ADDRESS = { name: "any-address", content: "/404" };

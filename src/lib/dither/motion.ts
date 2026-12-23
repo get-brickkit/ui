@@ -127,7 +127,8 @@ export const useFrameLoop = (
     }
     let frame = 0;
     let lastTick = performance.now();
-    let lastDraw = -Infinity;
+    // Not -Infinity, or the first frame counts as a tenth of a second.
+    let lastDraw = lastTick;
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
       const delta = Math.min((now - lastTick) / 1000, MAX_DELTA);

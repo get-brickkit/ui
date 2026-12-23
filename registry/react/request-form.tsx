@@ -10,6 +10,7 @@ import {
   firstWrong,
   formSections,
   inputId,
+  listOf,
   readDraft,
   removeFromDraft,
   writeByHand,
@@ -187,7 +188,14 @@ export function RequestForm({
                   className={cx(formClass.link, "mb-3 block")}
                   style={formClass.nested(row.depth + 0.7)}
                   aria-label={revealHidden(row.label)}
-                  onClick={() => change(removeFromDraft(draft, row.path))}
+                  onClick={() => {
+                    change(removeFromDraft(draft, row.path));
+                    // This button goes away, and the focus would go with it.
+                    const next = `${id}-${listOf(section, row.path)}`;
+                    document
+                      .getElementById(next)
+                      ?.focus({ preventScroll: true });
+                  }}
                 >
                   {row.says}
                 </button>
@@ -259,7 +267,12 @@ function Row({
       className={formClass.link}
       aria-label={`${action.says}: ${revealHidden(row.label)}`}
       aria-describedby={error ? `${id}-error` : undefined}
-      onClick={() => (action.does === "add" ? onAdd() : onChange(null))}
+      aria-disabled={action.full}
+      onClick={() => {
+        if (action.full) return;
+        if (action.does === "add") onAdd();
+        else onChange(null);
+      }}
     >
       {action.says}
     </button>
