@@ -2,25 +2,10 @@ import { Link, useLocation } from "@tanstack/react-router";
 import { Heart } from "lucide-react";
 import { kits, nav } from "@/lib/nav";
 import { site } from "@/lib/site";
+import { BrickMark } from "./brick-mark";
 import { DocsMenu } from "./docs/shell";
 import { Search } from "./docs/search";
 import { ThemeToggle } from "./theme-toggle";
-
-function LogoMark() {
-  return (
-    <svg
-      viewBox="0 0 20 20"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className="size-5"
-    >
-      <path d="M2 8.2 12 3l6 3.2v5.6L8 17l-6-3.2V8.2Zm0 0L8 11.4m0 0V17m0-5.6 10-5.2" />
-    </svg>
-  );
-}
 
 const hasComponents = nav.some((group) => group.title === "Components");
 
@@ -36,7 +21,7 @@ export function SiteHeader() {
       </a>
       {inDocs ? <DocsMenu /> : null}
       <Link to="/" aria-label="Brick UI home" className="home">
-        <LogoMark />
+        <BrickMark className="size-5" />
         <span className="max-sm:sr-only">Brick UI</span>
       </Link>
       <nav aria-label="Main">
@@ -125,7 +110,7 @@ export function SiteFooter() {
     <footer className="site-footer">
       <div>
         <p className="home">
-          <LogoMark />
+          <BrickMark className="size-5" />
           Brick UI
         </p>
         <p>MIT licensed</p>

@@ -6,6 +6,7 @@ import {
   Outlet,
   Scripts,
 } from "@tanstack/react-router";
+import { BuiltWith } from "@/components/brick-mark";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { themeScript } from "@/components/theme-toggle";
 import { choiceScript, headingScript, macScript } from "@/lib/choice";
@@ -50,6 +51,7 @@ function Root() {
         <SiteHeader />
         <Outlet />
         <SiteFooter />
+        <BuiltWith />
         <script dangerouslySetInnerHTML={{ __html: headingScript }} />
         <Scripts />
       </body>
