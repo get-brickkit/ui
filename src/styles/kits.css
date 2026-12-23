@@ -24,7 +24,7 @@
     @apply relative mb-[110px] grid gap-x-10 gap-y-2 md:mb-[190px] md:grid-cols-[1fr_auto] md:items-baseline;
   }
   .kit-picture {
-    @apply relative mb-4 aspect-[4/5] overflow-hidden border border-border transition-[border-color] duration-200 select-none motion-reduce:transition-none md:col-span-2 md:mb-6.5 md:aspect-video;
+    @apply relative mt-5 aspect-[4/5] overflow-hidden border border-border transition-[border-color] duration-200 select-none motion-reduce:transition-none md:col-span-2 md:mt-7 md:aspect-video;
   }
   .kit-picture > div {
     @apply origin-top-left;
@@ -44,7 +44,7 @@
     @apply max-w-[32em] text-base text-pretty text-muted-foreground;
   }
   .kit > a {
-    @apply w-fit font-medium transition-colors;
+    @apply w-fit font-medium transition-colors md:col-start-2 md:row-start-1;
   }
   .kit > a::before {
     content: "";

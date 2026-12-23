@@ -41,13 +41,13 @@ function Kits() {
       </header>
       {all.map(({ path, title, description: about, item }) => (
         <section key={path} className="kit">
-          <Picture kit={item} />
           <h2>{title}</h2>
+          <p>{about}</p>
           {/* Its place reaches over the picture, so all of it can be pressed. */}
           <Link to={path}>
             View the kit<span className="sr-only">: {title}</span>
           </Link>
-          <p>{about}</p>
+          <Picture kit={item} />
         </section>
       ))}
     </main>
