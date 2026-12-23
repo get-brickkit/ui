@@ -21,6 +21,7 @@ export default defineEffectExample({
       operation: ApiOperation,
       call: ApiCall,
       defaultLanguage: Schema.optional(SampleLanguage),
+      languages: Schema.optional(Schema.Array(SampleLanguage)),
     }),
     model: Schema.Struct({ marked: Schema.NullOr(Schema.String) }),
     message: Message,

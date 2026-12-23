@@ -66,4 +66,15 @@ export const ApiResponse: Schema.Codec<Response.ApiResponse> = Schema.Struct({
     }),
   ),
 });
-export const SampleLanguage = Schema.Literals(["curl", "typescript", "python"]);
+export const SampleLanguage = Schema.Literals([
+  "curl",
+  "typescript",
+  "python",
+  "go",
+  "ruby",
+  "php",
+  "java",
+  "csharp",
+  "rust",
+  "swift",
+]);

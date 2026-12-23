@@ -10,6 +10,7 @@ import type { EffectExample } from "../examples/effect/define";
 import { readEndpoints, readOperation } from "../registry/core/api";
 import { readDraft, startDraft } from "../registry/core/api-draft";
 import { apiDocument } from "../registry/core/api-example";
+import { LANGUAGES } from "../registry/core/api-samples";
 
 // `hidden-text.test.ts` knows the words of the other items. Here every text of
 // a whole document and of an answer has a character that turns it around.
@@ -48,7 +49,7 @@ const PROPS: Record<string, object[]> = {
     { operation, first: draft },
     { operation, first: { ...draft, json: "{}" } },
   ],
-  "code-samples": ["curl", "typescript", "python"].map((defaultLanguage) => ({
+  "code-samples": LANGUAGES.map(({ value: defaultLanguage }) => ({
     operation,
     call,
     defaultLanguage,
@@ -103,6 +104,6 @@ it.each(
       .replaceAll(/<textarea[^>]*>[^<]*<\/textarea>/g, "");
     const at = shown.indexOf(TURN);
     expect(at < 0 ? "" : shown.slice(Math.max(0, at - 90), at)).toBe("");
-    expect(shown).toContain("\\u202e");
+    expect(shown).toMatch(/\\u\{?202e/);
   }
 });

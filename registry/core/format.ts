@@ -181,6 +181,26 @@ export function revealHidden(text: string): string {
   });
 }
 
+const inPairs = (code: number): string =>
+  String.fromCodePoint(code).replaceAll(
+    /[^]/g,
+    (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`,
+  );
+
+/**
+ * A text between double quotes, which JSON, TypeScript and Python read alike.
+ * `hidden` writes a character that nobody can see, by its number.
+ */
+export function quoteJson(text: string, hidden = inPairs): string {
+  if (revealHidden(text) === text) return JSON.stringify(text);
+  const inner = [...text].map((char) =>
+    revealHidden(char) === char
+      ? JSON.stringify(char).slice(1, -1)
+      : hidden(char.codePointAt(0)!),
+  );
+  return `"${inner.join("")}"`;
+}
+
 export type TextPiece = { text: string; found: boolean };
 
 /** A text in pieces, with every place of these words apart. The words are in lower case. */

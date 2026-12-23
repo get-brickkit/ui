@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { ApiOperation } from "../core/api";
 import type { ApiCall } from "../core/api-draft";
 import {
-  LANGUAGES,
+  languagesOf,
   sampleText,
   sampleTokens,
   tokenRuns,
@@ -14,7 +14,7 @@ import { barClass, markedClass, TOKEN } from "../core/api-styles";
 import { sampleClass } from "../core/code-samples-styles";
 import { revealHidden } from "../core/format";
 import { cx } from "../core/styles";
-import { Segmented } from "./choice";
+import { Select } from "./choice";
 import { CopyButton } from "./text-block";
 
 export type CodeSamplesProps = {
@@ -24,8 +24,10 @@ export type CodeSamplesProps = {
   call: ApiCall;
   /** The address of the API, in place of the one in the document. */
   server?: string | undefined;
-  /** The language that shows first. */
+  /** The language that shows first. Left out, it is the first in the list. */
   defaultLanguage?: SampleLanguage | undefined;
+  /** The languages to choose from, in this order. Left out, it is all ten. */
+  languages?: readonly SampleLanguage[] | undefined;
   /** The field that is marked here, in the form and in the answer, such as `items.sku`. */
   marked?: string | null | undefined;
   /** Runs when somebody points at a field, and with null when they leave it. */
@@ -34,17 +36,21 @@ export type CodeSamplesProps = {
   className?: string | undefined;
 };
 
-/** The code that makes a request, in three languages. */
+/** The code that makes a request, in ten languages. */
 export function CodeSamples({
   operation,
   call,
   server,
-  defaultLanguage = "curl",
+  defaultLanguage,
+  languages,
   marked = null,
   onMark,
   className,
 }: CodeSamplesProps) {
-  const [language, setLanguage] = useState(defaultLanguage);
+  const [picked, setPicked] = useState(defaultLanguage);
+  const options = useMemo(() => languagesOf(languages), [languages]);
+  const { value: language } =
+    options.find(({ value }) => value === picked) ?? options[0]!;
   const tokens = sampleTokens(language, operation, call, server);
   return (
     <section
@@ -53,12 +59,13 @@ export function CodeSamples({
       aria-label="Code"
     >
       <header className={barClass}>
-        <span className="mr-auto flex">
-          <Segmented
+        <span className={sampleClass.language}>
+          <Select
             label="Language"
+            search="Find a language"
             value={language}
-            onValueChange={setLanguage}
-            options={LANGUAGES}
+            onValueChange={setPicked}
+            options={options}
           />
         </span>
         <CopyButton word text={sampleText(tokens)} label="Copy the code" />

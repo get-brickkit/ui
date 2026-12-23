@@ -15,13 +15,23 @@ import { apiDocument, sendRequest } from "../core/api-example";
 import { buildRequest } from "../core/api-request";
 import { apiScreenClass, BARE } from "../core/api-screen-styles";
 import { errorMessage } from "../core/format";
-import { ApiCall, ApiOperation, ApiResponse, RequestDraft } from "./api-schema";
+import {
+  ApiCall,
+  ApiOperation,
+  ApiResponse,
+  RequestDraft,
+  SampleLanguage,
+} from "./api-schema";
 import { CodeSamples } from "./code-samples";
 import { EndpointList } from "./endpoint-list";
 import { RequestForm } from "./request-form";
 import { ResponseViewer } from "./response-viewer";
 
 export const ApiScreenProps = Schema.Struct({
+  /** The language that the code shows first. Left out, it is the first in the list. */
+  defaultLanguage: Schema.optional(SampleLanguage),
+  /** The languages to choose from, in this order. Left out, it is all ten. */
+  languages: Schema.optional(Schema.Array(SampleLanguage)),
   /** Classes for the outer box, for its size or to take its frame away. */
   className: Schema.optional(Schema.String),
 });
@@ -163,6 +173,8 @@ export const ApiScreen = Html.component({
                   props: {
                     operation,
                     call: readDraft(operation, draft).call,
+                    defaultLanguage: h.props.defaultLanguage,
+                    languages: h.props.languages,
                     marked,
                     className: `${BARE} ${apiScreenClass.code}`,
                   },

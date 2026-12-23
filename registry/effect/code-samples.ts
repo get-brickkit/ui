@@ -2,7 +2,7 @@ import { Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import {
-  LANGUAGES,
+  languagesOf,
   sampleText,
   sampleTokens,
   tokenRuns,
@@ -12,7 +12,8 @@ import { barClass, markedClass, TOKEN } from "../core/api-styles";
 import { sampleClass } from "../core/code-samples-styles";
 import { revealHidden } from "../core/format";
 import { ApiCall, ApiOperation, SampleLanguage } from "./api-schema";
-import { Segmented } from "./choice";
+import { Select } from "./choice";
+import { remember } from "./remember";
 import { CopyButton } from "./text-block";
 
 export const CodeSamplesProps = Schema.Struct({
@@ -22,8 +23,10 @@ export const CodeSamplesProps = Schema.Struct({
   call: ApiCall,
   /** The address of the API, in place of the one in the document. */
   server: Schema.optional(Schema.String),
-  /** The language that shows first. */
+  /** The language that shows first. Left out, it is the first in the list. */
   defaultLanguage: Schema.optional(SampleLanguage),
+  /** The languages to choose from, in this order. Left out, it is all ten. */
+  languages: Schema.optional(Schema.Array(SampleLanguage)),
   /** The field that is marked here, in the form and in the answer, such as `items.sku`. */
   marked: Schema.optional(Schema.NullOr(Schema.String)),
   /** Classes for the outer box, for its size or to take its frame away. */
@@ -35,27 +38,39 @@ export const CodeSamplesEvents = UiSchema.TaggedEnum({
   RequestedMark: { field: Schema.NullOr(Schema.String) },
 });
 
+const optionsOf = remember((asked: readonly Language[]) => languagesOf(asked));
+
 const CodeSamplesMessage = UiSchema.TaggedEnum({
   PickedLanguage: { language: SampleLanguage },
   MarkedField: { field: Schema.NullOr(Schema.String) },
 });
 
-/** The code that makes a request, in three languages. */
+/** The code that makes a request, in ten languages. */
 export const CodeSamples = Html.component({
   name: "CodeSamples",
   props: CodeSamplesProps,
-  model: Schema.Struct({ language: SampleLanguage }),
+  model: Schema.Struct({ picked: Schema.NullOr(SampleLanguage) }),
   message: CodeSamplesMessage,
   events: CodeSamplesEvents,
 }).make({
-  init: ($) => ({ language: $.props.defaultLanguage ?? "curl" }),
+  init: ($) => ({ picked: $.props.defaultLanguage ?? null }),
   update: {
-    PickedLanguage: ($, { language }) => $.evolve({ language }),
+    PickedLanguage: ($, { language }) => $.evolve({ picked: language }),
     MarkedField: ($, { field }) =>
       $.emit(CodeSamplesEvents.RequestedMark({ field })),
   },
-  view: (h, { language }) => {
-    const { operation, call, server, marked = null, className } = h.props;
+  view: (h, { picked }) => {
+    const {
+      operation,
+      call,
+      server,
+      languages,
+      marked = null,
+      className,
+    } = h.props;
+    const options = languages ? optionsOf(languages) : languagesOf();
+    const { value: language } =
+      options.find(({ value }) => value === picked) ?? options[0]!;
     const tokens = sampleTokens(language, operation, call, server);
     const mark = (field: string | null) =>
       CodeSamplesMessage.MarkedField({ field });
@@ -64,13 +79,14 @@ export const CodeSamples = Html.component({
       .attrs({ "data-brick": "code-samples", "aria-label": "Code" })
       .children(
         h.header.class(barClass).children(
-          h.span.class("mr-auto flex").children(
-            Segmented(h, {
+          h.span.class(sampleClass.language).children(
+            Select(h, {
               label: "Language",
+              search: "Find a language",
               value: language,
               onValueChange: (next: Language) =>
                 CodeSamplesMessage.PickedLanguage({ language: next }),
-              options: LANGUAGES,
+              options,
             }),
           ),
           CopyButton(h, {

@@ -11,6 +11,7 @@ import {
 import { apiDocument, sendRequest } from "../core/api-example";
 import { buildRequest } from "../core/api-request";
 import type { ApiResponse } from "../core/api-response";
+import type { SampleLanguage } from "../core/api-samples";
 import { apiScreenClass, BARE } from "../core/api-screen-styles";
 import { errorMessage } from "../core/format";
 import { cx } from "../core/styles";
@@ -20,6 +21,10 @@ import { RequestForm } from "./request-form";
 import { ResponseViewer } from "./response-viewer";
 
 export type ApiScreenProps = {
+  /** The language that the code shows first. Left out, it is the first in the list. */
+  defaultLanguage?: SampleLanguage | undefined;
+  /** The languages to choose from, in this order. Left out, it is all ten. */
+  languages?: readonly SampleLanguage[] | undefined;
   /** Classes for the outer box, for its size or to take its frame away. */
   className?: string | undefined;
 };
@@ -35,7 +40,11 @@ const groups = readEndpoints(apiDocument);
 const FIRST = groups[0]?.endpoints[0]?.id ?? null;
 
 /** Every endpoint of an API, with a form to call it and the answer beside it. */
-export function ApiScreen({ className }: ApiScreenProps) {
+export function ApiScreen({
+  defaultLanguage,
+  languages,
+  className,
+}: ApiScreenProps) {
   const [id, setId] = useState(FIRST);
   // Each endpoint keeps what was typed and what came back.
   const [drafts, setDrafts] = useState<Record<string, RequestDraft>>({});
@@ -96,6 +105,8 @@ export function ApiScreen({ className }: ApiScreenProps) {
             <CodeSamples
               operation={operation}
               call={readDraft(operation, draft).call}
+              defaultLanguage={defaultLanguage}
+              languages={languages}
               marked={marked}
               onMark={setMarked}
               className={`${BARE} ${apiScreenClass.code}`}

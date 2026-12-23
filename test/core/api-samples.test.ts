@@ -1,20 +1,18 @@
 // @vitest-environment node
-import { spawnSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
 import { readOperation, type ApiOperation } from "../../registry/core/api";
 import type { ApiCall } from "../../registry/core/api-draft";
-import {
-  buildRequest,
-  type BuiltRequest,
-} from "../../registry/core/api-request";
+import { buildRequest } from "../../registry/core/api-request";
 import {
   LANGUAGES,
+  languagesOf,
   sampleText,
   sampleTokens,
-  secretName,
   type SampleLanguage,
 } from "../../registry/core/api-samples";
-import type { JsonValue } from "../../registry/core/format";
+import { revealHidden, type JsonValue } from "../../registry/core/format";
+import { secretName } from "../../registry/core/sample-parts";
+import { RUNNERS } from "./run-samples";
 
 /*
  * The samples are run and not read: each one makes its call against something
@@ -46,106 +44,7 @@ const operationOf = (type: string, more: object = {}) =>
   )!;
 const json = operationOf("application/json");
 
-type Sent = Omit<BuiltRequest, "body"> & { body: string | null };
-
-const run = (command: string, args: string[], input: string) => {
-  const done = spawnSync(command, args, { input, encoding: "utf8" });
-  if (done.status !== 0) throw new Error(done.stderr);
-  return done.stdout;
-};
-
-const RUN: Record<SampleLanguage, (code: string) => Promise<Sent>> = {
-  async curl(code) {
-    const out = run(
-      "bash",
-      [],
-      `TOKEN=t0k; PASSWORD=pw; API_KEY=k3y
-curl() { for each in "$@"; do printf '%s\\0' "$each"; done; }
-${code}
-`,
-    );
-    const args = out.split("\0").slice(0, -1);
-    const sent: Sent = { method: "GET", url: "", headers: {}, body: null };
-    while (args.length > 0) {
-      const each = args.shift()!;
-      if (each === "-X") sent.method = args.shift()!;
-      else if (each === "--head") sent.method = "HEAD";
-      else if (each === "-d" || each === "--data-raw")
-        sent.body = args.shift()!;
-      else if (each === "-H") {
-        const header = args.shift()!;
-        const at = header.indexOf(": ");
-        sent.headers[header.slice(0, at)] = header.slice(at + 2);
-      } else sent.url += each;
-    }
-    return sent;
-  },
-  async typescript(code) {
-    let sent: Sent | undefined;
-    const fetch = async (url: string, init: Partial<Sent>) => {
-      sent = { method: "GET", headers: {}, body: null, ...init, url };
-      return { json: () => null };
-    };
-    const AsyncFunction = (async () => {}).constructor as FunctionConstructor;
-    await new AsyncFunction("fetch", "token", "password", "apiKey", code)(
-      fetch,
-      "t0k",
-      "pw",
-      "k3y",
-    );
-    return sent!;
-  },
-  async python(code) {
-    const out = run(
-      "python3",
-      ["-I", "-c", "import sys; exec(sys.stdin.read())"],
-      `import json as J, sys, types
-token, password, api_key = "t0k", "pw", "k3y"
-class Answer:
-  def json(self): return None
-def request(method, url, headers={}, json=None, data=None, **more):
-  body = J.dumps(json) if json is not None else data.decode() if data is not None else None
-  print(J.dumps({"method": method, "url": url, "headers": headers, "body": body}))
-  return Answer()
-requests = types.ModuleType("requests")
-requests.request = request
-for each in ["get", "post", "put", "patch", "delete", "head"]:
-  setattr(requests, each, lambda url, each=each, **more: request(each.upper(), url, **more))
-sys.modules["requests"] = requests
-${code}
-`,
-    );
-    return JSON.parse(out) as Sent;
-  },
-};
-
-const parsed = (body: string | null | undefined) => {
-  if (body === null || body === undefined) return null;
-  try {
-    return JSON.parse(body) as JsonValue;
-  } catch {
-    return body;
-  }
-};
-/** Runs the sample of a call, and compares it with the request itself. */
-async function same(
-  language: SampleLanguage,
-  operation: ApiOperation,
-  call: Partial<ApiCall>,
-) {
-  const full = { path: {}, query: {}, header: {}, cookie: {}, ...call };
-  const code = sampleText(sampleTokens(language, operation, full));
-  const sent = await RUN[language](code);
-  const built = buildRequest(operation, full);
-  expect(sent.url).toBe(built.url);
-  expect(sent.method).toBe(built.method);
-  expect(parsed(sent.body)).toEqual(parsed(built.body));
-  // Python's `json=` adds the type by itself.
-  const { "Content-Type": type, ...headers } = built.headers;
-  const { "Content-Type": sentType = type, ...others } = sent.headers;
-  expect([sentType, others]).toEqual([type, headers]);
-  return { code, sent };
-}
+const NONE: ApiCall = { path: {}, query: {}, header: {}, cookie: {} };
 
 const HOSTILE = [
   `it's "quoted" and \\back\\slashed\\`,
@@ -155,76 +54,136 @@ const HOSTILE = [
   "line one\nline two\r\n\ttab",
   '{token} {{x}} f"{1}"',
   "`${process.exit(1)}`",
+  "#{exit 1} #$0 #@x {$token} \\(token) \\u0022 \\x22",
   "\"\"\"'''",
+  '"#; "## ?> <?php // /* */',
   "</script><img src=x onerror=alert(1)>",
-  "a\u202eb\u2028c\u0000d\u200de",
-  "tag \u{e0061} and 👩‍👩‍👧 and ünï",
+  "a\u202eb\u2028c\u0000d\u200de\u0085f\ufeffg",
+  "\u0301tag \u{e0061} and 👩‍👩‍👧 and ünï",
+  "one half \ud83d of a pair \udc69",
   "@/etc/passwd",
   "-o/tmp/x",
   "trailing\\",
 ];
-const names = LANGUAGES.map(([language]) => language);
 
-describe.each(names)("%s", (language) => {
-  it.each(HOSTILE)("sends %j as it was typed", async (text) => {
-    await same(language, json, {
-      path: { id: text },
-      query: { q: text, tags: [text, "b"] },
-      header: { "X-Note": text },
-      body: { [text]: text, list: [text, { deep: text }] },
-    });
-  });
+const text = operationOf("text/plain");
+const form = operationOf("application/x-www-form-urlencoded");
+const PROTO = JSON.parse('{"__proto__":{"a":1},"b":2}') as JsonValue;
+const METHODS = ["GET", "HEAD", "PUT", "PATCH", "DELETE", "OPTIONS", "TRACE"];
+const HOSTILE_PATH = '/x"; $(touch /tmp/brick-owned)`id`\n{a"b}/#c';
 
-  it("keeps numbers, true, false, null and empty things", async () => {
-    await same(language, json, {
+type Case = [says: string, operation: ApiOperation, call: Partial<ApiCall>];
+const CASES: Case[] = [
+  ...HOSTILE.map((each): Case => [
+    `${JSON.stringify(each)} everywhere`,
+    json,
+    {
+      path: { id: each },
+      query: { q: each, tags: [each, "b"] },
+      header: { "X-Note": each },
+      body: { [each]: each, list: [each, { deep: each }] },
+    },
+  ]),
+  // An argument of a command cannot have a zero in it.
+  ...HOSTILE.filter((each) => !each.includes("\0")).map((each): Case => [
+    `${JSON.stringify(each)} as plain text`,
+    text,
+    { path: { id: "1" }, body: each },
+  ]),
+  [
+    "a web form",
+    form,
+    { path: { id: "1" }, body: { a: HOSTILE[0]!, "b&c": ["1", "2"] } },
+  ],
+  [
+    "numbers, true, false, null and empty things",
+    json,
+    {
+      path: { id: 1 },
       body: {
-        a: 1.5,
-        b: -3,
-        c: 1e21,
+        a: [1.5, -3, 1e21, 1e-7, 0.1, -0.5],
+        b: [2147483648, -2147483649, 9007199254740991, 12345678901234567000],
+        c: [true, false, null, [], {}, [[]]],
         d: true,
         e: false,
         f: null,
         g: [],
         h: {},
+        i: -7,
       },
-    });
-  });
-
-  it("keeps a field called __proto__", async () => {
-    const body = JSON.parse('{"__proto__":{"a":1},"b":2}') as JsonValue;
-    const { sent } = await same(language, json, { body });
-    expect(sent.body).toContain("__proto__");
-  });
-
-  it("sends a web form and plain text", async () => {
-    await same(language, operationOf("application/x-www-form-urlencoded"), {
-      body: { a: HOSTILE[0]!, "b&c": ["1", "2"] },
-    });
-    for (const body of HOSTILE.filter((text) => !text.includes("\0"))) {
-      await same(language, operationOf("text/plain"), { body });
-    }
-  });
-
-  it("puts names in place of secrets, and never what was typed", async () => {
-    const operation = readOperation(
+    },
+  ],
+  ["a field called __proto__", json, { path: { id: "1" }, body: PROTO }],
+  [
+    "names that are numbers",
+    json,
+    { path: { id: "1" }, body: { a: { 0: "x", 1: { 0: "y" } }, b: { 7: 1 } } },
+  ],
+  ...["text", 5, -5, null, true, [], {}, [1, "a"]].map((body): Case => [
+    `${JSON.stringify(body)} as the whole body`,
+    json,
+    { path: { id: "1" }, body: body as JsonValue },
+  ]),
+  [
+    "a type of its own",
+    operationOf("application/vnd.shop+json; v=1"),
+    { path: { id: "1" }, body: { a: 1 } },
+  ],
+  ...METHODS.map((method): Case => [
+    `the method ${method}`,
+    readOperation(
       {
         servers: [{ url: "https://api.shop.dev" }],
-        security: [{ key: [], bearer: [] }],
-        components: {
-          securitySchemes: {
-            key: { type: "apiKey", in: "query", name: "key" },
-            bearer: { type: "http", scheme: "bearer" },
-          },
+        paths: { "/a": { [method.toLowerCase()]: {} } },
+      },
+      `${method} /a`,
+    )!,
+    {},
+  ]),
+  [
+    "a hostile path",
+    readOperation(
+      {
+        servers: [{ url: "https://api.shop.dev" }],
+        paths: { [HOSTILE_PATH]: { get: {} } },
+      },
+      `GET ${HOSTILE_PATH}`,
+    )!,
+    { path: { 'a"b': '"}' } },
+  ],
+];
+
+const SIGN_IN = readOperation(
+  {
+    servers: [{ url: "https://api.shop.dev" }],
+    security: [{ key: [], bearer: [], cookie: [] }],
+    components: {
+      securitySchemes: {
+        key: { type: "apiKey", in: "query", name: "key" },
+        bearer: { type: "http", scheme: "bearer" },
+        cookie: { type: "apiKey", in: "cookie", name: "sid" },
+      },
+      schemas: {
+        User: {
+          type: "object",
+          properties: { password: { type: "string" } },
         },
-        paths: {
-          "/sessions/{id}": {
-            post: {
-              requestBody: {
-                content: {
-                  "application/json": {
-                    schema: {
-                      type: "object",
-                      properties: { password: { type: "string" } },
+      },
+    },
+    paths: {
+      "/sessions/{id}": {
+        post: {
+          parameters: [{ name: "note", in: "cookie" }],
+          requestBody: {
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    password: { type: "string" },
+                    all: {
+                      type: "array",
+                      items: { $ref: "#/components/schemas/User" },
                     },
                   },
                 },
@@ -233,38 +192,168 @@ describe.each(names)("%s", (language) => {
           },
         },
       },
-      "POST /sessions/{id}",
-    )!;
-    const code = sampleText(
-      sampleTokens(language, operation, {
-        path: {},
-        query: {},
-        header: {},
-        cookie: {},
-        body: { password: "hunter2" },
-      }),
-    );
+    },
+  },
+  "POST /sessions/{id}",
+)!;
+const BESIDE = "{x}{{y}}${z}#{q}{$w}`!!%s";
+const SIGNING_IN: ApiCall = {
+  ...NONE,
+  path: { id: "{1}" },
+  // It stands in the same text as the secret.
+  cookie: { note: BESIDE },
+  body: { password: "hunter2", all: [{ password: "hunter2" }] },
+};
+const PASSWORD_FORM = readOperation(
+  {
+    servers: [{ url: "https://api.shop.dev" }],
+    paths: {
+      "/a": {
+        post: {
+          requestBody: {
+            content: {
+              "application/x-www-form-urlencoded": {
+                schema: {
+                  type: "object",
+                  properties: { password: { type: "string" } },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+  "POST /a",
+)!;
+
+const codeOf = (
+  language: SampleLanguage,
+  operation: ApiOperation,
+  call: Partial<ApiCall>,
+) => sampleText(sampleTokens(language, operation, { ...NONE, ...call }));
+
+/** Without halves of pairs, which some languages cannot hold. */
+const whole = (value: JsonValue): JsonValue =>
+  typeof value === "string"
+    ? value.replaceAll(/\p{Surrogate}/gu, "\ufffd")
+    : typeof value !== "object" || value === null
+      ? value
+      : Array.isArray(value)
+        ? value.map(whole)
+        : Object.fromEntries(
+            Object.entries(value).map(([name, each]) => [
+              whole(name) as string,
+              whole(each),
+            ]),
+          );
+const parsed = (body: string | null | undefined, isJson: boolean) =>
+  body === null || body === undefined
+    ? null
+    : whole(isJson ? (JSON.parse(body) as JsonValue) : body);
+const inLower = (headers: Record<string, string>) =>
+  Object.fromEntries(
+    Object.entries(headers).map(([name, value]) => [name.toLowerCase(), value]),
+  );
+/** What a client adds by itself. */
+const ADDED = ["accept", "accept-encoding", "user-agent", "host"];
+
+describe.each(LANGUAGES)("$label", ({ value: language, label: name }) => {
+  const { needs, isHere, run } = RUNNERS[language];
+  // GitHub has all of them, so there a missing one is a mistake.
+  const canRun = Boolean(process.env.CI) || isHere();
+
+  it.skipIf(!canRun)(
+    `${name} sends the same request, run with ${needs}`,
+    { timeout: 300_000 },
+    async () => {
+      const sent = await run(
+        CASES.map(([, operation, call]) => codeOf(language, operation, call)),
+      );
+      expect(sent).toHaveLength(CASES.length);
+      for (const [index, [says, operation, call]] of CASES.entries()) {
+        const { url, method, headers, body } = sent[index]!;
+        const built = buildRequest(operation, { ...NONE, ...call });
+        const isJson = operation.body?.format === "json";
+        expect([says, method, url]).toEqual([says, built.method, built.url]);
+        expect([says, parsed(body, isJson)]).toEqual([
+          says,
+          parsed(built.body, isJson),
+        ]);
+        const { "content-type": type, ...asked } = inLower(built.headers);
+        const { "content-type": sentType = type, ...given } = inLower(headers);
+        for (const added of ADDED) delete given[added];
+        expect([says, given]).toEqual([says, asked]);
+        // C# names the characters, and has its own spaces.
+        const plain = (each: string | undefined) =>
+          each?.replace("; charset=utf-8", "").replaceAll(" ", "");
+        expect([says, plain(sentType)]).toEqual([says, plain(type)]);
+      }
+    },
+  );
+
+  it.skipIf(!canRun)(
+    `${name} takes the secrets from their names, run with ${needs}`,
+    { timeout: 300_000 },
+    async () => {
+      const [signIn, web] = await run([
+        codeOf(language, SIGN_IN, SIGNING_IN),
+        codeOf(language, PASSWORD_FORM, { body: { password: "hunter2" } }),
+      ]);
+      const headers = inLower(signIn!.headers);
+      expect(headers.authorization).toBe("Bearer t0k");
+      expect(headers.cookie).toBe(`sid=k3y; note=${BESIDE}`);
+      expect(signIn!.url).toBe("https://api.shop.dev/sessions/%7B1%7D?key=k3y");
+      expect(parsed(signIn!.body, true)).toEqual({
+        password: "pw",
+        all: [{ password: "pw" }],
+      });
+      expect(web!.body).toBe("password=pw");
+    },
+  );
+
+  it("never holds a secret, and says what is missing in the path", () => {
+    const code = codeOf(language, SIGN_IN, { ...SIGNING_IN, path: {} });
     expect(code).not.toContain("hunter2");
-    const sent = await RUN[language](code);
-    expect(sent.headers.Authorization).toBe("Bearer t0k");
-    // The path has no id yet, and says so.
-    expect(sent.url).toBe("https://api.shop.dev/sessions/{id}?key=k3y");
-    expect(parsed(sent.body)).toEqual({ password: "pw" });
+    // A text with names in it can need two of each.
+    expect(code).toMatch(/shop\.dev\/sessions\/(\{id\}|\{\{id\}\})\?key=/);
+  });
+
+  it("marks every field where it is", () => {
+    const tokens = sampleTokens(language, json, {
+      ...NONE,
+      path: { id: "7" },
+      query: { q: "find" },
+      header: { "X-Note": "hello" },
+      body: { a: 1, list: [{ sku: "x" }] },
+    });
+    const marked = (mark: string) =>
+      sampleText(tokens.filter((each) => each.mark === mark));
+    expect(marked("id")).toBe("7");
+    expect(marked("q")).toBe("q=find");
+    expect(marked("X-Note")).toBe("hello");
+    expect(marked("a")).toMatch(/a.*1$/);
+    expect(marked("list.sku")).toMatch(/sku.*x/);
+  });
+
+  it("writes out what nobody can see", () => {
+    const code = codeOf(language, json, {
+      header: { "X-Note": "a\u0085b" },
+      body: { "a\u202e": "b\u{e0061}\u200b" },
+    });
+    expect(revealHidden(code)).toBe(code);
   });
 });
 
-it("takes a hostile document for what it is", async () => {
-  const path = '/x"; $(touch /tmp/brick-owned)`id`\n{a"b}/#c';
+it("a hostile server cannot get out of its quotes", () => {
   const operation = readOperation(
-    {
-      servers: [{ url: "https://h$(id).dev" }],
-      paths: { [path]: { get: {} } },
-    },
-    `GET ${path}`,
+    { servers: [{ url: 'https://h$(id)"`.dev' }], paths: { "/": { get: {} } } },
+    "GET /",
   )!;
-  for (const language of names) {
-    const { sent } = await same(language, operation, {});
-    expect(sent.url).not.toMatch(/["`$\s#]/);
+  for (const { value: language } of LANGUAGES) {
+    expect(codeOf(language, operation, {})).toContain(
+      '"https://h%24%28id%29%22%60.dev/"',
+    );
   }
 });
 
@@ -331,10 +420,18 @@ describe("buildRequest", () => {
   });
 });
 
+it("offers the languages that were asked for, in their order", () => {
+  const names = (asked?: SampleLanguage[]) =>
+    languagesOf(asked).map(({ value }) => value);
+  expect(names(["go", "curl", "go"])).toEqual(["go", "curl"]);
+  expect(names()).toHaveLength(10);
+  expect(names([])).toHaveLength(10);
+});
+
 it("makes a variable out of any name", () => {
-  expect(secretName("clientSecret", "curl")).toBe("CLIENT_SECRET");
-  expect(secretName("api key", "typescript")).toBe("apiKey");
-  expect(secretName("class", "python")).toBe("class_secret");
-  expect(secretName("2; rm -rf /", "curl")).toBe("THE_2_RM_RF_SECRET");
-  expect(secretName("", "typescript")).toBe("secret");
+  expect(secretName("clientSecret", "upper")).toBe("CLIENT_SECRET");
+  expect(secretName("api key", "camel")).toBe("apiKey");
+  expect(secretName("class", "snake")).toBe("class_secret");
+  expect(secretName("2; rm -rf /", "upper")).toBe("THE_2_RM_RF_SECRET");
+  expect(secretName("", "camel")).toBe("secret");
 });

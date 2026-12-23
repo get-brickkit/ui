@@ -15,6 +15,7 @@ import {
   LANGUAGES,
   sampleText,
   sampleTokens,
+  type SampleLanguage,
 } from "../../registry/core/api-samples";
 import { onShortcut } from "../../registry/core/kbd";
 import { requestFeed } from "../../registry/core/requests-example";
@@ -112,7 +113,7 @@ describe("a sample", () => {
     },
     "GET /a",
   )!;
-  const codeOf = (language: (typeof LANGUAGES)[number][0]) =>
+  const codeOf = (language: SampleLanguage) =>
     sampleText(
       sampleTokens(language, operation, {
         ...NOTHING,
@@ -120,12 +121,12 @@ describe("a sample", () => {
       }),
     );
 
-  it.each(LANGUAGES.map(([language]) => language))(
+  it.each(LANGUAGES.map(({ value }) => value))(
     "sends the secret cookie beside the others, in %s",
     (language) => {
       const code = codeOf(language);
       expect(code.match(/Cookie/g)).toHaveLength(1);
-      expect(code).toMatch(/sid=.*; seen=yes/);
+      expect(code).toMatch(/sid=.*; seen=yes/s);
     },
   );
 

@@ -200,18 +200,54 @@ export const API_SCENARIOS: Scenario[] = [
     },
   },
   {
-    name: "the code changes its language with the keys, and is copied as it is",
+    name: "a language is found with the keys alone, and its code is copied as it is",
     at: item("code-samples", "curl"),
     async run({ page, expect }) {
       const { code } = parts(page);
       await page
         .context()
         .grantPermissions(["clipboard-read", "clipboard-write"]);
-      await page.getByRole("radio", { name: "cURL" }).focus();
-      await page.keyboard.press("ArrowRight");
-      await page.keyboard.press("ArrowRight");
+      const language = page.getByRole("combobox", {
+        name: "Language",
+        exact: true,
+      });
+      const copy = page.getByRole("button", { name: "Copy the code" });
+      const places = async () => [
+        await language.boundingBox(),
+        await copy.boundingBox(),
+      ];
+      const before = JSON.stringify(await places());
+      await language.focus();
+      await page.keyboard.press("Enter");
+      const options = page.getByRole("option");
+      await options.first().waitFor();
+      expect((await options.count()) === 10, `${await options.count()} there`);
+      const { focused } = parts(page);
+      expect(
+        (await focused()) === "Find a language",
+        `the focus is at ${await focused()}`,
+      );
+      await page.keyboard.type("nothing like this");
+      await page.getByText("Nothing found").waitFor();
+      // The name that people know it by is found too.
+      await page
+        .getByRole("combobox", { name: "Find a language" })
+        .fill("node");
+      await page.getByRole("option", { name: "TypeScript" }).waitFor();
+      expect((await options.count()) === 1, "others are there as well");
+      await page
+        .getByRole("combobox", { name: "Find a language" })
+        .fill("PYTH");
+      await page.getByRole("option", { name: "Python" }).waitFor();
+      await page.keyboard.press("Enter");
       await code.getByText("requests").first().waitFor();
-      await page.getByRole("button", { name: "Copy the code" }).click();
+      await options.first().waitFor({ state: "detached" });
+      expect((await focused()) === "Language", "the focus did not go back");
+      expect(
+        JSON.stringify(await places()) === before,
+        "something moved with the language",
+      );
+      await copy.click();
       await page
         .getByRole("status")
         .getByText("Copied", { exact: true })

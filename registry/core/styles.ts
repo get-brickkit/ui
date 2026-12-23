@@ -95,11 +95,18 @@ export const selectClass = {
     FOCUS,
     "inline-flex cursor-pointer items-center justify-between gap-2 px-2.5 text-left [&_svg]:size-3.5 [&_svg]:shrink-0",
   ),
-  narrow: "h-7 max-w-44 text-xs",
+  narrow:
+    "relative h-7 max-w-44 text-xs before:absolute pointer-coarse:before:-inset-y-2.5 pointer-coarse:before:inset-x-0",
   wide: "h-9",
   value: "min-w-0 truncate",
   content:
-    "z-50 max-h-(--available-height) min-w-(--anchor-width) max-w-[calc(100vw-2rem)] overflow-y-auto rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md",
+    "z-50 max-h-(--available-height) min-w-(--anchor-width) max-w-[calc(100vw-2rem)] rounded-md border border-border bg-popover text-popover-foreground shadow-md",
+  list: "min-h-0 overflow-y-auto p-1",
+  /** A list with a search above it, where only the list scrolls. */
+  searched: "flex w-44 flex-col",
+  search:
+    "h-8.5 w-full shrink-0 border-b border-border bg-transparent px-3 text-xs outline-none placeholder:text-muted-foreground pointer-coarse:text-base",
+  none: "px-3 py-2.5 text-xs text-muted-foreground empty:p-0",
   item: "flex min-w-0 cursor-pointer items-center justify-between gap-3 [overflow-wrap:anywhere] rounded-sm px-2 py-1.5 text-xs outline-none data-highlighted:bg-accent data-highlighted:text-accent-foreground [&_svg]:size-3.5",
 };
 

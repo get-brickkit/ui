@@ -14,6 +14,7 @@ type Props = {
   operation: ApiOperation;
   call: ApiCall;
   defaultLanguage?: SampleLanguage;
+  languages?: SampleLanguage[];
 };
 
 function View(props: Props) {
@@ -60,6 +61,19 @@ export default defineExample<Props>({
       cause: "`defaultLanguage` is `python`",
       props: { operation: CREATE, call: CALL, defaultLanguage: "python" },
       shows: ["requests.post", "False"],
+    },
+    {
+      id: "own",
+      title: "Languages of your own",
+      meaning: "Only the ones you name, in your order.",
+      cause: "`languages` is set",
+      props: {
+        operation: CREATE,
+        call: CALL,
+        languages: ["go", "rust", "typescript"],
+      },
+      shows: ["http.NewRequest", 'Bearer " + token'],
+      hides: ["cURL"],
     },
     {
       id: "query",

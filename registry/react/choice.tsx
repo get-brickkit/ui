@@ -11,8 +11,11 @@ import {
 import {
   Select as UiSelect,
   SelectContent,
+  SelectEmpty,
+  SelectInput,
   SelectItem,
   SelectItemIndicator,
+  SelectList,
   SelectTrigger,
   SelectValue,
 } from "@ui-sdk/react/select";
@@ -20,29 +23,45 @@ import { Check, ChevronDown } from "lucide-react";
 import { checkboxClass, cx, segmentedClass, selectClass } from "../core/styles";
 
 /** One of many, from a list that opens. */
-export function Select({
+export function Select<T extends string>({
   label,
   value,
   onValueChange,
   options,
   placeholder,
   wide = false,
+  search,
   id,
   describedBy,
   invalid,
 }: {
   /** Names the control for screen readers. */
   label: string;
-  value: string | null;
-  onValueChange: (value: string) => void;
-  options: Array<{ value: string; label: string }>;
+  value: T | null;
+  onValueChange: (value: T) => void;
+  /** `keywords` are found by the search as well. */
+  options: Array<{ value: T; label: string; keywords?: string[] }>;
   placeholder?: string;
   /** As wide and tall as an input. */
   wide?: boolean;
+  /** Puts a search with this name above the list. */
+  search?: string;
   id?: string | undefined;
   describedBy?: string | undefined;
   invalid?: boolean | undefined;
 }) {
+  const items = options.map((option) => (
+    <SelectItem
+      key={option.value}
+      value={option.value}
+      className={selectClass.item}
+    >
+      {option.label}
+      <SelectItemIndicator>
+        <Check aria-hidden="true" />
+      </SelectItemIndicator>
+    </SelectItem>
+  ));
   return (
     <UiSelect
       items={options}
@@ -63,19 +82,28 @@ export function Select({
         <SelectValue className={selectClass.value} />
         <ChevronDown aria-hidden="true" />
       </SelectTrigger>
-      <SelectContent sideOffset={4} className={selectClass.content}>
-        {options.map((option) => (
-          <SelectItem
-            key={option.value}
-            value={option.value}
-            className={selectClass.item}
-          >
-            {option.label}
-            <SelectItemIndicator>
-              <Check aria-hidden="true" />
-            </SelectItemIndicator>
-          </SelectItem>
-        ))}
+      <SelectContent
+        sideOffset={4}
+        className={cx(
+          selectClass.content,
+          search ? selectClass.searched : selectClass.list,
+        )}
+      >
+        {search ? (
+          <>
+            <SelectInput
+              aria-label={search}
+              placeholder={search}
+              className={selectClass.search}
+            />
+            <SelectEmpty className={selectClass.none}>
+              Nothing found
+            </SelectEmpty>
+            <SelectList className={selectClass.list}>{items}</SelectList>
+          </>
+        ) : (
+          items
+        )}
       </SelectContent>
     </UiSelect>
   );

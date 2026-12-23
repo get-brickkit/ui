@@ -17,6 +17,37 @@ CodeSamples(h, { props: { operation, call } });
 
 ::end
 
+It has cURL, TypeScript, Python, Go, Ruby, PHP, Java, C#, Rust and Swift, in a list with a search. `languages` says which ones there are and in what order. `defaultLanguage` says which one shows first.
+
+::only react
+
+```tsx
+<CodeSamples
+  operation={operation}
+  call={call}
+  languages={["go", "typescript", "curl"]}
+  defaultLanguage="typescript"
+/>
+```
+
+::end
+::only effect
+
+```ts
+CodeSamples(h, {
+  props: {
+    operation,
+    call,
+    languages: ["go", "typescript", "curl"],
+    defaultLanguage: "typescript",
+  },
+});
+```
+
+::end
+
+The code uses what comes with the language. Python needs `requests`, and Rust needs `reqwest` and `serde_json`.
+
 `readDraft` leaves out a field that has a mistake in it. A value in the path that is still missing stays `{id}`.
 
 Whatever somebody types is quoted for the language it lands in. Characters that nobody can see are written out, such as `\u202e`.
@@ -25,11 +56,14 @@ A secret never gets into the code. The token of the API is `$TOKEN` or `token`, 
 
 ### Keyboard
 
-| Key         | What it does                              |
-| ----------- | ----------------------------------------- |
-| Left, Right | Changes the language.                     |
-| Tab         | Moves to the copy button and to the code. |
+| Key          | What it does                                                       |
+| ------------ | ------------------------------------------------------------------ |
+| Enter, Space | Opens the list of languages, with the focus in its search.         |
+| Up, Down     | Moves through the languages that were found.                       |
+| Enter        | In the list, chooses the language and goes back to where you were. |
+| Escape       | Closes the list.                                                   |
+| Tab          | Moves to the copy button and to the code.                          |
 
 ### Screen readers
 
-The languages are a group with one choice. The code is one block of text, and copying it is announced.
+The language is a list that says which one is chosen, and how many the search found. The code is one block of text, and copying it is announced.
