@@ -6,10 +6,12 @@ import {
   formatLatency,
   formatMoment,
   plural,
+  PREVIEW_CHARS,
   revealHidden,
   uniqueById,
   type JsonValue,
 } from "./format";
+import { readList, type Reading } from "./long-list";
 import type { Tone } from "./tone";
 
 const SECOND = 1000;
@@ -180,6 +182,8 @@ const isDue = ({ nextAt }: Job, now: number | null) =>
 /** It ran more than once although nothing failed. */
 const ranTwice = ({ tries }: Job) =>
   tries.slice(0, -1).some(({ lost }) => lost);
+const timesText = (count: number) =>
+  count === 2 ? "twice" : `${formatCount(count)} times`;
 
 /** What a job says under its name. What can be long is last, where a line is cut. */
 export function jobText(job: Job, now: number | null): string {
@@ -218,7 +222,7 @@ export function jobText(job: Job, now: number | null): string {
       }. ${reasonOf(last)}`;
     case "done":
       return ranTwice(job)
-        ? "Ran twice, after a worker went away"
+        ? `Ran ${timesText(count)}, after a worker went away`
         : count > 1
           ? `Worked on try ${count}`
           : `On ${worker(last)}`;
@@ -228,7 +232,7 @@ export function jobText(job: Job, now: number | null): string {
 }
 /** Never 100% while it still runs. */
 const progressText = (progress: number) =>
-  `${Math.min(99, Math.max(0, Math.floor(progress * 100)))}% done`;
+  `${Math.min(99, Math.max(0, Math.floor(progress * 100 + 1e-9)))}% done`;
 
 /** How long the last try took, or has taken so far. */
 export function tookText(job: Job, now: number | null): string {
@@ -271,7 +275,7 @@ export function jobHeading(
 ): { title: string; text: string } {
   const last = lastTry(job);
   const count = job.tries.length;
-  const twice = "nobody knows how far the first one came";
+  const twice = `nobody knows how far the ${count > 2 ? "lost" : "first"} one came`;
   switch (job.state) {
     case "waiting":
       return {
@@ -322,8 +326,8 @@ export function jobHeading(
       return {
         title: "Done",
         text: ranTwice(job)
-          ? `It ran twice, because a worker went away: ${twice}.`
-          : `It took ${took || "no time"}${count > 1 ? `, on try ${count}` : ""}.`,
+          ? `It ran ${timesText(count)}, because a worker went away: ${twice}.`
+          : `${took ? `It took ${took}` : "Nobody knows how long it took"}${count > 1 ? `, on try ${count}` : ""}.`,
       };
     }
     case "stopped":
@@ -388,8 +392,14 @@ export function tryRows(
     const isLast = index === last;
     const end = endOf(each);
     const isLost = each.lost === true;
-    const bad = each.error !== undefined;
-    const isSame = bad && index > 0 && tries[index - 1]!.error === each.error;
+    // A server can leave the reason out.
+    const bad =
+      each.error !== undefined ||
+      (isLast && (job.state === "failed" || job.state === "retrying"));
+    const isSame =
+      index > 0 &&
+      each.error !== undefined &&
+      tries[index - 1]!.error === each.error;
     const row: TryRow = {
       key: `try ${number}`,
       label: `Try ${number}`,
@@ -399,9 +409,10 @@ export function tryRows(
           ? "Did not work"
           : each.endedAt === null
             ? "Running"
-            : isLast && job.state === "stopped"
-              ? "Stopped"
-              : "Worked",
+            : isLast && job.state === "done"
+              ? "Worked"
+              : // It ended without a reason, and it was not the end of the job.
+                "Stopped",
       note: isLost
         ? `${itsWorker(each)} stopped answering. It may have finished.`
         : bad
@@ -481,6 +492,10 @@ function searchText(job: Job): string {
       job.queue,
       ...job.tries.flatMap(({ worker: by, error }) => [by ?? "", error ?? ""]),
       JSON.stringify(job.data ?? {}),
+      // As it is shown, without the marks that JSON puts before a quote.
+      ...Object.values(job.data ?? {}).filter(
+        (value) => typeof value === "string",
+      ),
     ]
       .join("\n")
       .toLowerCase();
@@ -488,17 +503,26 @@ function searchText(job: Job): string {
   }
   return text;
 }
+/** Why a job failed, as the groups have it. */
+const failureOf = (job: Job): string => lastTry(job)?.error ?? "";
 /** The jobs of a queue that have every word of a search somewhere. */
 export function findJobs(
   jobs: readonly Job[],
   search: string,
   queue: string | null,
+  /** Only the ones that failed for exactly this reason. */
+  reason: string | null = null,
+  /** The open job stays, also when it does not fit any more. */
+  openId: string | null = null,
 ): Job[] {
   const words = search.toLowerCase().split(/\s+/).filter(Boolean);
-  return jobs.filter(
+  return uniqueById(jobs).filter(
     (job) =>
-      (queue === null || job.queue === queue) &&
-      words.every((word) => searchText(job).includes(word)),
+      job.id === openId ||
+      ((queue === null || job.queue === queue) &&
+        (reason === null ||
+          (job.state === "failed" && failureOf(job) === reason)) &&
+        words.every((word) => searchText(job).includes(word))),
   );
 }
 
@@ -507,12 +531,13 @@ export function countJobs(jobs: readonly Job[]): JobCounts {
   const counts = Object.fromEntries(
     JOB_STATES.map((state) => [state, 0]),
   ) as Record<JobState, number>;
-  for (const { state } of jobs) counts[state]++;
+  for (const { state } of uniqueById(jobs)) counts[state]++;
   return counts;
 }
 
 const BY: Partial<Record<JobState, (job: Job) => number>> = {
-  waiting: ({ addedAt }) => addedAt,
+  // They are passed in the order that they run in, which only the server knows.
+  waiting: () => 0,
   retrying: ({ nextAt }) => nextAt ?? 0,
 };
 /**
@@ -542,9 +567,13 @@ export type HeldJobs = {
   readonly state: JobState | null;
   readonly search: string;
   readonly queue: string | null;
+  readonly reason: string | null;
 };
 export const isSameList = (a: HeldJobs, b: HeldJobs): boolean =>
-  a.state === b.state && a.search === b.search && a.queue === b.queue;
+  a.state === b.state &&
+  a.search === b.search &&
+  a.queue === b.queue &&
+  a.reason === b.reason;
 
 /**
  * The jobs in the order that somebody reads them, each as it is now, and how
@@ -562,6 +591,40 @@ export function heldJobs(
     shown: held.flatMap((id) => byId.get(id) ?? []),
     fresh: sorted.filter(({ id }) => !known.has(id)).length,
   };
+}
+
+/**
+ * Holds on to the order while somebody reads. A list without jobs has nothing to
+ * hold, but the pointer can be over it still when the next ones come.
+ */
+export function readJobs(
+  reading: Reading<HeldJobs>,
+  latest: HeldJobs,
+  jobs: readonly Job[],
+  openId: string | null,
+): Reading<HeldJobs> {
+  const { held } = reading;
+  if (latest.list.length === 0 && !(held && isSameList(held, latest))) {
+    return held === null ? reading : { ...reading, held: null };
+  }
+  // A job can be gone from the feed, or hidden by a state, and is not open then.
+  const { list } = held && isSameList(held, latest) ? held : latest;
+  const isOpen =
+    openId !== null &&
+    list.includes(openId) &&
+    jobs.some(({ id }) => id === openId);
+  return readList(reading, latest, isSameList, isOpen);
+}
+
+/** How many jobs of its queue run before this one. */
+export function jobsAhead(jobs: readonly Job[], job: Job): number {
+  const waiting = jobs.filter(
+    ({ state, queue }) => state === "waiting" && queue === job.queue,
+  );
+  return Math.max(
+    0,
+    waiting.findIndex(({ id }) => id === job.id),
+  );
 }
 
 /** Rows put in the page at a time. */
@@ -582,7 +645,8 @@ function stepJobs(root: HTMLElement, event: KeyboardEvent): void {
     if (!open) return;
     event.preventDefault();
     open.click();
-    open.focus();
+    // Somebody in the search stays there.
+    if (target !== search) open.focus();
     return;
   }
   const by = { ArrowDown: 1, ArrowUp: -1 }[key];
@@ -610,9 +674,24 @@ export function walkJobs(root: HTMLElement): () => void {
         root.focus({ preventScroll: true });
       }
     }, 50);
+  // A row that is taken away does not always say that it lost the focus.
+  let focused: Element | null = null;
+  const enter = ({ target }: FocusEvent) => {
+    focused = target as Element;
+  };
+  const rows = new MutationObserver(() => {
+    if (!focused || focused.isConnected) return;
+    focused = null;
+    if (root.contains(document.activeElement)) return;
+    root.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+  });
+  rows.observe(root, { childList: true, subtree: true });
+  root.addEventListener("focusin", enter);
   root.addEventListener("keydown", listen);
   root.addEventListener("click", stay);
   return () => {
+    rows.disconnect();
+    root.removeEventListener("focusin", enter);
     root.removeEventListener("keydown", listen);
     root.removeEventListener("click", stay);
   };
@@ -719,6 +798,12 @@ function headlineOf(reason: string): string {
   return `${text.replace(/[\s.]+$/, "")}${hidden > 0 ? "…" : ""}`;
 }
 
+export type Headline = {
+  title: string;
+  text: string;
+  /** What a screen reader says when it changes. It leaves out what the clock moves. */
+  said: string;
+};
 /** One sentence for all of it, and the one that follows. */
 export function jobsHeadline(
   {
@@ -737,16 +822,17 @@ export function jobsHeadline(
     disconnectedAt?: number | null;
   },
   now: number | null,
-): { title: string; text: string } {
+): Headline {
   if (disconnectedAt !== null) {
     const ago =
       now === null ? "a moment" : lastsText(Math.max(0, now - disconnectedAt));
     return {
       title: "We lost the connection",
+      said: "We lost the connection",
       text: `This is how it was ${ago} ago. The jobs do not need this page, so they should go on. The buttons work again once we are back.`,
     };
   }
-  const stalled = jobs.filter(({ state }) => state === "stalled");
+  const stalled = uniqueById(jobs).filter(({ state }) => state === "stalled");
   if (stalled.length > 0) {
     const workers = new Set(stalled.map((job) => itsWorker(lastTry(job))));
     const one = stalled.length === 1;
@@ -755,11 +841,13 @@ export function jobsHeadline(
       now === null || next === Infinity || next <= now
         ? "soon"
         : `in ${lastsText(next - now)}`;
+    const title =
+      workers.size === 1
+        ? `${[...workers][0]!.replace(/^Its worker$/, "A worker")} stopped answering`
+        : `${formatCount(workers.size)} workers stopped answering`;
     return {
-      title:
-        workers.size === 1
-          ? `${[...workers][0]!.replace(/^Its worker$/, "A worker")} stopped answering`
-          : `${formatCount(workers.size)} workers stopped answering`,
+      title,
+      said: title,
       text: `${plural(stalled.length, "job")} stalled. Another worker takes ${one ? "it" : "them"} over ${when}, so ${one ? "it" : "they"} may run twice.`,
     };
   }
@@ -774,34 +862,40 @@ export function jobsHeadline(
       late.length > 1
         ? ` ${plural(late.length - 1, "other queue is", "other queues are")} late, too.`
         : "";
-    if (change < 0) {
+    if (change < 0 && worst.running > 0) {
       const left = (worst.waiting / -change) * stepMs;
       return {
         title: `${name} is catching up`,
+        said: `${name} is catching up`,
         text: `${plural(worst.waiting, "job")} left. At this speed that takes about ${lastsText(left)}.${more}`,
       };
     }
-    const why = failures.find(
-      ({ lastAt }) => now !== null && now - lastAt < MINUTE,
-    );
+    const why = failures
+      .filter(({ lastAt }) => now !== null && now - lastAt < MINUTE)
+      .toSorted((a, b) => b.lastAt - a.lastAt)[0];
+    const last = why ? headlineOf(why.reason) : "";
     return {
+      said: `${name} is behind`,
       title: `${name} is ${lastsText(waitedFor(worst, now))} behind`,
-      text: `${plural(worst.waiting, "job waits", "jobs wait")}${worst.running === 0 ? ", and nobody works on them" : change > 0 ? ", and more come in than go out" : ""}.${more}${why ? ` The last one that failed says: ${headlineOf(why.reason)}.` : ""}`,
+      text: `${plural(worst.waiting, "job waits", "jobs wait")}${worst.running === 0 ? ", and nobody works on them" : change > 0 ? ", and more come in than go out" : ""}.${more}${last ? ` The last one that failed says: ${last}.` : ""}`,
     };
   }
   if (queues.length === 0) {
     return {
       title: "No queues yet",
+      said: "No queues yet",
       text: "Once a queue has jobs, it shows up here.",
     };
   }
   const failed = failures.reduce((sum, { count }) => sum + count, 0);
   const paused = queues.filter((queue) => queue.paused);
+  const title =
+    paused.length === queues.length
+      ? "Every queue is paused"
+      : "Every queue keeps up";
   return {
-    title:
-      paused.length === queues.length
-        ? "Every queue is paused"
-        : "Every queue keeps up",
+    title,
+    said: title,
     text: [
       paused.length === 0
         ? null
@@ -820,10 +914,10 @@ export function jobsHeadline(
 /** One group for each reason, the largest first. */
 export function groupFailures(jobs: readonly Job[]): FailedGroup[] {
   const groups = new Map<string, FailedGroup>();
-  for (const job of jobs) {
+  for (const job of uniqueById(jobs)) {
     if (job.state !== "failed") continue;
     const last = lastTry(job);
-    const reason = last?.error ?? "";
+    const reason = failureOf(job);
     const at = last?.endedAt ?? job.addedAt;
     const group = groups.get(reason);
     groups.set(reason, {
@@ -836,8 +930,39 @@ export function groupFailures(jobs: readonly Job[]): FailedGroup[] {
   return [...groups.values()].toSorted((a, b) => b.count - a.count);
 }
 
-export const reasonText = ({ reason }: FailedGroup): string =>
-  line(reason) || "No reason given";
+export function reasonText({ reason }: Pick<FailedGroup, "reason">): string {
+  const { text, hidden } = clipText(revealHidden(reason), PREVIEW_CHARS);
+  if (hidden > 0) return `${text}… and ${plural(hidden, "more character")}`;
+  return text || "No reason given";
+}
+/** Reasons put in the page at a time. */
+export const REASONS_AT_ONCE = 6;
+/** A button that goes away gives the focus to the heading of what it showed. */
+export function walkReasons(root: HTMLElement): () => void {
+  const focus = (heading: Element | null | undefined) =>
+    (heading as HTMLElement | null | undefined)?.focus({ preventScroll: true });
+  const listen = (event: MouseEvent) => {
+    // The button can be gone by now, and the event still knows where it was.
+    const path = event
+      .composedPath()
+      .filter((each) => each instanceof HTMLElement);
+    const more = path.find((each) => each.hasAttribute("data-more"));
+    if (more) {
+      requestAnimationFrame(() => {
+        if (more.isConnected) return;
+        const all = root.querySelectorAll("h3");
+        focus(
+          all[Math.floor((all.length - 1) / REASONS_AT_ONCE) * REASONS_AT_ONCE],
+        );
+      });
+    }
+    if (!path.some((each) => each.hasAttribute("data-whole"))) return;
+    focus(path.find((each) => each.tagName === "LI")?.querySelector("h3"));
+  };
+  root.addEventListener("click", listen);
+  return () => root.removeEventListener("click", listen);
+}
+
 /** A reason that is too long for a heading, so all of it is one press away. */
 export const isLongReason = (group: FailedGroup): boolean =>
   reasonText(group).length > 110;
@@ -904,7 +1029,7 @@ export function runText(
   const span = runs.at(-1)!.at - runs[0]!.at;
   const at = !inBrowser
     ? `Run ${index + 1}`
-    : span > DAY
+    : span >= DAY
       ? dateText(run.at, runs.at(-1)!.at)
       : formatClock(run.at).slice(0, 5);
   const took =
@@ -987,5 +1112,13 @@ export const runAt = (
     count - 1,
     Math.max(0, Math.floor(((x - box.left) / box.width) * count)),
   );
+/** So few runs are not drawn over all of the width. The pointer counts on it. */
+export const runsWidth = (count: number): string => `${count * 2.25}rem`;
 /** Only the last runs have room. */
 export const RUNS_SHOWN = 30;
+/** Names a run by its time, and by its place among the runs of that time. */
+export function runKey(runs: readonly ScheduledRun[], index: number): string {
+  const at = runs[index]?.at;
+  const nth = runs.slice(0, index).filter((each) => each.at === at).length;
+  return `${at} ${nth}`;
+}

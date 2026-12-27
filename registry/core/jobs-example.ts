@@ -10,6 +10,7 @@ import {
   groupFailures,
   type FailedGroup,
   type Job,
+  type JobCounts,
   type JobQueue,
   type Schedule,
   type JobTry,
@@ -74,12 +75,12 @@ export type Shop = {
   failed: Item[];
   /** The last ones that are over, newest first. */
   over: Item[];
-  done: number;
+  done: Record<QueueName, number>;
   history: Record<QueueName, number[]>;
   reruns: Record<string, Rerun>;
   /** Runs that somebody asked for, by schedule. */
   asked: Record<string, number[]>;
-  /** Missed runs that somebody made up for, and when. */
+  /** Missed runs that somebody made up for, by how many runs before `origin`, and when. */
   madeUp: Record<string, number>;
 };
 
@@ -163,7 +164,7 @@ function start(shop: Shop, item: Item, at: number, chance: Luck): Item {
         ? between(7000, 16_000)
         : between(200, 600);
   const fails = item.broken ? NO_ORDER : refused ? REFUSED : undefined;
-  const { nextAt: _, ...job } = item.job;
+  const { nextAt: _, progress: __, ...job } = item.job;
   return {
     ...item,
     endsAt: at + takes,
@@ -190,7 +191,8 @@ function tick(shop: Shop): Shop {
   const { mailDown, losesWorker } = phaseOf(shop, now);
   const chance = luckOf(shop.seed);
   const { luck } = chance;
-  let { nextId, done } = shop;
+  let { nextId } = shop;
+  const done = { ...shop.done };
   const waiting = { ...shop.waiting };
   const reruns = { ...shop.reruns };
   const failed = [...shop.failed];
@@ -222,7 +224,8 @@ function tick(shop: Shop): Shop {
   let active = shop.active.flatMap((item): Item[] => {
     const { job, endsAt = 0, fails } = item;
     if (job.state === "stalled") {
-      return [now >= job.nextAt! ? start(shop, item, now, chance) : item];
+      const isDue = now >= job.nextAt! && !shop.paused[job.queue as QueueName];
+      return [isDue ? start(shop, item, now, chance) : item];
     }
     if (job.state !== "running") return [item];
     if (toLose > 0 && job.queue === "images") {
@@ -247,7 +250,7 @@ function tick(shop: Shop): Shop {
     }
     if (fails === undefined) {
       settle(item, true);
-      done++;
+      done[job.queue as QueueName]++;
       const { progress: _, ...rest } = job;
       const tries = withLast(job, { endedAt: endsAt });
       over.unshift({ ...item, job: { ...rest, state: "done", tries } });
@@ -305,7 +308,8 @@ function tick(shop: Shop): Shop {
     waiting,
     active,
     failed,
-    over: over.slice(0, 60),
+    // A job that somebody stopped can run again, so it does not make room.
+    over: over.filter(({ job }, at) => job.state === "stopped" || at < 60),
     reruns,
     history,
   };
@@ -391,7 +395,7 @@ function openShop(now: number): Shop {
     active: retrying,
     failed,
     over,
-    done: 18_204,
+    done: { receipts: 12_940, images: 4102, "search-index": 1150, payouts: 12 },
     history: {
       receipts: list(BARS, (index) => 190 + index * 17),
       images: list(BARS, () => between(1, 7)),
@@ -479,7 +483,7 @@ function schedulesOf({ now, origin, asked, madeUp }: Shop): Schedule[] {
       const number = last - (RUNS - 1 - index);
       const due = number * everyMs + at;
       const other = odd[numberAt(origin) - number];
-      const repaired = madeUp[`${id} ${due}`];
+      const repaired = madeUp[`${id} ${numberAt(origin) - number}`];
       if (repaired !== undefined && now - repaired >= 2000) {
         const note = "Started later, by you";
         return { at: due, state: "done", durationMs: 1800, note };
@@ -528,7 +532,17 @@ export function snapshotOf(shop: Shop): JobsSnapshot {
     ...over,
     ...NAMES.flatMap((queue) => waiting[queue].slice(0, LOADED)),
   ].map(({ job }) => job);
-  const all = countJobs(loaded);
+  const countsOf = (names: readonly QueueName[]): JobCounts => {
+    const sum = (of: (name: QueueName) => number) =>
+      names.reduce((total, name) => total + of(name), 0);
+    return {
+      ...countJobs(
+        loaded.filter(({ queue }) => names.includes(queue as QueueName)),
+      ),
+      done: sum((name) => done[name]),
+      waiting: sum((name) => waiting[name].length),
+    };
+  };
   const groups = groupFailures(failed.map(({ job }) => job));
   for (const reason of Object.keys(reruns)) {
     if (groups.some((each) => each.reason === reason)) continue;
@@ -542,7 +556,10 @@ export function snapshotOf(shop: Shop): JobsSnapshot {
       return {
         name,
         waiting: waiting[name].length,
-        oldestAt: waiting[name][0]?.job.addedAt ?? null,
+        oldestAt: waiting[name].reduce<number | null>(
+          (oldest, { job }) => Math.min(oldest ?? job.addedAt, job.addedAt),
+          null,
+        ),
         running: active.filter(
           (item) => inQueue(item) && item.job.state !== "retrying",
         ).length,
@@ -553,11 +570,10 @@ export function snapshotOf(shop: Shop): JobsSnapshot {
       };
     }),
     jobs: loaded,
-    counts: {
-      ...all,
-      done,
-      waiting: NAMES.reduce((sum, name) => sum + waiting[name].length, 0),
-    },
+    counts: countsOf(NAMES),
+    queueCounts: Object.fromEntries(
+      NAMES.map((name) => [name, countsOf([name])]),
+    ),
     failures: groups.map((group): FailedGroup => {
       const rerun = reruns[group.reason];
       return {
@@ -576,6 +592,13 @@ export function snapshotOf(shop: Shop): JobsSnapshot {
     }),
     schedules: schedulesOf(shop),
   };
+}
+
+/** How many runs before somebody came a run was due. It stays the same when the shop moves in time. */
+function runsBefore({ origin }: Shop, id: string, due: number): number {
+  const { everyMs, at } = PLANS.find((plan) => plan.id === id)!;
+  const numberAt = (time: number) => Math.floor((time - at) / everyMs);
+  return numberAt(origin) - numberAt(due);
 }
 
 /** What the shop does when somebody asks for something. */
@@ -597,7 +620,13 @@ export function answer(shop: Shop, request: JobsRequest): Shop {
           ...shop,
           asked: { ...shop.asked, [id]: [...(shop.asked[id] ?? []), now] },
         }
-      : { ...shop, madeUp: { ...shop.madeUp, [`${id} ${missedAt}`]: now } };
+      : {
+          ...shop,
+          madeUp: {
+            ...shop.madeUp,
+            [`${id} ${runsBefore(shop, id, missedAt)}`]: now,
+          },
+        };
   }
   /** What runs again goes before the others that wait. */
   const again = (items: readonly Item[], rerun: string): Shop["waiting"] => {
@@ -618,14 +647,22 @@ export function answer(shop: Shop, request: JobsRequest): Shop {
       job.tries.at(-1)?.error === request.reason;
     const items = shop.failed.filter(isMeant);
     if (items.length === 0) return shop;
-    const id = `${request.reason} ${now}`;
+    // Jobs of the one before can still be on their way, and count on.
+    const was = shop.reruns[request.reason];
+    const left = was ? was.total - was.worked - was.failed : 0;
+    const id = was && left > 0 ? was.id : `${request.reason} ${now}`;
     return {
       ...shop,
       failed: shop.failed.filter((item) => !isMeant(item)),
       waiting: again(items, id),
       reruns: {
         ...shop.reruns,
-        [request.reason]: { id, total: items.length, worked: 0, failed: 0 },
+        [request.reason]: {
+          id,
+          total: items.length + left,
+          worked: 0,
+          failed: 0,
+        },
       },
     };
   }
@@ -668,8 +705,23 @@ export function answer(shop: Shop, request: JobsRequest): Shop {
         job.state === "running" ? withLast(job, { endedAt: now }) : job.tries,
     },
   };
+  // A job that somebody stopped is not still to come.
+  const reruns = Object.fromEntries(
+    Object.entries(shop.reruns)
+      .map(
+        ([reason, rerun]) =>
+          [
+            reason,
+            rerun.id === item.rerun
+              ? { ...rerun, total: rerun.total - 1 }
+              : rerun,
+          ] as const,
+      )
+      .filter(([, { total }]) => total > 0),
+  );
   return {
     ...shop,
+    reruns,
     active: shop.active.filter(isOther),
     waiting: Object.fromEntries(
       NAMES.map((name) => [name, shop.waiting[name].filter(isOther)]),
@@ -765,8 +817,11 @@ export const jobsFeed: JobsFeed = {
       timer = setInterval(move, TICK);
       window.addEventListener("online", listen);
       window.addEventListener("offline", listen);
+      // It can have changed while nobody listened.
+      disconnectedAt = navigator.onLine ? null : (disconnectedAt ?? Date.now());
     }
     move();
+    if (disconnectedAt !== current.disconnectedAt) tell();
     return () => {
       listeners.delete(listener);
       if (listeners.size > 0) return;

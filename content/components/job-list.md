@@ -1,4 +1,4 @@
-Pass the jobs in any order. Without a state, the list shows all that have started, the latest first. A job stands at its first start, so a new try does not move it.
+Pass the ones that wait in the order that they run in, which only your server knows. The others can be in any order. Without a state, the list shows all that have started, the latest first. A job stands at its first start, so a new try does not move it.
 
 While the pointer or the keyboard is in the list, or a job is open, the order stays as it is. Each job still shows its state at the moment, and a button says how many came since.
 

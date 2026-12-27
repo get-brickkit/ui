@@ -35,7 +35,7 @@ export const STALLED: Job = {
   nextAt: LOST_AT + 20 * SECOND,
   tries: [
     {
-      startedAt: LOST_AT - 5 * SECOND,
+      startedAt: LOST_AT - 4 * SECOND,
       endedAt: LOST_AT,
       worker: "worker-2",
       lost: true,
@@ -68,6 +68,7 @@ export const TWICE: Job = {
   ...STALLED,
   id: "job_10480",
   state: "done",
+  addedAt: NOW - 41_000,
   tries: [
     { ...STALLED.tries[0]!, startedAt: NOW - 40_000, endedAt: NOW - 34_000 },
     { startedAt: NOW - 14_000, endedAt: NOW - 4000, worker: "worker-1" },
@@ -102,6 +103,7 @@ export const AFTER: FailedGroup[] = [
   {
     ...GROUPS[0]!,
     count: 3,
+    firstAt: NOW - 8 * MINUTE,
     lastAt: NOW - 5 * MINUTE,
     rerun: { total: 38, worked: 31, failed: 3 },
   },

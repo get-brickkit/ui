@@ -2,7 +2,7 @@ import { Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { texture } from "../core/dither";
-import { formatCount } from "../core/format";
+import { plural } from "../core/format";
 import { jobClass, TRY_FILL, TRY_LEVEL } from "../core/job-details-styles";
 import {
   ACTION_LABEL,
@@ -26,8 +26,8 @@ export const JobDetailsProps = Schema.Struct({
   ahead: Schema.optional(Schema.NullOr(Schema.Number)),
   /** Lets somebody stop the job, try it now or run it again, which sends `RequestedAction`. Without it there are no buttons. */
   canAct: Schema.optional(Schema.Boolean),
-  /** Somebody asked for something, and your server has not answered yet. */
-  asked: Schema.optional(Schema.Boolean),
+  /** What somebody asked for, until your server has answered. */
+  asked: Schema.optional(Schema.NullOr(JobAction)),
   /** Nobody can press the buttons, such as while there is no connection. */
   disabled: Schema.optional(Schema.Boolean),
   /** Says why the job could not be loaded. */
@@ -123,7 +123,7 @@ export const JobDetails = Html.component({
       job,
       ahead = null,
       canAct = false,
-      asked = false,
+      asked = null,
       disabled = false,
       error,
       canRetry = false,
@@ -187,13 +187,11 @@ export const JobDetails = Html.component({
                       .key(action)
                       .attr(
                         "aria-disabled",
-                        disabled || asked ? "true" : undefined,
+                        disabled || asked !== null ? "true" : undefined,
                       )
                       .on("click", JobDetailsMessage.ClickedAction({ action }))
                       .children(
-                        asked && action === actions.at(-1)
-                          ? ASKED
-                          : ACTION_LABEL[action],
+                        asked === action ? ASKED : ACTION_LABEL[action],
                       ),
                   ),
                 )
@@ -207,7 +205,7 @@ export const JobDetails = Html.component({
               Button(h, { variant: "ghost" })
                 .on("click", JobDetailsMessage.ClickedEarlier())
                 .children(
-                  `Show more of the ${formatCount(earlier)} earlier tries`,
+                  `Show more of the ${plural(earlier, "earlier try", "earlier tries")}`,
                 ),
             )
         : null,

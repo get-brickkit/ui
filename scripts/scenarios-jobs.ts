@@ -1,12 +1,12 @@
 import type { Page } from "playwright";
-import { away, item, redraw, settle, type Scenario } from "./scenarios";
+import { away, item, redraw, settle, worst, type Scenario } from "./scenarios";
 
 /* What people do with the job items and their kit, beside `scenarios.ts`. */
 
 const parts = (page: Page) => {
   const list = page.locator("[data-brick=job-list]");
   return {
-    title: () => page.locator("h2[aria-live]").innerText(),
+    title: () => page.locator("h2:has(+ [aria-live])").innerText(),
     queues: page.locator("[data-brick=queue-overview]"),
     list,
     rows: list.locator("[data-job]"),
@@ -189,6 +189,138 @@ export const JOB_SCENARIOS: Scenario[] = [
     },
   },
   {
+    name: "Escape in the search closes the open job first, and then clears it",
+    at: item("job-list", "jobs"),
+    async run({ page, expect }) {
+      const { rows, search, list } = parts(page);
+      await search.fill("resize");
+      await rows.first().click();
+      await search.focus();
+      await page.keyboard.press("Escape");
+      await settle(page);
+      const open = list.locator("[aria-expanded=true]");
+      expect((await open.count()) === 0, "the job is still open");
+      expect((await search.inputValue()) === "resize", "the search is gone");
+      expect(
+        await search.evaluate((each) => each === document.activeElement),
+        "the focus left the search",
+      );
+      await page.keyboard.press("Escape");
+      await settle(page);
+      expect((await search.inputValue()) === "", "the search is still there");
+    },
+  },
+  {
+    name: "the order holds for a pointer that waited over an empty list",
+    at: item("job-list", "empty"),
+    async run({ page, expect }) {
+      const { list } = parts(page);
+      await list.hover();
+      await settle(page);
+      const job = (id: string, startedAt: number) => ({
+        id,
+        name: "sync",
+        queue: "q",
+        state: "running",
+        addedAt: 1,
+        tries: [{ startedAt, endedAt: null }],
+      });
+      await redraw(page, { jobs: [job("job_1", 5)] });
+      await redraw(page, { jobs: [job("job_2", 9), job("job_1", 5)] });
+      expect((await names(page)) === "job_1", "the row under it moved");
+      await list.getByRole("button", { name: "Show 1 new job" }).waitFor();
+    },
+  },
+  {
+    name: "all of a long reason, and the focus stays with it",
+    at: worst("failed-jobs", "200 reasons"),
+    async run({ page, expect }) {
+      const { failed } = parts(page);
+      const whole = failed.getByRole("button", { name: "Show all of it" });
+      const before = await whole.count();
+      await whole.first().focus();
+      await page.keyboard.press("Enter");
+      await settle(page);
+      expect((await whole.count()) === before - 1, "it is still cut");
+      expect(
+        await failed
+          .getByRole("heading", { level: 3 })
+          .first()
+          .evaluate((each) => each === document.activeElement),
+        "the focus went away",
+      );
+    },
+  },
+  {
+    name: "the last of the reasons take the focus when the button goes",
+    at: worst("failed-jobs", "200 reasons"),
+    async run({ page, expect }) {
+      const { failed } = parts(page);
+      const groups = await page.evaluate(
+        () => (window.initialProps as { groups: Row[] }).groups,
+      );
+      await redraw(page, { groups: groups.slice(0, 8) });
+      await failed.getByRole("button", { name: /^Show more of/ }).focus();
+      await page.keyboard.press("Enter");
+      await settle(page);
+      expect(
+        await failed
+          .getByRole("heading", { level: 3 })
+          .nth(6)
+          .evaluate((each) => each === document.activeElement),
+        "the focus went away",
+      );
+    },
+  },
+  {
+    name: "a row that is gone does not hold the list for the keys",
+    at: item("job-list", "jobs"),
+    async run({ page, expect }) {
+      const { rows, list } = parts(page);
+      const jobs = await jobsOf(page);
+      await away(page);
+      await page.keyboard.press("/");
+      await page.keyboard.press("ArrowDown");
+      await settle(page);
+      await list.getByText("The order stays while you read").waitFor();
+      const id = /job_\d+/.exec((await rows.first().textContent())!)![0];
+      await redraw(page, { jobs: jobs.filter((each) => each.id !== id) });
+      await list.getByText("The latest start first").waitFor();
+      expect(!(await names(page)).includes(id), "the job is still there");
+    },
+  },
+  {
+    name: "a job that is gone does not hold the list",
+    at: item("job-list", "open"),
+    async run({ page, expect }) {
+      const jobs = await jobsOf(page);
+      await away(page);
+      await redraw(page, { jobs: jobs.slice(1) });
+      await parts(page).list.getByText("The latest start first").waitFor();
+      expect((await names(page)) !== "", "there is no job");
+    },
+  },
+  {
+    name: "the pointer reads the run that it is over, also with few of them",
+    at: item("job-schedule", "missed"),
+    async run({ page, expect }) {
+      const all = await page.evaluate(
+        () =>
+          (window.initialProps as { schedules: Array<{ runs: unknown[] }> })
+            .schedules,
+      );
+      await redraw(page, {
+        schedules: [{ ...all[0]!, runs: all[0]!.runs.slice(-4) }],
+      });
+      const runs = page.getByRole("slider");
+      const second = (await runs.locator("i").nth(1).boundingBox())!;
+      await page.mouse.move(second.x + second.width / 2, second.y + 5);
+      await settle(page);
+      const at = await runs.getAttribute("aria-valuenow");
+      expect(at === "2", `it reads run ${at}`);
+    },
+  },
+  {
     name: "a press asks once, and the server decides",
     at: running,
     clock: true,
@@ -206,6 +338,13 @@ export const JOB_SCENARIOS: Scenario[] = [
       await pass(page, 1500);
       await queues.getByText(/^Paused .* by you$/).waitFor();
       await queues.getByRole("button", { name: "Go on images" }).waitFor();
+      // The numbers over the list are those of the queue, and not of what is loaded.
+      await queues
+        .getByRole("button", { name: "receipts", exact: true })
+        .click();
+      await pass(page);
+      const waits = await parts(page).state("Waiting").innerText();
+      expect(/^1,\d{3}/.test(waits), `it says ${waits}`);
       expect((await title()).includes("behind"), await title());
       await stop(page);
     },
@@ -216,14 +355,19 @@ export const JOB_SCENARIOS: Scenario[] = [
     clock: true,
     async run({ page, expect }) {
       await go(page);
-      const { failed, rows, search, title } = parts(page);
+      const { failed, rows, title, details } = parts(page);
       await failed.getByRole("button", { name: "Look at them" }).nth(1).click();
       await pass(page);
-      expect(
-        (await search.inputValue()) === "This order does not exist",
-        "the reason is not in the search",
-      );
+      await page.getByText("Only This order does not exist").waitFor();
       expect((await rows.count()) === 4, `${await rows.count()} jobs`);
+      // It is not a failed one any more, and stays open to show how it goes.
+      await rows.first().click();
+      await pass(page);
+      await details.getByRole("button", { name: "Run again" }).click();
+      await pass(page, 1500);
+      expect((await details.count()) === 1, "the job went away");
+      await page.keyboard.press("Escape");
+      await pass(page);
       // The mail server comes back after a minute and a half.
       await pass(page, 130_000);
       await pass(page);

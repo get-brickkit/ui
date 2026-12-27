@@ -2,14 +2,10 @@ import { Effect, Queue, Schema, Stream } from "effect";
 import { Command, Subscription, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { errorMessage } from "../core/format";
-import {
-  findJobs,
-  jobsHeadline,
-  lastsText,
-  type Job as Work,
-} from "../core/jobs";
+import { findJobs, jobsAhead, jobsHeadline, lastsText } from "../core/jobs";
 import { jobsFeed } from "../core/jobs-example";
 import {
+  askedAction,
   askedOf,
   requestKey,
   type JobsRequest,
@@ -46,6 +42,7 @@ const Snapshot: Schema.Codec<JobsSnapshot> = Schema.Struct({
   queues: Schema.Array(JobQueue),
   jobs: Schema.Array(Job),
   counts: JobCounts,
+  queueCounts: Schema.Record(Schema.String, JobCounts),
   failures: Schema.Array(FailedGroup),
   schedules: Schema.Array(Schedule),
 });
@@ -115,10 +112,7 @@ const AskServer = Command.make(
     ),
 );
 
-const found = remember(
-  (jobs: readonly Work[], search: string, queue: string | null) =>
-    findJobs(jobs, search, queue),
-);
+const found = remember(findJobs);
 
 /** Which queues are behind, what every job is doing, and what failed. */
 export const JobsScreen = Html.component({
@@ -132,6 +126,8 @@ export const JobsScreen = Html.component({
     queue: Schema.NullOr(Schema.String),
     state: Schema.NullOr(JobState),
     search: Schema.String,
+    /** Only the jobs that failed for this reason. */
+    reason: Schema.NullOr(Schema.String),
     openId: Schema.NullOr(Schema.String),
     /** What the server has not answered yet, by its `requestKey`. */
     asked: Schema.Array(Schema.String),
@@ -149,6 +145,7 @@ export const JobsScreen = Html.component({
       queue: null,
       state: null,
       search: "",
+      reason: null,
       // A job that is tried again, to have something to look at.
       openId:
         jobsFeed.first.jobs.find(({ state }) => state === "retrying")?.id ??
@@ -159,10 +156,16 @@ export const JobsScreen = Html.component({
   },
   update: {
     ReceivedJobs: ($, { snapshot }) =>
-      $.set({ ...$.model, snapshot, isFirst: false }),
+      $.set({
+        ...$.model,
+        snapshot,
+        isFirst: jobsFeed.get() === jobsFeed.first,
+      }),
     TickedClock: ($, { clock }) => $.evolve({ clock }),
-    ChoseQueue: ($, { queue }) => $.set({ ...$.model, queue, openId: null }),
-    ChoseState: ($, { state }) => $.set({ ...$.model, state, openId: null }),
+    ChoseQueue: ($, { queue }) =>
+      $.set({ ...$.model, queue, reason: null, openId: null }),
+    ChoseState: ($, { state }) =>
+      $.set({ ...$.model, state, reason: null, openId: null }),
     UpdatedSearch: ($, { search }) =>
       $.set({ ...$.model, search, openId: null }),
     LookedAt: ($, { reason }) =>
@@ -170,7 +173,8 @@ export const JobsScreen = Html.component({
         ...$.model,
         queue: null,
         state: "failed",
-        search: reason,
+        search: "",
+        reason,
         openId: null,
       }),
     ShowedAll: ($) =>
@@ -179,6 +183,7 @@ export const JobsScreen = Html.component({
         queue: null,
         state: null,
         search: "",
+        reason: null,
         openId: null,
       }),
     OpenedJob: ($, { id }) => $.evolve({ openId: id }),
@@ -206,34 +211,45 @@ export const JobsScreen = Html.component({
   ],
   view: (h, model) => {
     const { paused = false, className } = h.props;
-    const { snapshot, isFirst, queue, state, search, openId, asked, refused } =
-      model;
-    const { now, disconnectedAt, queues, jobs, counts, failures, schedules } =
-      snapshot;
+    const {
+      snapshot,
+      isFirst,
+      queue,
+      state,
+      search,
+      reason,
+      openId,
+      asked,
+      refused,
+    } = model;
+    const {
+      now,
+      disconnectedAt,
+      queues,
+      jobs,
+      counts,
+      queueCounts,
+      failures,
+      schedules,
+    } = snapshot;
     const isStill = paused || isFirst;
     const loading = isFirst && queues.length === 0;
-    const isOff = disconnectedAt !== null;
+    // What the server did would not show while the screen holds still.
+    const isOff = paused || disconnectedAt !== null;
     const clock = isStill ? now : model.clock;
     // Without a connection the numbers stay at the time that they are from.
     const at = isStill || isOff ? now : undefined;
 
-    const isNarrowed = queue !== null || search.trim() !== "";
+    const isNarrowed =
+      queue !== null || reason !== null || search.trim() !== "";
     const headline = loading
-      ? { title: "Loading the queues", text: "" }
+      ? { title: "Loading the queues", text: "", said: "Loading the queues" }
       : jobsHeadline(
           { queues, jobs, failures, stepMs: jobsFeed.stepMs, disconnectedAt },
           clock,
         );
     const open = openId === null ? null : jobs.find(({ id }) => id === openId);
-    const ahead =
-      open?.state === "waiting"
-        ? jobs.filter(
-            (each) =>
-              each.state === "waiting" &&
-              each.queue === open.queue &&
-              each.addedAt < open.addedAt,
-          ).length
-        : null;
+    const ahead = open?.state === "waiting" ? jobsAhead(jobs, open) : null;
     const bars = Math.max(0, ...queues.map(({ history }) => history.length));
     const ask = (request: JobsRequest) =>
       JobsScreenMessage.AskedServer({ request });
@@ -247,16 +263,19 @@ export const JobsScreen = Html.component({
             h.h2
               .key("title")
               .class(jobsScreenClass.title)
-              .attr("aria-live", "polite")
               .children(headline.title),
             h.p
-              .key("text")
-              .class(jobsScreenClass.text)
-              .attr("role", refused === null ? undefined : "alert")
+              .key("said")
+              .class("sr-only")
+              .attr("aria-live", "polite")
+              .children(headline.said),
+            h.p.key("text").class(jobsScreenClass.text).children(headline.text),
+            h.p
+              .key("refused")
+              .class(jobsScreenClass.refused)
+              .attr("role", "alert")
               .children(
-                refused === null
-                  ? headline.text
-                  : `That did not work. ${refused}`,
+                refused === null ? null : `That did not work. ${refused}`,
               ),
           ),
         QueueOverview(h, {
@@ -282,13 +301,21 @@ export const JobsScreen = Html.component({
         }),
         JobList(h, {
           props: {
-            jobs: isNarrowed ? found(jobs, search, queue) : jobs,
-            counts: isNarrowed ? undefined : counts,
+            jobs: isNarrowed
+              ? found(jobs, search, queue, reason, openId)
+              : jobs,
+            counts:
+              reason !== null || search.trim() !== ""
+                ? undefined
+                : queue === null
+                  ? counts
+                  : queueCounts[queue],
             state,
             canFilter: true,
             search,
             canSearch: true,
             queue,
+            reason,
             canShowAll: isNarrowed || state !== null,
             openId,
             canOpen: true,
@@ -306,7 +333,7 @@ export const JobsScreen = Html.component({
                       job: open,
                       ahead,
                       canAct: true,
-                      asked: askedOf(asked, "job").includes(open.id),
+                      asked: askedAction(asked, open.id),
                       disabled: isOff,
                       now: at,
                       className: ON_ROW,

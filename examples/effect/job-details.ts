@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { Html } from "effect/ui/html";
 import { JobDetails } from "../../registry/effect/job-details";
-import { Job } from "../../registry/effect/job-schema";
+import { Job, JobAction } from "../../registry/effect/job-schema";
 import { defineEffectExample } from "./define";
 
 const View = Html.component({
@@ -9,7 +9,7 @@ const View = Html.component({
   props: Schema.Struct({
     job: Schema.NullOr(Job),
     ahead: Schema.optional(Schema.Number),
-    asked: Schema.optional(Schema.Boolean),
+    asked: Schema.optional(JobAction),
     now: Schema.optional(Schema.Number),
     error: Schema.optional(Schema.String),
   }),

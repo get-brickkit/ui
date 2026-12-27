@@ -8,7 +8,7 @@ export const failedClass = {
   group: "border-t border-border px-4 py-4 @sm:px-8",
   line: "flex items-baseline justify-between gap-3",
   reason:
-    "min-w-0 text-[1.0625rem] leading-[1.35] font-medium tracking-[-0.02em] [overflow-wrap:anywhere]",
+    "min-w-0 rounded-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring text-[1.0625rem] leading-[1.35] font-medium tracking-[-0.02em] [overflow-wrap:anywhere]",
   short: "line-clamp-3",
   whole: "mt-1",
   count:
@@ -20,5 +20,3 @@ export const failedClass = {
   waiting: "border-t border-border px-4 py-5 @sm:px-8",
   loading: cx(skeletonClass, "h-5 w-3/4"),
 };
-/** Reasons put in the page at a time. */
-export const REASONS_AT_ONCE = 6;

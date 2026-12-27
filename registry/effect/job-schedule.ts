@@ -15,8 +15,10 @@ import {
   nextText,
   runAt,
   runForKey,
+  runKey,
   RUNS_SHOWN,
   runText,
+  runsWidth,
   SCHEDULES_AT_ONCE,
   scheduleText,
   type Schedule as Plan,
@@ -61,8 +63,8 @@ export const JobScheduleEvents = UiSchema.TaggedEnum({
   RequestedRetry: {},
 });
 
-/** The run that is read out, by its time, so a new one does not change it. */
-const Reading = Schema.Struct({ id: Schema.String, at: Schema.Number });
+/** The run that is read out, by its `runKey`, so a new one does not change it. */
+const Reading = Schema.Struct({ id: Schema.String, key: Schema.String });
 const JobScheduleMessage = UiSchema.TaggedEnum({
   TickedClock: { now: Schema.Number },
   ReadRun: { reading: Schema.NullOr(Reading) },
@@ -138,20 +140,18 @@ const item = JobScheduleDef.fragment(
     all: Plan,
     now: number | null,
     inBrowser: boolean,
-    readAt: number | null,
+    reading: string | null,
   ) => {
     const { canRun = false, asked = [], disabled = false } = h.props;
     const schedule = { ...all, runs: all.runs.slice(-RUNS_SHOWN) };
     const { id, runs } = schedule;
     const last = runs.length - 1;
-    const found = runs.findIndex(({ at }) => at === readAt);
-    const active = readAt === null || found < 0 ? null : found;
-    const read = (index: number | null) => {
-      const run = index === null ? undefined : runs[index];
-      return JobScheduleMessage.ReadRun({
-        reading: run ? { id, at: run.at } : null,
+    const found = runs.findIndex((_, index) => runKey(runs, index) === reading);
+    const active = found < 0 ? null : found;
+    const read = (index: number | null) =>
+      JobScheduleMessage.ReadRun({
+        reading: index === null ? null : { id, key: runKey(runs, index) },
       });
-    };
     const name = revealHidden(schedule.name);
     const { text, tone } = scheduleText(schedule, inBrowser);
     const missed = missedRun(schedule);
@@ -179,6 +179,7 @@ const item = JobScheduleDef.fragment(
           ? h.div
               .key("runs")
               .class(scheduleClass.runs)
+              .style({ maxWidth: runsWidth(runs.length) })
               .attrs({
                 role: "slider",
                 tabindex: "0",
@@ -209,7 +210,7 @@ const item = JobScheduleDef.fragment(
               .children(
                 runs.map((run, index) =>
                   h.i
-                    .key(String(run.at))
+                    .key(runKey(runs, index))
                     .class(scheduleClass.run)
                     .attrs({
                       "aria-hidden": "true",
@@ -337,7 +338,7 @@ export const JobSchedule = JobScheduleDef.make({
                           each,
                           now,
                           inBrowser,
-                          reading?.id === each.id ? reading.at : null,
+                          reading?.id === each.id ? reading.key : null,
                         ),
                       ),
                   ),

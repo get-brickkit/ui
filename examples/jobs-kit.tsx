@@ -11,7 +11,7 @@ export default defineExample<JobsScreenProps>({
       id: "paused",
       title: "Paused",
       meaning: "The screen stays as it is.",
-      cause: "`paused` is set",
+      cause: "`paused` is set, so nobody can press what asks the server",
       props: { paused: true },
       shows: [
         "receipts is 6 minutes behind",

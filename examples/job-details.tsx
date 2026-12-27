@@ -7,7 +7,7 @@ type Props = {
   job: Job | null;
   ahead?: number;
   now?: number;
-  asked?: boolean;
+  asked?: "stop" | "now" | "again";
   error?: string;
 };
 const nothing = () => {};
@@ -27,8 +27,8 @@ export default defineExample<Props>({
       id: "asked",
       title: "Asked to try now",
       meaning: "Nothing has changed until your server says so.",
-      cause: "`asked` is set",
-      props: { job: RETRYING, now: NOW, asked: true },
+      cause: "`asked` is `now`",
+      props: { job: RETRYING, now: NOW, asked: "now" },
       shows: ["Try 3 in 42s"],
       busy: ["Stop it", "Asked"],
     },

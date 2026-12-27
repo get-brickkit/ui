@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
-import { failedClass, REASONS_AT_ONCE } from "../core/failed-jobs-styles";
+import { failedClass } from "../core/failed-jobs-styles";
 import { formatCount, plural } from "../core/format";
 import {
   againText,
@@ -11,8 +11,11 @@ import {
   lookText,
   reasonText,
   stillFails,
+  walkReasons,
   type FailedGroup as Group,
+  REASONS_AT_ONCE,
 } from "../core/jobs";
+import { attach } from "./attach";
 import { Button } from "./button";
 import { FailedGroup } from "./job-schema";
 import { Notice } from "./notice";
@@ -61,6 +64,8 @@ const FailedJobsMessage = UiSchema.TaggedEnum({
   ClickedRetry: {},
 });
 
+const FollowReasons = attach("FollowReasons", walkReasons);
+
 const FailedJobsDef = Html.component({
   name: "FailedJobs",
   props: FailedJobsProps,
@@ -104,6 +109,7 @@ const item = FailedJobsDef.fragment(
           .children(
             h.h3
               .key("reason")
+              .attr("tabindex", "-1")
               .class(failedClass.reason, isShort && failedClass.short)
               .children(reasonText(group)),
             h.span
@@ -118,6 +124,7 @@ const item = FailedJobsDef.fragment(
               .class(failedClass.whole)
               .children(
                 Button(h, { variant: "ghost", size: "text" })
+                  .attr("data-whole", "")
                   .on("click", FailedJobsMessage.ClickedWhole({ reason }))
                   .children("Show all of it"),
               )
@@ -196,6 +203,7 @@ export const FailedJobs = FailedJobsDef.make({
     return h.section
       .class(failedClass.root, className)
       .attrs({ "data-brick": "failed-jobs", "aria-label": title })
+      .onMount(FollowReasons())
       .children(
         h.header
           .key("head")
@@ -258,6 +266,7 @@ export const FailedJobs = FailedJobsDef.make({
               .class(failedClass.more)
               .children(
                 Button(h, { variant: "ghost" })
+                  .attr("data-more", "")
                   .on("click", FailedJobsMessage.ClickedMore())
                   .children(
                     `Show more of the ${plural(groups.length - limit, "other reason")}`,

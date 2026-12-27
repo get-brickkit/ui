@@ -96,6 +96,7 @@ import { JobState } from "@/components/brick/job-schema";`,
   OpenedJob: { id: Schema.NullOr(Schema.String) },
   ChoseState: { state: Schema.NullOr(JobState) },
   UpdatedSearch: { search: Schema.String },
+  ShowedAll: {},
 });
 
 export const Example = Html.component({
@@ -112,17 +113,18 @@ export const Example = Html.component({
     OpenedJob: ($, { id }) => $.evolve({ openId: id }),
     ChoseState: ($, { state }) => $.set({ ...$.model, state }),
     UpdatedSearch: ($, { search }) => $.evolve({ search }),
+    ShowedAll: ($) => $.set({ ...$.model, state: null, search: "" }),
   },
   view: (h, { openId, state, search }) =>
     JobList(h, {
-      props: { ${rest}${/(^|, )error: /.test(props) ? ", canRetry: true" : ""}, state, canFilter: true, search, canSearch: true, openId, canOpen: true },
+      props: { ${rest}${/(^|, )error: /.test(props) ? ", canRetry: true" : ""}, state, canFilter: true, search, canSearch: true, canShowAll: search !== "" || state !== null, openId, canOpen: true },
       slots: { detail: [h.p("More about it")] },
       onEmit: {
         RequestedOpen: ({ id }) => Message.OpenedJob({ id }),
         RequestedState: (event) => Message.ChoseState({ state: event.state }),
         RequestedSearch: (event) => Message.UpdatedSearch({ search: event.search }),
-        // Yours to answer, when \`canShowAll\` or \`canRetry\` is set.
-        RequestedAll: () => undefined,
+        RequestedAll: () => Message.ShowedAll(),
+        // Yours to answer, when \`canRetry\` is set.
         RequestedRetry: () => undefined,
       },
     }),

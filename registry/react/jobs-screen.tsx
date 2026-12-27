@@ -2,9 +2,20 @@
 
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { errorMessage } from "../core/format";
-import { findJobs, jobsHeadline, lastsText, type JobState } from "../core/jobs";
+import {
+  findJobs,
+  jobsAhead,
+  jobsHeadline,
+  lastsText,
+  type JobState,
+} from "../core/jobs";
 import { jobsFeed } from "../core/jobs-example";
-import { askedOf, requestKey, type JobsRequest } from "../core/jobs-feed";
+import {
+  askedAction,
+  askedOf,
+  requestKey,
+  type JobsRequest,
+} from "../core/jobs-feed";
 import { BARE, jobsScreenClass, ON_ROW } from "../core/jobs-screen-styles";
 import { cx } from "../core/styles";
 import { FailedJobs } from "./failed-jobs";
@@ -36,11 +47,20 @@ export function JobsScreen({ paused = false, className }: JobsScreenProps) {
   // Another screen can move the feed on while this one holds still.
   const [held, setHeld] = useState(paused ? live : null);
   if (paused !== (held !== null)) setHeld(paused ? live : null);
-  const { now, disconnectedAt, queues, jobs, counts, failures, schedules } =
-    held ?? live;
+  const {
+    now,
+    disconnectedAt,
+    queues,
+    jobs,
+    counts,
+    queueCounts,
+    failures,
+    schedules,
+  } = held ?? live;
   const isStill = paused || live === jobsFeed.first;
   const loading = live === jobsFeed.first && queues.length === 0;
-  const isOff = disconnectedAt !== null;
+  // What the server did would not show while the screen holds still.
+  const isOff = paused || disconnectedAt !== null;
   const clock = useNow(true, isStill ? now : undefined);
   // Without a connection the numbers stay at the time that they are from.
   const at = isStill || isOff ? now : undefined;
@@ -48,24 +68,28 @@ export function JobsScreen({ paused = false, className }: JobsScreenProps) {
   const [queue, setQueue] = useState<string | null>(null);
   const [state, setState] = useState<JobState | null>(null);
   const [search, setSearch] = useState("");
+  const [reason, setReason] = useState<string | null>(null);
   const [openId, setOpenId] = useState(firstOpen);
   const [asked, setAsked] = useState<readonly string[]>([]);
   const [refused, setRefused] = useState<string | null>(null);
 
-  const isNarrowed = queue !== null || search.trim() !== "";
+  const isNarrowed = queue !== null || reason !== null || search.trim() !== "";
   const found = useMemo(
-    () => (isNarrowed ? findJobs(jobs, search, queue) : jobs),
-    [jobs, search, queue, isNarrowed],
+    () => (isNarrowed ? findJobs(jobs, search, queue, reason, openId) : jobs),
+    [jobs, search, queue, reason, openId, isNarrowed],
   );
   const show = (next: {
     queue?: string | null;
     state?: JobState | null;
     search?: string;
+    reason?: string;
   }) => {
     setOpenId(null);
     if (next.queue !== undefined) setQueue(next.queue);
     if (next.state !== undefined) setState(next.state);
     if (next.search !== undefined) setSearch(next.search);
+    // A search is among the jobs of a reason, and anything else leaves it.
+    else setReason(next.reason ?? null);
   };
   /** Says "Asked" until the server has answered. The next snapshot has the result. */
   const ask = async (request: JobsRequest) => {
@@ -83,35 +107,26 @@ export function JobsScreen({ paused = false, className }: JobsScreenProps) {
   };
 
   const headline = loading
-    ? { title: "Loading the queues", text: "" }
+    ? { title: "Loading the queues", text: "", said: "Loading the queues" }
     : jobsHeadline(
         { queues, jobs, failures, stepMs: jobsFeed.stepMs, disconnectedAt },
         clock,
       );
   const open = openId === null ? null : jobs.find(({ id }) => id === openId);
-  const ahead =
-    open?.state === "waiting"
-      ? jobs.filter(
-          (each) =>
-            each.state === "waiting" &&
-            each.queue === open.queue &&
-            each.addedAt < open.addedAt,
-        ).length
-      : null;
+  const ahead = open?.state === "waiting" ? jobsAhead(jobs, open) : null;
   const bars = Math.max(0, ...queues.map(({ history }) => history.length));
 
   return (
     <div className={cx(jobsScreenClass.root, className)}>
       <div className={jobsScreenClass.grid}>
         <header className={`${jobsScreenClass.head} ${jobsScreenClass.wide}`}>
-          <h2 className={jobsScreenClass.title} aria-live="polite">
-            {headline.title}
-          </h2>
-          <p
-            className={jobsScreenClass.text}
-            role={refused === null ? undefined : "alert"}
-          >
-            {refused === null ? headline.text : `That did not work. ${refused}`}
+          <h2 className={jobsScreenClass.title}>{headline.title}</h2>
+          <p className="sr-only" aria-live="polite">
+            {headline.said}
+          </p>
+          <p className={jobsScreenClass.text}>{headline.text}</p>
+          <p role="alert" className={jobsScreenClass.refused}>
+            {refused === null ? null : `That did not work. ${refused}`}
           </p>
         </header>
         <QueueOverview
@@ -130,15 +145,25 @@ export function JobsScreen({ paused = false, className }: JobsScreenProps) {
         />
         <JobList
           jobs={found}
-          counts={isNarrowed ? undefined : counts}
+          counts={
+            reason !== null || search.trim() !== ""
+              ? undefined
+              : queue === null
+                ? counts
+                : queueCounts[queue]
+          }
           state={state}
           onStateChange={(next) => show({ state: next })}
           search={search}
           onSearchChange={(text) => show({ search: text })}
           queue={queue}
+          reason={reason}
           onShowAll={
             isNarrowed || state !== null
-              ? () => show({ queue: null, state: null, search: "" })
+              ? () => {
+                  show({ queue: null, state: null });
+                  setSearch("");
+                }
               : undefined
           }
           openId={openId}
@@ -152,7 +177,7 @@ export function JobsScreen({ paused = false, className }: JobsScreenProps) {
                 onAction={(action) =>
                   void ask({ type: "job", id: open.id, action })
                 }
-                asked={askedOf(asked, "job").includes(open.id)}
+                asked={askedAction(asked, open.id)}
                 disabled={isOff}
                 now={at}
                 className={ON_ROW}
@@ -166,10 +191,13 @@ export function JobsScreen({ paused = false, className }: JobsScreenProps) {
         <div className={jobsScreenClass.side}>
           <FailedJobs
             groups={failures}
-            onRunAgain={(reason) => void ask({ type: "failed", reason })}
-            onLook={(reason) =>
-              show({ queue: null, state: "failed", search: reason })
+            onRunAgain={(failed) =>
+              void ask({ type: "failed", reason: failed })
             }
+            onLook={(wanted) => {
+              show({ queue: null, state: "failed", reason: wanted });
+              setSearch("");
+            }}
             asked={askedOf(asked, "failed")}
             disabled={isOff}
             loading={loading}

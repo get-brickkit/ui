@@ -21,7 +21,8 @@ export const jobListClass = {
   note: "flex h-8.5 items-center gap-3 border-y border-border px-4 text-xs text-muted-foreground @3xl:px-8",
   queue: "ml-auto flex min-w-0 items-center gap-2",
   queueName: "min-w-0 truncate text-foreground",
-  stale: "border-b border-border px-4 py-2 text-xs @3xl:px-8",
+  stale:
+    "border-b border-border px-4 py-2 text-xs [overflow-wrap:anywhere] @3xl:px-8",
   item: "border-b border-border last:border-b-0",
   opened:
     "relative bg-muted/50 before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:z-1 before:w-0.5 before:bg-primary",

@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { failedClass, REASONS_AT_ONCE } from "../core/failed-jobs-styles";
+import { useEffect, useRef, useState } from "react";
+import { failedClass } from "../core/failed-jobs-styles";
 import { formatCount, plural } from "../core/format";
 import {
   againText,
@@ -11,7 +11,9 @@ import {
   lookText,
   reasonText,
   stillFails,
+  walkReasons,
   type FailedGroup,
+  REASONS_AT_ONCE,
 } from "../core/jobs";
 import { cx } from "../core/styles";
 import { Button } from "./button";
@@ -59,12 +61,15 @@ export function FailedJobs({
 }: FailedJobsProps) {
   const now = useNow(true, fixedNow);
   const inBrowser = useInBrowser();
+  const root = useRef<HTMLElement>(null);
+  useEffect(() => walkReasons(root.current!), []);
   /** The reasons that somebody wants to read in full. */
   const [whole, setWhole] = useState<readonly string[]>([]);
   const [limit, setLimit] = useState(REASONS_AT_ONCE);
   const total = groups.reduce((sum, { count }) => sum + count, 0);
   return (
     <section
+      ref={root}
       className={cx(failedClass.root, className)}
       data-brick="failed-jobs"
       aria-label={title}
@@ -104,6 +109,7 @@ export function FailedJobs({
               <li key={reason} className={failedClass.group}>
                 <div className={failedClass.line}>
                   <h3
+                    tabIndex={-1}
                     className={cx(
                       failedClass.reason,
                       isShort && failedClass.short,
@@ -123,6 +129,7 @@ export function FailedJobs({
                     <Button
                       variant="ghost"
                       size="text"
+                      data-whole=""
                       onClick={() => setWhole([...whole, reason])}
                     >
                       Show all of it
@@ -159,6 +166,7 @@ export function FailedJobs({
         <div className={failedClass.more}>
           <Button
             variant="ghost"
+            data-more=""
             onClick={() => setLimit(limit + REASONS_AT_ONCE)}
           >
             {`Show more of the ${plural(groups.length - limit, "other reason")}`}

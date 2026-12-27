@@ -62,7 +62,7 @@ export default defineExample<Props>({
     {
       id: "disconnected",
       title: "No connection",
-      meaning: "The last numbers stay, and nothing can be pressed.",
+      meaning: "The last numbers stay, and no queue can be paused or go on.",
       cause: "`disabled` is set, and `now` is the time of the numbers",
       props: { queues: QUEUES, now: NOW, disabled: true },
       shows: ["Falls behind"],

@@ -15,8 +15,10 @@ import {
   nextText,
   runAt,
   runForKey,
+  runKey,
   RUNS_SHOWN,
   runText,
+  runsWidth,
   SCHEDULES_AT_ONCE,
   scheduleText,
   type Schedule,
@@ -138,15 +140,15 @@ function Item({
   disabled: boolean;
 } & Pick<JobScheduleProps, "onRun">) {
   const inBrowser = useInBrowser();
-  /** The run that is read out, by its time, so a new one does not change it. */
-  const [readAt, setReadAt] = useState<number | null>(null);
+  /** The run that is read out, by its `runKey`, so a new one does not change it. */
+  const [reading, setReading] = useState<string | null>(null);
   const schedule = { ...all, runs: all.runs.slice(-RUNS_SHOWN) };
   const { runs } = schedule;
   const last = runs.length - 1;
-  const found = runs.findIndex(({ at }) => at === readAt);
-  const active = readAt === null || found < 0 ? null : found;
+  const found = runs.findIndex((_, index) => runKey(runs, index) === reading);
+  const active = found < 0 ? null : found;
   const read = (index: number | null) =>
-    setReadAt(index === null ? null : (runs[index]?.at ?? null));
+    setReading(index === null ? null : runKey(runs, index));
 
   const name = revealHidden(schedule.name);
   const { text, tone } = scheduleText(schedule, inBrowser);
@@ -192,6 +194,7 @@ function Item({
           aria-valuenow={(active ?? last) + 1}
           aria-valuetext={runText(schedule, active ?? last, inBrowser)}
           className={scheduleClass.runs}
+          style={{ maxWidth: runsWidth(runs.length) }}
           onPointerDown={point}
           onPointerMove={point}
           onPointerLeave={point}
@@ -204,7 +207,7 @@ function Item({
         >
           {runs.map((run, index) => (
             <i
-              key={run.at}
+              key={runKey(runs, index)}
               aria-hidden="true"
               className={scheduleClass.run}
               data-active={index === active || undefined}

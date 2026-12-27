@@ -13,10 +13,12 @@ export type JobsSnapshot = {
   /** When the connection was lost, or null while it is there. */
   readonly disconnectedAt: number | null;
   readonly queues: readonly JobQueue[];
-  /** The jobs that are loaded. There can be many more. */
+  /** The jobs that are loaded. There can be many more. The ones that wait are in the order that they run in. */
   readonly jobs: readonly Job[];
   /** How many jobs there are of each state, also those that are not loaded. */
   readonly counts: JobCounts;
+  /** The same for each queue, by its name. */
+  readonly queueCounts: Readonly<Record<string, JobCounts>>;
   readonly failures: readonly FailedGroup[];
   readonly schedules: readonly Schedule[];
 };
@@ -38,7 +40,9 @@ export const requestKey = (request: JobsRequest): string =>
     ? `queue ${request.name}`
     : request.type === "failed"
       ? `failed ${request.reason}`
-      : `${request.type} ${request.id}`;
+      : request.type === "job"
+        ? `job ${request.action} ${request.id}`
+        : `schedule ${request.id}`;
 /** What was asked for of one type, without the type. */
 export const askedOf = (
   asked: readonly string[],
@@ -47,6 +51,15 @@ export const askedOf = (
   asked.flatMap((key) =>
     key.startsWith(`${type} `) ? [key.slice(type.length + 1)] : [],
   );
+
+/** What somebody asked for this job, until the server has answered. */
+export const askedAction = (
+  asked: readonly string[],
+  id: string,
+): JobAction | null =>
+  (["stop", "now", "again"] as const).find((action) =>
+    asked.includes(requestKey({ type: "job", id, action })),
+  ) ?? null;
 
 export type JobsFeed = {
   /** What to draw before the first jobs are here, and on a server. */

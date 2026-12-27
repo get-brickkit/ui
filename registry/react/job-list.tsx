@@ -13,6 +13,8 @@ import {
   JOBS_AT_ONCE,
   jobText,
   ORDER_TEXT,
+  readJobs,
+  reasonText,
   sortJobs,
   tookText,
   walkJobs,
@@ -22,7 +24,7 @@ import {
   type JobState,
 } from "../core/jobs";
 import { onShortcut, SHORTCUTS } from "../core/kbd";
-import { NOT_READING, readList, type Reading } from "../core/long-list";
+import { NOT_READING, type Reading } from "../core/long-list";
 import { cx, statusClass } from "../core/styles";
 import { Button } from "./button";
 import { Kbd } from "./kbd";
@@ -30,7 +32,7 @@ import { Notice } from "./notice";
 import { useNow } from "./use-now";
 
 export type JobListProps = {
-  /** The jobs, in any order. `findJobs` picks the ones that a search means. */
+  /** The jobs. The ones that wait are in the order that they run in, and the others in any. `findJobs` picks the ones that a search means. */
   jobs: readonly Job[];
   /** How many there are of each state, when not all of them are loaded. */
   counts?: JobCounts | undefined;
@@ -44,6 +46,8 @@ export type JobListProps = {
   onSearchChange?: ((search: string) => void) | undefined;
   /** The queue that the jobs are of, when it is only one. */
   queue?: string | null | undefined;
+  /** The reason that the jobs failed for, when it is only one. */
+  reason?: string | null | undefined;
   /** Adds a button to show the jobs of every queue, state and search again. */
   onShowAll?: (() => void) | undefined;
   /** The job that is open. */
@@ -75,6 +79,7 @@ export function JobList({
   search = "",
   onSearchChange,
   queue = null,
+  reason = null,
   onShowAll,
   openId = null,
   onOpenChange,
@@ -101,13 +106,13 @@ export function JobList({
 
   const sorted = useMemo(() => sortJobs(jobs, state), [jobs, state]);
   const latest: HeldJobs = useMemo(
-    () => ({ list: sorted.map(({ id }) => id), state, search, queue }),
-    [sorted, state, search, queue],
+    () => ({ list: sorted.map(({ id }) => id), state, search, queue, reason }),
+    [sorted, state, search, queue, reason],
   );
   const [was, setReading] = useState<Reading<HeldJobs>>(NOT_READING);
   const note = (change: Partial<Reading<HeldJobs>>) =>
     setReading((before) => ({ ...before, ...change }));
-  const reading = readList(was, latest, isSameList, openId !== null);
+  const reading = readJobs(was, latest, jobs, openId);
   if (reading !== was) setReading(reading);
   const { shown, fresh } = useMemo(
     () => heldJobs(jobs, sorted, reading.held?.list ?? null),
@@ -118,6 +123,8 @@ export function JobList({
   const limit = isSameList(more.of, latest) ? more.limit : JOBS_AT_ONCE;
   const open = shown.findIndex(({ id }) => id === openId);
   const drawn = shown.slice(0, Math.max(limit, open + 1));
+  const isNarrowed =
+    state !== null || search.trim() !== "" || queue !== null || reason !== null;
   const known = useMemo(() => counts ?? countJobs(jobs), [counts, jobs]);
 
   return (
@@ -151,6 +158,8 @@ export function JobList({
             value={search}
             onChange={(event) => onSearchChange(event.target.value)}
             onKeyDown={(event) => {
+              // It has closed the open job already.
+              if (event.defaultPrevented) return;
               if (event.key !== "Escape" || search === "") return;
               event.preventDefault();
               onSearchChange("");
@@ -204,10 +213,10 @@ export function JobList({
         ) : (
           ORDER_TEXT(state)
         )}
-        {queue === null ? null : (
+        {queue === null && reason === null ? null : (
           <span className={jobListClass.queue}>
             <span className={jobListClass.queueName}>
-              {`Only ${revealHidden(queue)}`}
+              {`Only ${reason === null ? revealHidden(queue!) : reasonText({ reason })}`}
             </span>
             {onShowAll ? (
               <Button variant="ghost" size="text" onClick={onShowAll}>
@@ -263,7 +272,7 @@ export function JobList({
               <Button
                 variant="ghost"
                 onClick={() =>
-                  setMore({ of: latest, limit: limit + JOBS_AT_ONCE })
+                  setMore({ of: latest, limit: drawn.length + JOBS_AT_ONCE })
                 }
               >
                 {`Show more of the ${formatCount(shown.length - drawn.length)} left`}
@@ -280,10 +289,14 @@ export function JobList({
         />
       ) : loading ? (
         <Placeholder />
-      ) : onShowAll ? (
+      ) : onShowAll || isNarrowed ? (
         <Notice
           title="No job is here now"
-          action={<Button onClick={onShowAll}>Show all jobs</Button>}
+          action={
+            onShowAll ? (
+              <Button onClick={onShowAll}>Show all jobs</Button>
+            ) : null
+          }
         />
       ) : (
         <Notice

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ditherMaskStyle } from "@/lib/dither";
-import { formatCount } from "../core/format";
+import { plural } from "../core/format";
 import { jobClass, TRY_FILL, TRY_LEVEL } from "../core/job-details-styles";
 import {
   ACTION_LABEL,
@@ -28,8 +28,8 @@ export type JobDetailsProps = {
   ahead?: number | null | undefined;
   /** Runs when somebody wants to stop the job, to try it now or to run it again. Without it there are no buttons. */
   onAction?: ((action: JobAction) => void) | undefined;
-  /** Somebody asked for something, and your server has not answered yet. */
-  asked?: boolean | undefined;
+  /** What somebody asked for, until your server has answered. */
+  asked?: JobAction | null | undefined;
   /** Nobody can press the buttons, such as while there is no connection. */
   disabled?: boolean | undefined;
   /** Says why the job could not be loaded. */
@@ -55,7 +55,7 @@ export function JobDetails({
   job,
   ahead = null,
   onAction,
-  asked = false,
+  asked = null,
   disabled = false,
   error,
   onRetry,
@@ -95,7 +95,7 @@ export function JobDetails({
   const { title, text } = jobHeading(job, now, ahead);
   const { rows, earlier } = tryRows(job, now, limit);
   const actions = onAction ? actionsOf(job) : [];
-  const isOff = disabled || asked;
+  const isOff = disabled || asked !== null;
   return (
     <section
       className={cx(jobClass.root, className)}
@@ -117,9 +117,7 @@ export function JobDetails({
                 aria-disabled={isOff || undefined}
                 onClick={() => !isOff && onAction?.(action)}
               >
-                {asked && action === actions.at(-1)
-                  ? ASKED
-                  : ACTION_LABEL[action]}
+                {asked === action ? ASKED : ACTION_LABEL[action]}
               </Button>
             ))}
           </div>
@@ -131,7 +129,7 @@ export function JobDetails({
             variant="ghost"
             onClick={() => setLimit(limit + TRIES_AT_ONCE)}
           >
-            {`Show more of the ${formatCount(earlier)} earlier tries`}
+            {`Show more of the ${plural(earlier, "earlier try", "earlier tries")}`}
           </Button>
         </div>
       ) : null}

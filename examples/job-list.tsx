@@ -145,7 +145,7 @@ import { findJobs, type JobState } from "@/components/brick/core/jobs";`,
       return `const [openId, setOpenId] = useState<string | null>(${id});
 const [state, setState] = useState<JobState | null>(${first});
 const [search, setSearch] = useState("");
-return <JobList ${rest}${/ error=/.test(props) ? " onRetry={() => {}}" : ""} state={state} onStateChange={setState} search={search} onSearchChange={setSearch} openId={openId} onOpenChange={setOpenId} detail={<p>More about it</p>} />;`;
+return <JobList ${rest}${/ error=/.test(props) ? " onRetry={() => {}}" : ""} state={state} onStateChange={setState} search={search} onSearchChange={setSearch} onShowAll={search || state ? () => { setSearch(""); setState(null); } : undefined} openId={openId} onOpenChange={setOpenId} detail={<p>More about it</p>} />;`;
     },
   },
 });

@@ -8,14 +8,17 @@ import {
   historyBars,
   isOverdue,
   jobFacts,
+  jobsAhead,
   jobHeading,
   jobsHeadline,
+  runKey,
   jobText,
   lastsText,
   missedRun,
   nameParts,
   nextText,
   oldestText,
+  readJobs,
   queueText,
   scheduleText,
   shortCount,
@@ -26,6 +29,7 @@ import {
   type Job,
   type JobQueue,
 } from "~registry/core/jobs";
+import { NOT_READING } from "~registry/core/long-list";
 
 const T = 1_798_000_000_000;
 const SECOND = 1000;
@@ -81,6 +85,11 @@ it("says what a job does, and never that a lost one failed", () => {
   });
   expect(jobText(twice, T)).toBe("Ran twice, after a worker went away");
   expect(tookText(twice, T)).toBe("1.00s");
+  const three = { ...twice, tries: [lostTry, failedTry, twice.tries[1]!] };
+  expect(jobText(three, T)).toBe("Ran 3 times, after a worker went away");
+  expect(jobHeading(job("4", { state: "done", tries: [] }), T, null).text).toBe(
+    "Nobody knows how long it took.",
+  );
 });
 
 it("does not need the time, for a server", () => {
@@ -134,11 +143,13 @@ it("sorts by the first start, so a new try does not move a job", () => {
   );
   const all = [early, ...waits, late, late];
   expect(sortJobs(all, null).map(({ id }) => id)).toEqual(["late", "early"]);
+  // A job that runs again goes first, although it was added last.
   expect(sortJobs(all, "waiting").map(({ id }) => id)).toEqual([
-    "wait 1",
     "wait 2",
+    "wait 1",
   ]);
-  expect(countJobs(all)).toMatchObject({ running: 3, waiting: 2, done: 0 });
+  expect(jobsAhead(all, waits[1]!)).toBe(1);
+  expect(countJobs(all)).toMatchObject({ running: 2, waiting: 2, done: 0 });
 });
 
 it("keeps the order that somebody reads, with each job as it is now", () => {
@@ -165,16 +176,27 @@ it("finds a job by its data, worker and error", () => {
   expect(ids("ORD_7 receipts")).toEqual(["1"]);
   expect(ids("refused")).toEqual(["2"]);
   expect(ids("", "images")).toEqual(["2"]);
+  const path = job("3", { data: { path: 'C:\\tmp "x"' } });
+  expect(findJobs([path], 'c:\\tmp "x"', null)).toHaveLength(1);
+  const failed = ["", "refused", "refused twice"].map((error) =>
+    job(error, { state: "failed", tries: [{ ...failedTry, error }] }),
+  );
+  for (const { id } of failed) {
+    expect(findJobs(failed, "", null, id).map((each) => each.id)).toEqual([id]);
+  }
 });
 
 it("says which queue is behind, and does not promise what it cannot know", () => {
   const say = (queues: JobQueue[], more = {}) =>
     jobsHeadline({ queues, jobs: [], failures: [], stepMs: 5000, ...more }, T);
   expect(say([queue()])).toEqual({
+    // The clock does not move it.
+    said: "receipts is behind",
     title: "receipts is 6 minutes behind",
     text: "100 jobs wait, and more come in than go out.",
   });
   expect(say([queue({ history: [130, 120, 110, 100] })])).toEqual({
+    said: "receipts is catching up",
     title: "receipts is catching up",
     text: "100 jobs left. At this speed that takes about 50 seconds.",
   });
@@ -331,4 +353,98 @@ it("cuts a long name in the middle, and leaves other scripts whole", () => {
   expect(nameParts("receipts")).toEqual(["receipts", ""]);
   const arabic = "إعادة نشر خدمة الدفع إلى الإصدار السابق";
   expect(nameParts(arabic)).toEqual([arabic, ""]);
+});
+
+it("says that a try worked only when the job is done", () => {
+  const ended = { startedAt: T - 9000, endedAt: T - 8000 };
+  const titles = (state: Job["state"], count = 1) =>
+    tryRows(job("1", { state, tries: Array(count).fill(ended) }), T, 10)
+      .rows.map(({ title }) => title)
+      .filter(Boolean);
+  expect(titles("done")).toEqual(["Worked"]);
+  expect(titles("stopped")).toEqual(["Stopped"]);
+  // Somebody stopped it, and then ran it again.
+  expect(titles("waiting")).toEqual(["Stopped"]);
+  expect(titles("done", 2)).toEqual(["Stopped", "Worked"]);
+  // The server did not say why.
+  expect(titles("failed")).toEqual(["Did not work"]);
+  expect(jobText(job("1", { progress: 0.29 }), T)).toContain("29% done");
+});
+
+it("quotes the failure that was last, and not the largest group", () => {
+  const group = (reason: string, count: number, lastAt: number) => ({
+    reason,
+    count,
+    firstAt: T - MINUTE,
+    lastAt,
+  });
+  const failures = [
+    group("many", 9, T - 30 * SECOND),
+    group("newest", 1, T - SECOND),
+  ];
+  const { text } = jobsHeadline(
+    { queues: [queue()], jobs: [], failures, stepMs: 5000 },
+    T,
+  );
+  expect(text).toContain("says: newest.");
+  const silent = jobsHeadline(
+    { queues: [queue()], jobs: [], failures: [group("", 1, T)], stepMs: 5000 },
+    T,
+  );
+  expect(silent.text).not.toContain("says");
+});
+
+it("holds the order only for an open job that the list shows", () => {
+  const open = job("open");
+  const other = job("other");
+  const latest = (list: string[]) => ({
+    list,
+    state: null,
+    search: "",
+    queue: null,
+    reason: null,
+  });
+  const at = { ...NOT_READING, held: latest(["open"]) };
+  const heldFor = (list: string[], jobs: Job[]) =>
+    readJobs(at, latest(list), jobs, "open").held?.list ?? null;
+  expect(heldFor(["other", "open"], [open, other])).toEqual(["open"]);
+  // It is gone from the feed.
+  expect(heldFor(["other"], [other])).toBeNull();
+  // A state hides it, which is another list.
+  const hidden = { ...latest(["other"]), state: "failed" as const };
+  expect(readJobs(at, hidden, [open, other], "open").held).toBeNull();
+  // An empty list lets go of the order, and not of the pointer.
+  const over = { ...NOT_READING, pointer: true };
+  expect(readJobs(over, latest([]), [], null)).toBe(over);
+});
+
+it("keeps the open job, and counts a repeated one once", () => {
+  const again = job("again");
+  expect(findJobs([again, job("2")], "", null, "refused", "again")).toEqual([
+    again,
+  ]);
+  const failed = job("1", { state: "failed", tries: [failedTry] });
+  expect(groupFailures([failed, failed])[0]!.count).toBe(1);
+  // The newer one does not fit, so the older one does not show up for it.
+  const newer = job("1", { state: "done" });
+  expect(findJobs([failed, newer], "", null, "refused")).toEqual([]);
+  const lost = job("1", { state: "stalled", tries: [lostTry] });
+  expect(
+    jobsHeadline(
+      { queues: [], jobs: [lost, lost], failures: [], stepMs: 5000 },
+      T,
+    ).text,
+  ).toMatch(/^1 job stalled/);
+  const nobody = queue({ running: 0, history: [130, 120, 110, 100] });
+  expect(
+    jobsHeadline({ queues: [nobody], jobs: [], failures: [], stepMs: 5000 }, T),
+  ).toMatchObject({
+    title: "receipts is 6 minutes behind",
+    text: "100 jobs wait, and nobody works on them.",
+  });
+});
+
+it("tells runs of the same time apart", () => {
+  const runs = [T, T, T + 1].map((at) => ({ at, state: "done" as const }));
+  expect(new Set(runs.map((_, index) => runKey(runs, index))).size).toBe(3);
 });

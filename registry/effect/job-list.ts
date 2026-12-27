@@ -13,6 +13,8 @@ import {
   JOBS_AT_ONCE,
   jobText,
   ORDER_TEXT,
+  readJobs,
+  reasonText,
   sortJobs,
   tookText,
   walkJobs,
@@ -20,7 +22,7 @@ import {
   type Job as Work,
 } from "../core/jobs";
 import { onShortcut, SHORTCUTS } from "../core/kbd";
-import { NOT_READING, readList } from "../core/long-list";
+import { NOT_READING } from "../core/long-list";
 import { statusClass } from "../core/styles";
 import { attach } from "./attach";
 import { Button } from "./button";
@@ -31,7 +33,7 @@ import { nowWhile } from "./now";
 import { remember } from "./remember";
 
 export const JobListProps = Schema.Struct({
-  /** The jobs, in any order. `findJobs` picks the ones that a search means. */
+  /** The jobs. The ones that wait are in the order that they run in, and the others in any. `findJobs` picks the ones that a search means. */
   jobs: Schema.Array(Job),
   /** How many there are of each state, when not all of them are loaded. */
   counts: Schema.optional(JobCounts),
@@ -45,6 +47,8 @@ export const JobListProps = Schema.Struct({
   canSearch: Schema.optional(Schema.Boolean),
   /** The queue that the jobs are of, when it is only one. */
   queue: Schema.optional(Schema.NullOr(Schema.String)),
+  /** The reason that the jobs failed for, when it is only one. */
+  reason: Schema.optional(Schema.NullOr(Schema.String)),
   /** Adds a button to show the jobs of every queue, state and search again, which sends `RequestedAll`. */
   canShowAll: Schema.optional(Schema.Boolean),
   /** The job that is open. */
@@ -84,6 +88,7 @@ const Held: Schema.Codec<HeldJobs> = Schema.Struct({
   state: Schema.NullOr(JobState),
   search: Schema.String,
   queue: Schema.NullOr(Schema.String),
+  reason: Schema.NullOr(Schema.String),
 });
 
 const JobListMessage = UiSchema.TaggedEnum({
@@ -95,7 +100,8 @@ const JobListMessage = UiSchema.TaggedEnum({
   /** Other jobs came in, or somebody asked for another list. */
   ChangedList: {},
   ClickedNew: {},
-  ClickedMore: {},
+  /** With how many rows there are now. */
+  ClickedMore: { drawn: Schema.Number },
   ClickedJob: { id: Schema.String },
   ClickedState: { state: JobState },
   TypedSearch: { search: Schema.String },
@@ -141,20 +147,32 @@ const listOf = remember(
     state: HeldJobs["state"],
     search: string,
     queue: string | null,
-  ): HeldJobs => ({ list: list.map(({ id }) => id), state, search, queue }),
+    reason: string | null,
+  ): HeldJobs => ({
+    list: list.map(({ id }) => id),
+    state,
+    search,
+    queue,
+    reason,
+  }),
 );
-const latestOf = ({ jobs, state = null, search = "", queue = null }: Props) =>
-  listOf(sorted(jobs, state), state, search, queue);
+const latestOf = ({
+  jobs,
+  state = null,
+  search = "",
+  queue = null,
+  reason = null,
+}: Props) => listOf(sorted(jobs, state), state, search, queue, reason);
 const heldIn = remember(heldJobs);
 const counted = remember(countJobs);
 
 /** What somebody reads stays where it is. */
 const settle = (model: Model, props: Props): Model => {
-  const reading = readList(
+  const reading = readJobs(
     model,
     latestOf(props),
-    isSameList,
-    (props.openId ?? null) !== null,
+    props.jobs,
+    props.openId ?? null,
   );
   return reading === model ? model : { ...model, ...reading };
 };
@@ -303,15 +321,11 @@ export const JobList = JobListDef.make({
         $.set({ ...model, held: latestOf(props) }).emit(
           JobListEvents.RequestedOpen({ id: null }),
         ),
-      ClickedMore: () => {
-        const latest = latestOf(props);
-        const { of, limit } = model.more;
-        const was = isSameList(of, latest) ? limit : JOBS_AT_ONCE;
-        return $.set({
+      ClickedMore: ({ drawn }) =>
+        $.set({
           ...model,
-          more: { of: latest, limit: was + JOBS_AT_ONCE },
-        });
-      },
+          more: { of: latestOf(props), limit: drawn + JOBS_AT_ONCE },
+        }),
       ClickedJob: ({ id }) =>
         $.emit(
           JobListEvents.RequestedOpen({ id: props.openId === id ? null : id }),
@@ -333,6 +347,7 @@ export const JobList = JobListDef.make({
     props.state === before.state &&
     props.search === before.search &&
     props.queue === before.queue &&
+    props.reason === before.reason &&
     props.openId === before.openId
       ? undefined
       : JobListMessage.ChangedList(),
@@ -347,6 +362,7 @@ export const JobList = JobListDef.make({
       search = "",
       canSearch = false,
       queue = null,
+      reason = null,
       canShowAll = false,
       openId = null,
       canOpen = false,
@@ -368,6 +384,11 @@ export const JobList = JobListDef.make({
       : JOBS_AT_ONCE;
     const open = shown.findIndex(({ id }) => id === openId);
     const drawn = shown.slice(0, Math.max(limit, open + 1));
+    const isNarrowed =
+      state !== null ||
+      search.trim() !== "" ||
+      queue !== null ||
+      reason !== null;
     const showAll = (size: "sm" | "text") =>
       Button(h, size === "text" ? { variant: "ghost", size } : {})
         .key("all")
@@ -415,7 +436,9 @@ export const JobList = JobListDef.make({
                     .on(
                       "keydown",
                       ({ key }) =>
-                        key === "Escape" && search !== ""
+                        key === "Escape" &&
+                        search !== "" &&
+                        (!canOpen || open < 0)
                           ? JobListMessage.TypedSearch({ search: "" })
                           : undefined,
                       { preventDefault: true },
@@ -442,7 +465,7 @@ export const JobList = JobListDef.make({
                 : model.held
                   ? "The order stays while you read"
                   : ORDER_TEXT(state),
-              queue === null
+              queue === null && reason === null
                 ? null
                 : h.span
                     .key("queue")
@@ -451,7 +474,9 @@ export const JobList = JobListDef.make({
                       h.span
                         .key("name")
                         .class(jobListClass.queueName)
-                        .children(`Only ${revealHidden(queue)}`),
+                        .children(
+                          `Only ${reason === null ? revealHidden(queue!) : reasonText({ reason })}`,
+                        ),
                       canShowAll ? showAll("text") : null,
                     ),
             ),
@@ -496,10 +521,10 @@ export const JobList = JobListDef.make({
                 })
               : loading
                 ? placeholder(h)
-                : canShowAll
+                : canShowAll || isNarrowed
                   ? Notice(h, {
                       title: "No job is here now",
-                      action: [showAll("sm")],
+                      action: canShowAll ? [showAll("sm")] : [],
                     })
                   : Notice(h, {
                       title: "No jobs yet",
@@ -511,7 +536,10 @@ export const JobList = JobListDef.make({
                 .class(jobListClass.more)
                 .children(
                   Button(h, { variant: "ghost" })
-                    .on("click", JobListMessage.ClickedMore())
+                    .on(
+                      "click",
+                      JobListMessage.ClickedMore({ drawn: drawn.length }),
+                    )
                     .children(
                       `Show more of the ${formatCount(shown.length - drawn.length)} left`,
                     ),

@@ -112,8 +112,12 @@ const examples = await Promise.all(
   ),
 );
 let checked = 0;
-// The parts can run beside each other, each with its own `--only`.
+// After one build the parts can run beside each other, each with `--no-build` and its own `--only`.
 const only = flags.find((flag) => flag.startsWith("--only="))?.slice(7);
+if (only && !["light", "dark", "scenarios"].includes(only)) {
+  console.error(`There is no --only=${only}.`);
+  process.exit(1);
+}
 const named = flags.find((flag) => flag.startsWith("--name="))?.slice(7) ?? "";
 for (const scheme of ["light", "dark"] as const) {
   if (only && only !== scheme) continue;
