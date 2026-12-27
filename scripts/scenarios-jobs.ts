@@ -272,6 +272,77 @@ export const JOB_SCENARIOS: Scenario[] = [
       );
     },
   },
+  ...(
+    [
+      ["queue-overview", "behind", "queues", "name", 50],
+      ["job-schedule", "missed", "schedules", "id", 20],
+    ] as const
+  ).map(([name, state, prop, key, atOnce]): Scenario => ({
+    name: `the last "Show more" of ${name} gives the focus to what it showed`,
+    at: item(name, state),
+    async run({ page, expect }) {
+      const some = await page.evaluate(
+        (each) =>
+          (window.initialProps as unknown as Record<string, Row[]>)[each]![0]!,
+        prop,
+      );
+      await redraw(page, {
+        [prop]: Array.from({ length: atOnce + 5 }, (_, at) => ({
+          ...some,
+          [key]: `${prop}-${at}`,
+        })),
+      });
+      const box = page.locator(`[data-brick=${name}]`);
+      await box.getByRole("button", { name: /^Show more of/ }).focus();
+      await page.keyboard.press("Enter");
+      await settle(page);
+      expect(
+        await box
+          .getByRole("heading", { level: 3 })
+          .nth(atOnce)
+          .evaluate((each) => each.contains(document.activeElement)),
+        "the focus went away",
+      );
+    },
+  })),
+  {
+    name: "the earlier tries take the focus when the button goes",
+    at: item("job-details", "retrying"),
+    async run({ page, expect }) {
+      const { details } = parts(page);
+      const job = await page.evaluate(
+        () => (window.initialProps as { job: Row }).job,
+      );
+      const [first] = job.tries as Row[];
+      await redraw(page, {
+        job: { ...job, tries: Array.from({ length: 12 }, () => first) },
+      });
+      await details.getByRole("button", { name: /^Show more of/ }).focus();
+      await page.keyboard.press("Enter");
+      await settle(page);
+      expect(
+        await details
+          .getByRole("list", { name: "Tries" })
+          .evaluate((each) => each === document.activeElement),
+        "the focus went away",
+      );
+    },
+  },
+  {
+    name: "the answer of a server search comes in under the pointer",
+    at: item("job-list", "jobs"),
+    async run({ page, expect }) {
+      const { rows, search } = parts(page);
+      const [first] = await jobsOf(page);
+      await rows.nth(2).hover();
+      await settle(page);
+      // Every job has this word, so nothing changes before the answer.
+      await search.fill("job");
+      await settle(page);
+      await redraw(page, { jobs: [{ ...first!, id: "job_77777" }] });
+      expect((await names(page)) === "job_77777", await names(page));
+    },
+  },
   {
     name: "a row that is gone does not hold the list for the keys",
     at: item("job-list", "jobs"),

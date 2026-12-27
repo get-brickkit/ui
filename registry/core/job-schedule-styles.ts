@@ -13,7 +13,10 @@ export const scheduleClass = {
   head: "px-4 pt-6 pb-3 text-[0.9375rem] leading-5 font-medium @sm:px-8",
   item: "border-t border-border px-4 pt-3.5 pb-4 @sm:px-8",
   line: "flex items-baseline justify-between gap-3",
-  name: "min-w-0 text-sm font-medium [overflow-wrap:anywhere]",
+  name: cx(
+    FOCUS,
+    "min-w-0 rounded-sm text-sm font-medium [overflow-wrap:anywhere]",
+  ),
   next: "shrink-0 text-sm tabular-nums",
   late: "text-brick-waiting",
   more: "flex justify-center border-t border-border p-4",

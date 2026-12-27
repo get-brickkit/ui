@@ -17,7 +17,7 @@ export const jobListClass = {
     "relative cursor-pointer rounded-sm pb-0.5 text-[0.8125rem] text-muted-foreground before:absolute before:-inset-x-2 before:-inset-y-1 hover:text-foreground data-chosen:text-foreground data-chosen:shadow-[0_2px_var(--primary)] pointer-coarse:before:-inset-y-2",
   ),
   count:
-    "mr-1.5 text-[1.0625rem] font-medium tracking-[-0.02em] text-foreground tabular-nums",
+    "mr-0.5 text-[1.0625rem] font-medium tracking-[-0.02em] text-foreground tabular-nums",
   note: "flex h-8.5 items-center gap-3 border-y border-border px-4 text-xs text-muted-foreground @3xl:px-8",
   queue: "ml-auto flex min-w-0 items-center gap-2",
   queueName: "min-w-0 truncate text-foreground",

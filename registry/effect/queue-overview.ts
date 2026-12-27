@@ -13,9 +13,11 @@ import {
   QUEUES_AT_ONCE,
   queueText,
   shortCount,
+  walkMore,
   type JobQueue as Queue,
 } from "../core/jobs";
 import { queueClass } from "../core/queue-overview-styles";
+import { attach } from "./attach";
 import { Button } from "./button";
 import { JobQueue } from "./job-schema";
 import { Notice } from "./notice";
@@ -80,6 +82,10 @@ const QueueOverviewDef = Html.component({
   restore: false,
 });
 
+const FollowMore = attach("FollowMoreQueues", (node) =>
+  walkMore(node, QUEUES_AT_ONCE),
+);
+
 const historyOf = <M>(h: Html.H<M>, queue: Queue) =>
   h.div
     .key("history")
@@ -135,6 +141,7 @@ const row = QueueOverviewDef.fragment((h, queue: Queue, now: number | null) => {
         .children(
           h.h3
             .key("name")
+            .attr("tabindex", "-1")
             .class(queueClass.name)
             .children(
               canChoose
@@ -271,6 +278,7 @@ export const QueueOverview = QueueOverviewDef.make({
     return h.section
       .class(queueClass.root, className)
       .attrs({ "data-brick": "queue-overview", "aria-label": label })
+      .onMount(FollowMore())
       .children(
         error
           ? Notice(h, {
@@ -318,6 +326,7 @@ export const QueueOverview = QueueOverviewDef.make({
                         .class(queueClass.more)
                         .children(
                           Button(h, { variant: "ghost" })
+                            .attr("data-more", "")
                             .on("click", QueueOverviewMessage.ClickedMore())
                             .children(
                               `Show more of the ${shortCount(queues.length - model.limit)} left`,

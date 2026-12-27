@@ -12,8 +12,10 @@ import {
   jobHeading,
   TRIES_AT_ONCE,
   tryRows,
+  walkMore,
   type TryRow,
 } from "../core/jobs";
+import { attach } from "./attach";
 import { Button } from "./button";
 import { Job, JobAction } from "./job-schema";
 import { Notice } from "./notice";
@@ -53,6 +55,10 @@ const JobDetailsMessage = UiSchema.TaggedEnum({
   ClickedEarlier: {},
   ClickedRetry: {},
 });
+
+const FollowEarlier = attach("FollowEarlierTries", (node) =>
+  walkMore(node, TRIES_AT_ONCE, "ol"),
+);
 
 const textureOf = (level: number | null) =>
   level === null ? {} : texture(level, 8);
@@ -132,7 +138,8 @@ export const JobDetails = Html.component({
     const now = h.props.now ?? model.now;
     const box = h.section
       .class(jobClass.root, className)
-      .attrs({ "data-brick": "job-details", "aria-label": "Job" });
+      .attrs({ "data-brick": "job-details", "aria-label": "Job" })
+      .onMount(FollowEarlier());
     if (error || !job) {
       return box.children(
         error
@@ -203,6 +210,7 @@ export const JobDetails = Html.component({
             .class(jobClass.earlier)
             .children(
               Button(h, { variant: "ghost" })
+                .attr("data-more", "")
                 .on("click", JobDetailsMessage.ClickedEarlier())
                 .children(
                   `Show more of the ${plural(earlier, "earlier try", "earlier tries")}`,
@@ -213,7 +221,7 @@ export const JobDetails = Html.component({
         ? h.ol
             .key("tries")
             .class(jobClass.tries)
-            .attr("aria-label", "Tries")
+            .attrs({ tabindex: "-1", "aria-label": "Tries" })
             .children(rows.map((row) => tryRow(h, row)))
         : null,
       h.dl

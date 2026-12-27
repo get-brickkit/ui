@@ -115,7 +115,7 @@ export function FailedJobs({
                       isShort && failedClass.short,
                     )}
                   >
-                    {reasonText(group)}
+                    {reasonText(group, whole.includes(reason))}
                   </h3>
                   <span
                     className={failedClass.count}

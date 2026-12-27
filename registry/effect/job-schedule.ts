@@ -21,10 +21,12 @@ import {
   runsWidth,
   SCHEDULES_AT_ONCE,
   scheduleText,
+  walkMore,
   type Schedule as Plan,
   type ScheduledRun,
 } from "../core/jobs";
 import { TONE_TEXT } from "../core/styles";
+import { attach } from "./attach";
 import { Button } from "./button";
 import { Schedule } from "./job-schema";
 import { Notice } from "./notice";
@@ -119,6 +121,10 @@ const FollowRuns = Mount.makeStream(
     ),
 );
 
+const FollowMore = attach("FollowMoreSchedules", (node) =>
+  walkMore(node, SCHEDULES_AT_ONCE),
+);
+
 const JobScheduleDef = Html.component({
   name: "JobSchedule",
   props: JobScheduleProps,
@@ -164,7 +170,11 @@ const item = JobScheduleDef.fragment(
           .key("line")
           .class(scheduleClass.line)
           .children(
-            h.h3.key("name").class(scheduleClass.name).children(name),
+            h.h3
+              .key("name")
+              .attr("tabindex", "-1")
+              .class(scheduleClass.name)
+              .children(name),
             h.span
               .key("next")
               .class(
@@ -297,6 +307,7 @@ export const JobSchedule = JobScheduleDef.make({
     return h.section
       .class(scheduleClass.root, className)
       .attrs({ "data-brick": "job-schedule", "aria-label": title })
+      .onMount(FollowMore())
       .children(
         h.h2.key("title").class(scheduleClass.head).children(title),
         error
@@ -348,6 +359,7 @@ export const JobSchedule = JobScheduleDef.make({
               .class(scheduleClass.more)
               .children(
                 Button(h, { variant: "ghost" })
+                  .attr("data-more", "")
                   .on("click", JobScheduleMessage.ClickedMore())
                   .children(
                     `Show more of the ${formatCount(schedules.length - model.limit)} left`,

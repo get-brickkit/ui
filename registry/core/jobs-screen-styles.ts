@@ -6,7 +6,7 @@ export const jobsScreenClass = {
   head: "px-4 pt-11 pb-3 @3xl:px-8 @3xl:pt-16 @3xl:pb-5",
   /** Room for what it can say, so the queues stay where they are. */
   title:
-    "min-h-[2lh] text-[clamp(2.375rem,6.4cqi,5.5rem)] leading-none font-medium tracking-[-0.055em] text-balance [overflow-wrap:anywhere] @3xl:min-h-[1lh]",
+    "min-h-[2lh] text-[clamp(2.375rem,6.4cqi,5.5rem)] leading-none font-medium tracking-[-0.055em] text-balance [overflow-wrap:anywhere] @3xl:min-h-[clamp(2.375rem,6.4cqi,5.5rem)] @3xl:data-long:text-[clamp(1.1875rem,3.2cqi,2.75rem)]",
   text: "mt-5.5 min-h-[4lh] max-w-[42em] text-base leading-6 text-pretty text-muted-foreground tabular-nums [overflow-wrap:anywhere] @xl:min-h-[3lh] @3xl:text-lg @3xl:leading-6.75",
   /** Its place is always there, so a refusal does not move the queues. */
   refused:

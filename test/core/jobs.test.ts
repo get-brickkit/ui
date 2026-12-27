@@ -11,6 +11,7 @@ import {
   jobsAhead,
   jobHeading,
   jobsHeadline,
+  reasonText,
   runKey,
   jobText,
   lastsText,
@@ -26,10 +27,11 @@ import {
   tookText,
   tryRows,
   type FailedGroup,
+  type HeldJobs,
   type Job,
   type JobQueue,
 } from "~registry/core/jobs";
-import { NOT_READING } from "~registry/core/long-list";
+import { NOT_READING, type Reading } from "~registry/core/long-list";
 
 const T = 1_798_000_000_000;
 const SECOND = 1000;
@@ -210,6 +212,12 @@ it("says which queue is behind, and does not promise what it cannot know", () =>
     /9 seconds ago.*should go on/,
   );
   expect(say([]).title).toBe("No queues yet");
+  const well = queue({ waiting: 0, oldestAt: null });
+  const paused = queue({ name: "images", paused: { at: T, by: "Li" } });
+  expect(say([well, paused])).toMatchObject({
+    title: "images is paused",
+    text: "The others keep up. Nothing failed.",
+  });
 });
 
 it("groups what failed, and says how a rerun went", () => {
@@ -416,6 +424,39 @@ it("holds the order only for an open job that the list shows", () => {
   // An empty list lets go of the order, and not of the pointer.
   const over = { ...NOT_READING, pointer: true };
   expect(readJobs(over, latest([]), [], null)).toBe(over);
+});
+
+it("lets the answer of a server search in, and then holds it", () => {
+  const latest = (search: string, ...list: string[]) => ({
+    list,
+    state: null,
+    search,
+    queue: null,
+    reason: null,
+  });
+  let reading: Reading<HeldJobs> = {
+    ...NOT_READING,
+    pointer: true,
+    held: latest("", "1", "2"),
+  };
+  const read = (next: HeldJobs) => {
+    reading = readJobs(reading, next, [], null);
+    // Nothing is drawn again when nothing changed.
+    expect(readJobs(reading, next, [], null)).toBe(reading);
+    return reading.held!.list;
+  };
+  expect(read(latest("mail", "1", "2"))).toEqual(["1", "2"]);
+  expect(read(latest("mail", "8", "9"))).toEqual(["8", "9"]);
+  expect(read(latest("mail", "10", "8", "9"))).toEqual(["8", "9"]);
+  // A search in the browser has its answer at once.
+  expect(read(latest("8", "8"))).toEqual(["8"]);
+  expect(read(latest("8", "11", "8"))).toEqual(["8"]);
+});
+
+it("shows all of a reason to somebody who asks for it", () => {
+  const reason = "x".repeat(12_000);
+  expect(reasonText({ reason })).toContain("and 2,000 more characters");
+  expect(reasonText({ reason }, true)).toBe(reason);
 });
 
 it("keeps the open job, and counts a repeated one once", () => {

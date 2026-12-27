@@ -568,6 +568,8 @@ export type HeldJobs = {
   readonly search: string;
   readonly queue: string | null;
   readonly reason: string | null;
+  /** Another list was asked for, and no job has gone from it or come to it yet. */
+  readonly awaits?: boolean | undefined;
 };
 export const isSameList = (a: HeldJobs, b: HeldJobs): boolean =>
   a.state === b.state &&
@@ -593,8 +595,14 @@ export function heldJobs(
   };
 }
 
+const hasAll = (list: readonly string[], ids: readonly string[]): boolean => {
+  const all = new Set(list);
+  return ids.every((id) => all.has(id));
+};
+
 /**
- * Holds on to the order while somebody reads. A list without jobs has nothing to
+ * Holds on to the order while somebody reads. When a server does the search, its
+ * answer comes after the words, and is let in once. A list without jobs has nothing to
  * hold, but the pointer can be over it still when the next ones come.
  */
 export function readJobs(
@@ -608,12 +616,25 @@ export function readJobs(
     return held === null ? reading : { ...reading, held: null };
   }
   // A job can be gone from the feed, or hidden by a state, and is not open then.
-  const { list } = held && isSameList(held, latest) ? held : latest;
+  const isSame = held !== null && isSameList(held, latest);
+  if (isSame && held.awaits) {
+    const { list } = latest;
+    if (list.length !== held.list.length || !hasAll(list, held.list)) {
+      return readJobs({ ...reading, held: latest }, latest, jobs, openId);
+    }
+  }
+  const { list } = isSame ? held : latest;
   const isOpen =
     openId !== null &&
     list.includes(openId) &&
     jobs.some(({ id }) => id === openId);
-  return readList(reading, latest, isSameList, isOpen);
+  const awaits = held !== null && !isSame && hasAll(latest.list, held.list);
+  return readList(
+    reading,
+    awaits ? { ...latest, awaits } : latest,
+    isSameList,
+    isOpen,
+  );
 }
 
 /** How many jobs of its queue run before this one. */
@@ -625,6 +646,31 @@ export function jobsAhead(jobs: readonly Job[], job: Job): number {
     0,
     waiting.findIndex(({ id }) => id === job.id),
   );
+}
+
+/** The last "Show more" goes away, so the first of what it showed takes the focus. */
+export function walkMore(
+  root: HTMLElement,
+  atOnce: number,
+  of = "h3",
+): () => void {
+  const listen = (event: MouseEvent) => {
+    const more = event
+      .composedPath()
+      .find(
+        (each): each is HTMLElement =>
+          each instanceof HTMLElement && each.hasAttribute("data-more"),
+      );
+    if (!more) return;
+    requestAnimationFrame(() => {
+      if (more.isConnected) return;
+      const all = root.querySelectorAll<HTMLElement>(of);
+      const first = all[Math.floor((all.length - 1) / atOnce) * atOnce];
+      (first?.querySelector("button") ?? first)?.focus({ preventScroll: true });
+    });
+  };
+  root.addEventListener("click", listen);
+  return () => root.removeEventListener("click", listen);
 }
 
 /** Rows put in the page at a time. */
@@ -804,6 +850,8 @@ export type Headline = {
   /** What a screen reader says when it changes. It leaves out what the clock moves. */
   said: string;
 };
+/** A long one is written smaller, so two lines of it have the room of one. */
+export const isLongTitle = (title: string): boolean => title.length > 32;
 /** One sentence for all of it, and the one that follows. */
 export function jobsHeadline(
   {
@@ -889,10 +937,16 @@ export function jobsHeadline(
   }
   const failed = failures.reduce((sum, { count }) => sum + count, 0);
   const paused = queues.filter((queue) => queue.paused);
+  const some =
+    paused.length === 1
+      ? `${line(paused[0]!.name)} is paused`
+      : `${plural(paused.length, "queue")} are paused`;
   const title =
-    paused.length === queues.length
-      ? "Every queue is paused"
-      : "Every queue keeps up";
+    paused.length === 0
+      ? "Every queue keeps up"
+      : paused.length === queues.length
+        ? "Every queue is paused"
+        : some;
   return {
     title,
     said: title,
@@ -901,7 +955,7 @@ export function jobsHeadline(
         ? null
         : paused.length === queues.length
           ? "Nothing is lost, and nothing starts."
-          : `${paused.length === 1 ? line(paused[0]!.name) : plural(paused.length, "queue")} ${paused.length === 1 ? "is" : "are"} paused.`,
+          : "The others keep up.",
       failed > 0 ? `${plural(failed, "job")} failed.` : "Nothing failed.",
     ]
       .filter(Boolean)
@@ -930,37 +984,35 @@ export function groupFailures(jobs: readonly Job[]): FailedGroup[] {
   return [...groups.values()].toSorted((a, b) => b.count - a.count);
 }
 
-export function reasonText({ reason }: Pick<FailedGroup, "reason">): string {
+export function reasonText(
+  { reason }: Pick<FailedGroup, "reason">,
+  /** Somebody asked for all of it. */
+  isWhole = false,
+): string {
+  if (isWhole) return revealHidden(reason);
   const { text, hidden } = clipText(revealHidden(reason), PREVIEW_CHARS);
   if (hidden > 0) return `${text}… and ${plural(hidden, "more character")}`;
   return text || "No reason given";
 }
 /** Reasons put in the page at a time. */
 export const REASONS_AT_ONCE = 6;
-/** A button that goes away gives the focus to the heading of what it showed. */
+/** The button to read all of a reason goes away, so its heading takes the focus. */
 export function walkReasons(root: HTMLElement): () => void {
-  const focus = (heading: Element | null | undefined) =>
-    (heading as HTMLElement | null | undefined)?.focus({ preventScroll: true });
+  const stop = walkMore(root, REASONS_AT_ONCE);
   const listen = (event: MouseEvent) => {
     // The button can be gone by now, and the event still knows where it was.
     const path = event
       .composedPath()
       .filter((each) => each instanceof HTMLElement);
-    const more = path.find((each) => each.hasAttribute("data-more"));
-    if (more) {
-      requestAnimationFrame(() => {
-        if (more.isConnected) return;
-        const all = root.querySelectorAll("h3");
-        focus(
-          all[Math.floor((all.length - 1) / REASONS_AT_ONCE) * REASONS_AT_ONCE],
-        );
-      });
-    }
     if (!path.some((each) => each.hasAttribute("data-whole"))) return;
-    focus(path.find((each) => each.tagName === "LI")?.querySelector("h3"));
+    const group = path.find((each) => each.tagName === "LI");
+    group?.querySelector("h3")?.focus({ preventScroll: true });
   };
   root.addEventListener("click", listen);
-  return () => root.removeEventListener("click", listen);
+  return () => {
+    stop();
+    root.removeEventListener("click", listen);
+  };
 }
 
 /** A reason that is too long for a heading, so all of it is one press away. */

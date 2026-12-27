@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ditherMaskStyle } from "@/lib/dither";
 import { plural } from "../core/format";
 import { jobClass, TRY_FILL, TRY_LEVEL } from "../core/job-details-styles";
@@ -12,6 +12,7 @@ import {
   jobHeading,
   TRIES_AT_ONCE,
   tryRows,
+  walkMore,
   type Job,
   type JobAction,
   type TryRow,
@@ -64,10 +65,13 @@ export function JobDetails({
 }: JobDetailsProps) {
   const now = useNow(true, fixedNow);
   const inBrowser = useInBrowser();
+  const root = useRef<HTMLElement>(null);
+  useEffect(() => walkMore(root.current!, TRIES_AT_ONCE, "ol"), []);
   const [limit, setLimit] = useState(TRIES_AT_ONCE);
   if (error || !job) {
     return (
       <section
+        ref={root}
         className={cx(jobClass.root, className)}
         data-brick="job-details"
         aria-label="Job"
@@ -98,6 +102,7 @@ export function JobDetails({
   const isOff = disabled || asked !== null;
   return (
     <section
+      ref={root}
       className={cx(jobClass.root, className)}
       data-brick="job-details"
       aria-label="Job"
@@ -127,6 +132,7 @@ export function JobDetails({
         <div className={jobClass.earlier}>
           <Button
             variant="ghost"
+            data-more=""
             onClick={() => setLimit(limit + TRIES_AT_ONCE)}
           >
             {`Show more of the ${plural(earlier, "earlier try", "earlier tries")}`}
@@ -134,7 +140,7 @@ export function JobDetails({
         </div>
       ) : null}
       {rows.length > 0 ? (
-        <ol className={jobClass.tries} aria-label="Tries">
+        <ol tabIndex={-1} className={jobClass.tries} aria-label="Tries">
           {rows.map((row) => (
             <li key={row.key} className={jobClass.row}>
               <span className={jobClass.label}>{row.label}</span>

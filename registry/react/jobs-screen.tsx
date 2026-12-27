@@ -4,6 +4,7 @@ import { useMemo, useState, useSyncExternalStore } from "react";
 import { errorMessage } from "../core/format";
 import {
   findJobs,
+  isLongTitle,
   jobsAhead,
   jobsHeadline,
   lastsText,
@@ -120,7 +121,12 @@ export function JobsScreen({ paused = false, className }: JobsScreenProps) {
     <div className={cx(jobsScreenClass.root, className)}>
       <div className={jobsScreenClass.grid}>
         <header className={`${jobsScreenClass.head} ${jobsScreenClass.wide}`}>
-          <h2 className={jobsScreenClass.title}>{headline.title}</h2>
+          <h2
+            className={jobsScreenClass.title}
+            data-long={isLongTitle(headline.title) || undefined}
+          >
+            {headline.title}
+          </h2>
           <p className="sr-only" aria-live="polite">
             {headline.said}
           </p>

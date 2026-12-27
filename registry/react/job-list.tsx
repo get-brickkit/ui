@@ -112,6 +112,13 @@ export function JobList({
   const [was, setReading] = useState<Reading<HeldJobs>>(NOT_READING);
   const note = (change: Partial<Reading<HeldJobs>>) =>
     setReading((before) => ({ ...before, ...change }));
+  // React does not say that the pointer left when the row under it goes away.
+  useEffect(() => {
+    const box = root.current!;
+    const leave = () => setReading((before) => ({ ...before, pointer: false }));
+    box.addEventListener("pointerleave", leave);
+    return () => box.removeEventListener("pointerleave", leave);
+  }, []);
   const reading = readJobs(was, latest, jobs, openId);
   if (reading !== was) setReading(reading);
   const { shown, fresh } = useMemo(
@@ -138,7 +145,6 @@ export function JobList({
       onPointerEnter={(event) =>
         event.pointerType === "mouse" && note({ pointer: true })
       }
-      onPointerLeave={() => note({ pointer: false })}
       onBlur={(event) =>
         !event.currentTarget.contains(event.relatedTarget) &&
         note({ keyboard: false })
@@ -174,7 +180,7 @@ export function JobList({
             <>
               <span className={jobListClass.count}>
                 {formatCount(known[each])}
-              </span>
+              </span>{" "}
               {JOB_LABEL[each]}
             </>
           );

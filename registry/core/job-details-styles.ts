@@ -1,5 +1,12 @@
 import type { TryRow } from "./jobs";
-import { cx, panelClass, skeletonClass, SOLID, SOLID_FAINT } from "./styles";
+import {
+  cx,
+  FOCUS,
+  panelClass,
+  skeletonClass,
+  SOLID,
+  SOLID_FAINT,
+} from "./styles";
 
 export const jobClass = {
   root: cx(panelClass, "@container px-4 pt-4 pb-7 @3xl:px-8"),
@@ -11,7 +18,7 @@ export const jobClass = {
   text: "mt-2 min-h-10 max-w-[56ch] text-[0.8125rem] leading-5 text-pretty text-muted-foreground tabular-nums [overflow-wrap:anywhere]",
   actions: "flex flex-wrap gap-2.5",
   earlier: "mt-4",
-  tries: "mt-4",
+  tries: cx(FOCUS, "mt-4 rounded-sm"),
   row: "grid min-h-12.5 grid-cols-[2.75rem_minmax(0,1fr)_4rem] items-center gap-x-3 gap-y-1.5 border-t border-border py-2 text-[0.8125rem] @2xl:grid-cols-[3.25rem_minmax(0,1.1fr)_minmax(0,1.2fr)_4rem] @2xl:gap-x-4 @2xl:py-1",
   label: "text-muted-foreground tabular-nums",
   note: "block text-xs text-muted-foreground tabular-nums [overflow-wrap:anywhere]",

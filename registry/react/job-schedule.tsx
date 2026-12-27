@@ -1,6 +1,12 @@
 "use client";
 
-import { useState, type KeyboardEvent, type PointerEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+} from "react";
 import { ditherMaskStyle } from "@/lib/dither";
 import { formatCount, revealHidden } from "../core/format";
 import {
@@ -21,6 +27,7 @@ import {
   runsWidth,
   SCHEDULES_AT_ONCE,
   scheduleText,
+  walkMore,
   type Schedule,
   type ScheduledRun,
 } from "../core/jobs";
@@ -73,9 +80,12 @@ export function JobSchedule({
   className,
 }: JobScheduleProps) {
   const now = useNow(true, fixedNow);
+  const root = useRef<HTMLElement>(null);
+  useEffect(() => walkMore(root.current!, SCHEDULES_AT_ONCE), []);
   const [limit, setLimit] = useState(SCHEDULES_AT_ONCE);
   return (
     <section
+      ref={root}
       className={cx(scheduleClass.root, className)}
       data-brick="job-schedule"
       aria-label={title}
@@ -117,6 +127,7 @@ export function JobSchedule({
         <div className={scheduleClass.more}>
           <Button
             variant="ghost"
+            data-more=""
             onClick={() => setLimit(limit + SCHEDULES_AT_ONCE)}
           >
             {`Show more of the ${formatCount(schedules.length - limit)} left`}
@@ -172,7 +183,9 @@ function Item({
   return (
     <li className={scheduleClass.item}>
       <div className={scheduleClass.line}>
-        <h3 className={scheduleClass.name}>{name}</h3>
+        <h3 tabIndex={-1} className={scheduleClass.name}>
+          {name}
+        </h3>
         <span
           className={cx(
             scheduleClass.next,

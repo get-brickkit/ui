@@ -27,11 +27,11 @@ it("is behind, catches up, and loses a worker for a while", () => {
   const later = at(120);
   expect(title(later)).toBe("receipts is catching up");
   const well = at(340, later);
-  expect(title(well)).toBe("Every queue keeps up");
+  expect(title(well)).toBe("search-index is paused");
   const lost = at(362, well);
   expect(title(lost)).toBe("worker-2 stopped answering");
   const taken = at(390, lost);
-  expect(title(taken)).toBe("Every queue keeps up");
+  expect(title(taken)).toBe("search-index is paused");
   const twice = snapshotOf(taken).jobs.filter(({ tries }) =>
     tries.some((each) => each.lost),
   );
@@ -197,4 +197,17 @@ it("keeps a stopped job, and forgets a rerun that has no job left", () => {
     reruns: { gone: rerun },
   };
   expect(answer(only, stop).reruns).toEqual({});
+});
+
+it("gives a stopped job that runs again the rest of its tries", () => {
+  const retrying = firstShop.active.find(
+    ({ job }) => job.state === "retrying" && job.tries.length === 1,
+  )!;
+  const { id } = retrying.job;
+  const ask = (shop: Shop, action: "stop" | "again") =>
+    answer(shop, { type: "job", id, action });
+  const later = at(25, ask(ask(firstShop, "stop"), "again"));
+  const job = snapshotOf(later).jobs.find((each) => each.id === id)!;
+  expect(job.tries).toHaveLength(2);
+  expect(job.state).toBe("retrying");
 });

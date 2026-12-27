@@ -89,6 +89,7 @@ const Held: Schema.Codec<HeldJobs> = Schema.Struct({
   search: Schema.String,
   queue: Schema.NullOr(Schema.String),
   reason: Schema.NullOr(Schema.String),
+  awaits: Schema.optional(Schema.Boolean),
 });
 
 const JobListMessage = UiSchema.TaggedEnum({
@@ -265,6 +266,7 @@ const states = JobListDef.fragment((h) => {
             .key("count")
             .class(jobListClass.count)
             .children(formatCount(known[each])),
+          " ",
           JOB_LABEL[each],
         ];
         return canFilter

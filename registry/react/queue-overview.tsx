@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CALM_AREA } from "../core/chart-styles";
 import { revealHidden } from "../core/format";
 import {
@@ -13,6 +13,7 @@ import {
   QUEUES_AT_ONCE,
   queueText,
   shortCount,
+  walkMore,
   type JobQueue,
 } from "../core/jobs";
 import { queueClass } from "../core/queue-overview-styles";
@@ -68,9 +69,12 @@ export function QueueOverview({
   className,
 }: QueueOverviewProps) {
   const now = useNow(true, fixedNow);
+  const root = useRef<HTMLElement>(null);
+  useEffect(() => walkMore(root.current!, QUEUES_AT_ONCE), []);
   const [limit, setLimit] = useState(QUEUES_AT_ONCE);
   return (
     <section
+      ref={root}
       className={cx(queueClass.root, className)}
       data-brick="queue-overview"
       aria-label={label}
@@ -117,6 +121,7 @@ export function QueueOverview({
             <div className={queueClass.more}>
               <Button
                 variant="ghost"
+                data-more=""
                 onClick={() => setLimit(limit + QUEUES_AT_ONCE)}
               >
                 {`Show more of the ${shortCount(queues.length - limit)} left`}
@@ -154,7 +159,7 @@ function Row({
       data-chosen={chosen || undefined}
     >
       <div className={queueClass.names}>
-        <h3 className={queueClass.name}>
+        <h3 tabIndex={-1} className={queueClass.name}>
           {onChoose ? (
             <button
               type="button"

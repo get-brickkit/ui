@@ -1,7 +1,8 @@
 import { cx, FOCUS, panelClass, skeletonClass, TONE_TEXT } from "./styles";
 
+/** The names and gaps are smaller at first, so the bars have room. */
 const COLUMNS =
-  "@3xl:grid-cols-[13rem_minmax(0,1fr)_5rem_4.25rem_4.75rem_3.5rem_5rem] @3xl:gap-x-5";
+  "@3xl:grid-cols-[9.5rem_minmax(0,1fr)_4.5rem_4rem_4.75rem_3rem_4rem] @3xl:gap-x-3 @4xl:grid-cols-[13rem_minmax(0,1fr)_5rem_4.25rem_4.75rem_3.5rem_5rem] @4xl:gap-x-5";
 
 export const queueClass = {
   root: cx(panelClass, "@container overflow-clip"),
@@ -17,7 +18,10 @@ export const queueClass = {
   chosen:
     "relative before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-primary",
   names: "col-span-3 min-w-0 @3xl:col-span-1",
-  name: "min-w-0 text-[1.0625rem] leading-[1.35] font-medium tracking-[-0.02em]",
+  name: cx(
+    FOCUS,
+    "min-w-0 rounded-sm text-[1.0625rem] leading-[1.35] font-medium tracking-[-0.02em]",
+  ),
   choose: cx(
     FOCUS,
     "block max-w-full cursor-pointer rounded-sm text-left hover:underline hover:underline-offset-4",
@@ -31,7 +35,7 @@ export const queueClass = {
   late: TONE_TEXT.waiting,
   /** The bars are thin, so the dots of their texture are small. */
   history:
-    "relative order-1 col-span-full flex h-8.5 [--dither-cell:1px] items-end gap-px data-dense:gap-0! border-b border-border @3xl:order-none @3xl:col-span-1 @4xl:gap-0.5",
+    "relative order-1 col-span-full flex h-8.5 [--dither-cell:1px] items-end gap-px data-dense:gap-0! border-b border-border @3xl:order-none @3xl:col-span-1 @5xl:gap-0.5",
   bar: "min-w-0 flex-1",
   /** In a very narrow place there are two beside each other, and not four. */
   number:

@@ -2,7 +2,13 @@ import { Effect, Queue, Schema, Stream } from "effect";
 import { Command, Subscription, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { errorMessage } from "../core/format";
-import { findJobs, jobsAhead, jobsHeadline, lastsText } from "../core/jobs";
+import {
+  findJobs,
+  isLongTitle,
+  jobsAhead,
+  jobsHeadline,
+  lastsText,
+} from "../core/jobs";
 import { jobsFeed } from "../core/jobs-example";
 import {
   askedAction,
@@ -263,6 +269,10 @@ export const JobsScreen = Html.component({
             h.h2
               .key("title")
               .class(jobsScreenClass.title)
+              .attr(
+                "data-long",
+                isLongTitle(headline.title) ? "true" : undefined,
+              )
               .children(headline.title),
             h.p
               .key("said")

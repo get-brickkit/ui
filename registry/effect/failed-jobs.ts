@@ -111,7 +111,7 @@ const item = FailedJobsDef.fragment(
               .key("reason")
               .attr("tabindex", "-1")
               .class(failedClass.reason, isShort && failedClass.short)
-              .children(reasonText(group)),
+              .children(reasonText(group, isWhole)),
             h.span
               .key("count")
               .class(failedClass.count)

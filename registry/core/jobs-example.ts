@@ -257,7 +257,7 @@ function tick(shop: Shop): Shop {
       return [];
     }
     const tries = withLast(job, { endedAt: endsAt, error: fails });
-    if (item.broken || item.rerun || tries.length >= MAX_TRIES) {
+    if (item.broken || tries.length >= MAX_TRIES) {
       settle(item, false);
       failed.push({ ...item, job: { ...job, state: "failed", tries } });
       return [];
