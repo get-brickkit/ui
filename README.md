@@ -20,12 +20,13 @@ npx shadcn@latest add @brick-effect/request-log
 
 The files go to `components/brick/` and are yours to change. They use your shadcn colours, and never replace your own `button` or `input`.
 
-Four [kits](https://ui.brickkit.dev/kits) put the components together as whole screens. Each component also installs on its own.
+Five [kits](https://ui.brickkit.dev/kits) put the components together as whole screens. Each component also installs on its own.
 
 - [Requests](https://ui.brickkit.dev/kits/requests): a traffic chart, a request log, a filter panel, a trace waterfall, request details and a metric card.
 - [Logs](https://ui.brickkit.dev/kits/logs): the volume of the lines over time, and the lines as they come in.
 - [API explorer](https://ui.brickkit.dev/kits/api): an endpoint list, a request form, code samples in ten languages, a response viewer, a schema viewer and a button that copies a type.
 - [Uptime](https://ui.brickkit.dev/kits/uptime): a status banner, a service list, a response chart and an incident timeline.
+- [Jobs](https://ui.brickkit.dev/kits/jobs): a queue overview, a job list, job details, the failed jobs by reason and a schedule.
 
 The items are built on [UI SDK](https://ui-sdk.dev), which is in beta, so they ask for one exact version of it. The Effect items also ask for one exact version of `effect`, because Effect UI is a preview.
 

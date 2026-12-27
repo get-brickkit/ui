@@ -11,6 +11,7 @@ export const GROUPS = {
   logs: "Logs",
   api: "API",
   uptime: "Uptime",
+  jobs: "Jobs",
   basics: "Basics",
 } as const;
 export type Group = keyof typeof GROUPS;
@@ -252,6 +253,61 @@ export const CATALOG: CatalogItem[] = [
     effect: ["incident-timeline.ts"],
   },
   {
+    name: "queue-overview",
+    type: "registry:component",
+    group: "jobs",
+    title: "Queue overview",
+    description:
+      "How far behind each queue is, with what waited over the last minutes and a way to pause it.",
+    core: ["queue-overview-styles.ts"],
+    react: ["queue-overview.tsx"],
+    effect: ["queue-overview.ts"],
+  },
+  {
+    name: "job-list",
+    type: "registry:component",
+    group: "jobs",
+    title: "Job list",
+    description:
+      "Jobs by state with a search, in an order that stays as it is while somebody reads.",
+    core: ["job-list-styles.ts"],
+    react: ["job-list.tsx"],
+    effect: ["job-list.ts"],
+  },
+  {
+    name: "job-details",
+    type: "registry:component",
+    group: "jobs",
+    title: "Job details",
+    description:
+      "One job with every try and the time between them, where a lost worker is not a failure.",
+    core: ["job-details-styles.ts"],
+    react: ["job-details.tsx"],
+    effect: ["job-details.ts"],
+  },
+  {
+    name: "failed-jobs",
+    type: "registry:component",
+    group: "jobs",
+    title: "Failed jobs",
+    description:
+      "What failed, by its reason, with one button to run a group again and how that went.",
+    core: ["failed-jobs-styles.ts"],
+    react: ["failed-jobs.tsx"],
+    effect: ["failed-jobs.ts"],
+  },
+  {
+    name: "job-schedule",
+    type: "registry:component",
+    group: "jobs",
+    title: "Job schedule",
+    description:
+      "What runs by the clock with its last 30 runs, and the ones that never started.",
+    core: ["job-schedule-styles.ts"],
+    react: ["job-schedule.tsx"],
+    effect: ["job-schedule.ts"],
+  },
+  {
     name: "kbd",
     type: "registry:ui",
     group: "basics",
@@ -381,6 +437,18 @@ export const CATALOG: CatalogItem[] = [
     effect: ["uptime-screen.ts"],
   },
 
+  {
+    name: "jobs-kit",
+    type: "registry:block",
+    kit: "jobs",
+    title: "Jobs",
+    description:
+      "See which queue is behind and why, and run again what failed.",
+    core: ["jobs-example.ts", "jobs-feed.ts", "jobs-screen-styles.ts"],
+    react: ["jobs-screen.tsx"],
+    effect: ["jobs-screen.ts"],
+  },
+
   // Parts the items above are made of.
   {
     name: "request-data",
@@ -411,6 +479,16 @@ export const CATALOG: CatalogItem[] = [
     core: ["uptime.ts"],
     react: [],
     effect: ["uptime-schema.ts"],
+  },
+  {
+    name: "job-data",
+    type: "registry:lib",
+    title: "Job data",
+    description:
+      "The shape of a job, a queue and a schedule, with the functions that sort, group and describe them.",
+    core: ["jobs.ts"],
+    react: [],
+    effect: ["job-schema.ts"],
   },
   {
     name: "api-data",

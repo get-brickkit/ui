@@ -20,6 +20,7 @@ import {
   type ToolCall,
 } from "../registry/core/run-state";
 import { WORST_API } from "./worst-api";
+import { WORST_JOBS } from "./worst-jobs";
 import { WORST_LOGS } from "./worst-logs";
 import { WORST_UPTIME } from "./worst-uptime";
 
@@ -259,6 +260,7 @@ const day = { from: T - 86_400_000, to: T };
 
 export const WORST: Record<string, Record<string, unknown>> = {
   ...WORST_API,
+  ...WORST_JOBS,
   ...WORST_LOGS,
   ...WORST_UPTIME,
   "traffic-chart": {

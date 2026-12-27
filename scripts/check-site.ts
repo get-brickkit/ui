@@ -1127,7 +1127,7 @@ await step("kits: in their order, and a wheel moves the page", async () => {
   await page.goto(`${base}/kits`);
   const titles = await page.locator(".kit > h2").allInnerTexts();
   expect(
-    titles.join() === "Requests,Logs,API explorer,Uptime",
+    titles.join() === "Requests,Logs,API explorer,Uptime,Jobs",
     `the kits are ${titles.join()}`,
   );
   for (const framework of ["react", "effect"]) {

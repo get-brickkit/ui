@@ -2,7 +2,7 @@
  * Runs every state of every item, and the worst data, in a real browser, in
  * React and in Effect:
  *
- *   bun scripts/check-items.ts [--no-build] [--shots=<dir>] [--only=scenarios] [--name=<part of a scenario's name>]
+ *   bun scripts/check-items.ts [--no-build] [--shots=<dir>] [--only=light|dark|scenarios] [--name=<part of the name of an item or a scenario>]
  *
  * Each state has to say what its example says it does, pass axe, log nothing,
  * and fit a window 320 px wide. Then it does what people do, from
@@ -21,6 +21,7 @@ import { pictureDifference } from "./pictures";
 import { ROOT } from "./registry";
 import { SCENARIOS } from "./scenarios";
 import { API_SCENARIOS } from "./scenarios-api";
+import { JOB_SCENARIOS } from "./scenarios-jobs";
 import { LOG_SCENARIOS } from "./scenarios-logs";
 import { UPTIME_SCENARIOS } from "./scenarios-uptime";
 import { serveStatic } from "./static-server";
@@ -111,8 +112,11 @@ const examples = await Promise.all(
   ),
 );
 let checked = 0;
+// The parts can run beside each other, each with its own `--only`.
 const only = flags.find((flag) => flag.startsWith("--only="))?.slice(7);
-for (const scheme of only ? [] : (["light", "dark"] as const)) {
+const named = flags.find((flag) => flag.startsWith("--name="))?.slice(7) ?? "";
+for (const scheme of ["light", "dark"] as const) {
+  if (only && only !== scheme) continue;
   const page = await browser.newPage({
     viewport: { width: 1200, height: 900 },
     // Otherwise axe measures the contrast of rows that are still fading in.
@@ -148,6 +152,7 @@ for (const scheme of only ? [] : (["light", "dark"] as const)) {
   };
 
   for (const [item, states, frameworks] of examples) {
+    if (!item.includes(named)) continue;
     for (const state of states) {
       let twins: Buffer[] = [];
       for (const framework of frameworks) {
@@ -183,6 +188,7 @@ for (const scheme of only ? [] : (["light", "dark"] as const)) {
   }
 
   for (const [item, all] of Object.entries(WORST)) {
+    if (!item.includes(named)) continue;
     const frameworks = examples.find(([name]) => name === item)![2];
     for (const name of Object.keys(all)) {
       for (const width of [320, 1200]) {
@@ -206,13 +212,13 @@ for (const scheme of only ? [] : (["light", "dark"] as const)) {
   await page.close();
 }
 
-const named = flags.find((flag) => flag.startsWith("--name="))?.slice(7) ?? "";
 const scenarios = [
   ...SCENARIOS,
   ...API_SCENARIOS,
   ...LOG_SCENARIOS,
   ...UPTIME_SCENARIOS,
-].filter(({ name }) => name.includes(named));
+  ...JOB_SCENARIOS,
+].filter(({ name }) => (!only || only === "scenarios") && name.includes(named));
 for (const scenario of scenarios) {
   const { name, at, phone = false, clock = false, run } = scenario;
   let twin: { picture: Buffer; text: string } | undefined;
