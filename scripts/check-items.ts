@@ -289,6 +289,14 @@ for (const scenario of scenarios) {
       for (const issue of await runAxe(page)) {
         problems.push(`${where} axe: ${issue}`);
       }
+      // Chromium on Linux can leave the edge of a letter behind that is gone.
+      const opacity = (value: string) =>
+        page.evaluate((next) => {
+          document.documentElement.style.opacity = next;
+        }, value);
+      await opacity("0");
+      await page.waitForTimeout(50);
+      await opacity("");
       const now = {
         picture: await page.screenshot({ caret: "hide" }),
         text: await page.locator("#root").innerText(),
